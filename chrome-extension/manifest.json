@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "MUSB — Salvar vídeo",
+  "version": "1.2.0",
+  "description": "Salva o vídeo atual em uma playlist personalizada da MUSB.",
+  "permissions": ["activeTab", "scripting", "tabs"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Salvar vídeo na MUSB",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    },
+    "default_popup": "popup.html"
+  }
+}

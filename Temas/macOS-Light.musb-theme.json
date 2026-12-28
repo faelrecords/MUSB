@@ -1,0 +1,26 @@
+{
+  "schema": "musb-theme/v1",
+  "name": "macOS Light",
+  "colors": {
+    "background": "#f5f5f7",
+    "backgroundSoft": "#ececee",
+    "card": "#ffffff",
+    "control": "#f0f0f2",
+    "text": "#1d1d1f",
+    "muted": "#636366",
+    "accent": "#007aff",
+    "accentBright": "#0066d6",
+    "danger": "#d93025",
+    "border": "#dcdce0",
+    "scrollbar": "#a1a1a6",
+    "notification": "#e5f0ff",
+    "notificationText": "#003e83",
+    "popup": "#ffffff",
+    "input": "#ffffff",
+    "hover": "#e5e5ea",
+    "overlay": "#1d1d1f",
+    "accentText": "#ffffff",
+    "mediaBackground": "#f0f0f2",
+    "placeholder": "#76767b"
+  }
+}

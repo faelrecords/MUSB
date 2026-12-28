@@ -1,0 +1,8 @@
+node_modules/
+out/
+release/
+release-*/
+native/bin/
+build/icon.ico
+*.log
+.DS_Store

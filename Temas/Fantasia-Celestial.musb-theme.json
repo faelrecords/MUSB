@@ -1,0 +1,27 @@
+{
+  "schema": "musb-theme/v1",
+  "name": "Fantasia Celestial",
+  "visualStyle": "celestialFantasy",
+  "colors": {
+    "background": "#e9e3d5",
+    "backgroundSoft": "#d8d2c4",
+    "card": "#f7f1e4",
+    "control": "#e9e1d2",
+    "text": "#343947",
+    "muted": "#6e7480",
+    "accent": "#477f86",
+    "accentBright": "#70aeb0",
+    "danger": "#b85555",
+    "border": "#b99b5e",
+    "scrollbar": "#7b9b9d",
+    "notification": "#e3d4a9",
+    "notificationText": "#453a24",
+    "popup": "#f8f2e6",
+    "input": "#fffaf0",
+    "hover": "#ddd4c0",
+    "overlay": "#152138",
+    "accentText": "#fff8e8",
+    "mediaBackground": "#18263a",
+    "placeholder": "#888477"
+  }
+}

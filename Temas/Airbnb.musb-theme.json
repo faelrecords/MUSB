@@ -1,0 +1,26 @@
+{
+  "schema": "musb-theme/v1",
+  "name": "Airbnb",
+  "colors": {
+    "background": "#f7f7f7",
+    "backgroundSoft": "#f0eded",
+    "card": "#ffffff",
+    "control": "#f5f2f2",
+    "text": "#222222",
+    "muted": "#6a6a6a",
+    "accent": "#d91449",
+    "accentBright": "#c81042",
+    "danger": "#b3251e",
+    "border": "#e3dddd",
+    "scrollbar": "#b3a7aa",
+    "notification": "#fff0f3",
+    "notificationText": "#921037",
+    "popup": "#ffffff",
+    "input": "#ffffff",
+    "hover": "#fce5eb",
+    "overlay": "#222222",
+    "accentText": "#ffffff",
+    "mediaBackground": "#f5f2f2",
+    "placeholder": "#767676"
+  }
+}

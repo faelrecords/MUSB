@@ -1,0 +1,26 @@
+{
+  "schema": "musb-theme/v1",
+  "name": "Steam",
+  "colors": {
+    "background": "#171d25",
+    "backgroundSoft": "#1b2838",
+    "card": "#202e3d",
+    "control": "#293b4e",
+    "text": "#e8edf2",
+    "muted": "#b0bfcc",
+    "accent": "#66c0f4",
+    "accentBright": "#9bd8fa",
+    "danger": "#ff7b78",
+    "border": "#38516a",
+    "scrollbar": "#587a96",
+    "notification": "#21435b",
+    "notificationText": "#d9f1ff",
+    "popup": "#202e3d",
+    "input": "#141e2a",
+    "hover": "#354e65",
+    "overlay": "#080d14",
+    "accentText": "#102536",
+    "mediaBackground": "#101821",
+    "placeholder": "#8fa4b6"
+  }
+}

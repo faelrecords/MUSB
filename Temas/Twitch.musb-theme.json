@@ -1,0 +1,26 @@
+{
+  "schema": "musb-theme/v1",
+  "name": "Twitch",
+  "colors": {
+    "background": "#0e0e10",
+    "backgroundSoft": "#151518",
+    "card": "#18181b",
+    "control": "#25252b",
+    "text": "#efeff1",
+    "muted": "#adadb8",
+    "accent": "#a970ff",
+    "accentBright": "#c5a3ff",
+    "danger": "#ff727b",
+    "border": "#38383f",
+    "scrollbar": "#777184",
+    "notification": "#34204f",
+    "notificationText": "#eadcff",
+    "popup": "#1f1f23",
+    "input": "#0e0e10",
+    "hover": "#36323f",
+    "overlay": "#000000",
+    "accentText": "#200d39",
+    "mediaBackground": "#09090b",
+    "placeholder": "#93939f"
+  }
+}
