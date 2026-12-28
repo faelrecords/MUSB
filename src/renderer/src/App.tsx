@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { isSpotify } from '../../shared/media'
-import { activeThemeVisualStyle, themeCssVariables } from '../../shared/themes'
+import { themeCssVariables } from '../../shared/themes'
 import type { AppSnapshot, AudioSnapshot, MediaSnapshot, PeripheralBatterySnapshot } from '../../shared/types'
 import { QuickDisplaySwitch } from './components/DisplaySwitch'
 import { ExpandedView } from './components/ExpandedView'
@@ -52,7 +52,6 @@ export function App() {
     for (const [name, value] of Object.entries(themeCssVariables(state.settings))) {
       if (typeof value === 'string' || typeof value === 'number') document.documentElement.style.setProperty(name, String(value))
     }
-    document.documentElement.dataset.themeStyle = activeThemeVisualStyle(state.settings)
   }, [state?.settings])
 
   if (!state) return <div className="loading" aria-label="Carregando MUSB"><span /></div>

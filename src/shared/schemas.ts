@@ -4,7 +4,8 @@ const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use uma cor hexade
 export const themeDefinitionSchema = z.object({
   schema: z.literal('musb-theme/v1'),
   name: z.string().trim().min(1).max(60),
-  visualStyle: z.enum(['standard', 'pixel16', 'celestialFantasy']).optional().default('standard'),
+  // Not used since the 16-bit and fantasy looks were removed; kept so that older theme files still open.
+  visualStyle: z.enum(['standard', 'pixel16', 'celestialFantasy']).optional(),
   colors: z.object({
     background: hexColorSchema,
     backgroundSoft: hexColorSchema,
@@ -15,18 +16,18 @@ export const themeDefinitionSchema = z.object({
     accent: hexColorSchema,
     accentBright: hexColorSchema,
     danger: hexColorSchema,
-    border: hexColorSchema.default('#4a2929'),
-    scrollbar: hexColorSchema.default('#ff8b3d'),
-    notification: hexColorSchema.default('#5b251b'),
-    notificationText: hexColorSchema.default('#ffe5d3'),
-    popup: hexColorSchema.default('#2a1214'),
-    input: hexColorSchema.default('#180b0d'),
-    hover: hexColorSchema.default('#422326'),
-    overlay: hexColorSchema.default('#0d0405'),
-    accentText: hexColorSchema.default('#2a100c'),
+    border: hexColorSchema.default('#333333'),
+    scrollbar: hexColorSchema.default('#1ed760'),
+    notification: hexColorSchema.default('#173d25'),
+    notificationText: hexColorSchema.default('#ecfff3'),
+    popup: hexColorSchema.default('#202020'),
+    input: hexColorSchema.default('#121212'),
+    hover: hexColorSchema.default('#303030'),
+    overlay: hexColorSchema.default('#050505'),
+    accentText: hexColorSchema.default('#07150c'),
     // Not used since the videos were removed; kept so that older theme files still open.
     mediaBackground: hexColorSchema.default('#090909'),
-    placeholder: hexColorSchema.default('#856e69')
+    placeholder: hexColorSchema.default('#777777')
   }).strict()
 }).strict()
 
@@ -40,7 +41,7 @@ export const settingsSchema = z.object({
   globalHotkey: z.string().trim().min(1).max(80).nullable(),
   cardOrder: z.array(cardSchema).length(cardSchema.options.length).refine((items) => new Set(items).size === items.length, 'A ordem não pode conter repetições.').default(cardSchema.options),
   collapsedCards: z.array(cardSchema).max(cardSchema.options.length).default([]),
-  themePreset: z.enum(['burgundy', 'midnight', 'plum', 'forest', 'macosLight', 'pixel16', 'celestialFantasy', 'custom']).default('burgundy'),
+  themePreset: z.enum(['midnight', 'custom']).default('midnight'),
   customTheme: themeDefinitionSchema.nullable().default(null),
   themeLibrary: z.array(themeDefinitionSchema).max(50).default([]),
   hiddenAudioApps: z.array(z.object({

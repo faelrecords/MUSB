@@ -48,7 +48,7 @@ export function SettingsModal({ state, onState, onToast, onClose }: { state: App
   const removeImportedTheme = (name: string) => {
     const themeLibrary = state.settings.themeLibrary.filter((theme) => theme.name !== name)
     const removingActive = state.settings.themePreset === 'custom' && state.settings.customTheme?.name === name
-    void update(removingActive ? { themeLibrary, themePreset: 'burgundy', customTheme: null } : { themeLibrary })
+    void update(removingActive ? { themeLibrary, themePreset: 'midnight', customTheme: null } : { themeLibrary })
   }
   return <Modal title="Configurações" onClose={onClose}>
     <div className="settings-tabs" role="tablist" aria-label="Configurações">{['Barra', 'Organização', 'Mixer', 'Tema', 'Inicialização'].map(name => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{name}</button>)}</div>
@@ -86,7 +86,7 @@ export function SettingsModal({ state, onState, onToast, onClose }: { state: App
     </div>}
     {tab === 'Tema' && <div className="theme-settings">
       <div className="theme-presets">{Object.entries(builtInThemes).map(([id, theme]) => <button key={id} className={state.settings.themePreset === id ? 'selected' : ''} onClick={() => chooseTheme(id as ThemePreset)}><span className="theme-swatches" aria-hidden="true"><i style={{ background: theme.colors.background }} /><i style={{ background: theme.colors.card }} /><i style={{ background: theme.colors.accent }} /></span><strong>{theme.name}</strong></button>)}</div>
-      {!!state.settings.themeLibrary.length && <div className="imported-theme-list">{state.settings.themeLibrary.map(theme => <div key={theme.name} className={state.settings.themePreset === 'custom' && state.settings.customTheme?.name === theme.name ? 'selected' : ''}><button className="custom-theme-choice" onClick={() => void update({ themePreset: 'custom', customTheme: theme })}><Palette size={16} /><span><strong>{theme.name}</strong><small>{theme.visualStyle === 'pixel16' ? 'Visual 16-bit' : theme.visualStyle === 'celestialFantasy' ? 'Visual fantasia celestial' : 'Tema importado'}</small></span></button><button className="remove-theme" aria-label={`Excluir tema ${theme.name}`} onClick={() => removeImportedTheme(theme.name)}><Trash2 size={14} /></button></div>)}</div>}
+      {!!state.settings.themeLibrary.length && <div className="imported-theme-list">{state.settings.themeLibrary.map(theme => <div key={theme.name} className={state.settings.themePreset === 'custom' && state.settings.customTheme?.name === theme.name ? 'selected' : ''}><button className="custom-theme-choice" onClick={() => void update({ themePreset: 'custom', customTheme: theme })}><Palette size={16} /><span><strong>{theme.name}</strong><small>Tema importado</small></span></button><button className="remove-theme" aria-label={`Excluir tema ${theme.name}`} onClick={() => removeImportedTheme(theme.name)}><Trash2 size={14} /></button></div>)}</div>}
       <div className="theme-actions"><button className="primary-action" onClick={() => void importTheme()}><Palette size={15} /> Importar tema</button><button onClick={() => void loadThemeFolder()}><Folder size={14} /> Carregar pasta</button><button onClick={() => void openThemeFolder()}><Folder size={14} /> Abrir pasta</button><button onClick={() => void openThemeEditor()}><ExternalLink size={14} /> Abrir editor</button></div>
       <p>Crie suas cores no editor e importe o arquivo <code>.musb-theme.json</code> gerado.</p>
     </div>}

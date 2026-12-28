@@ -1,8 +1,7 @@
 export type SidebarEdge = 'left' | 'right' | 'top' | 'bottom'
 export type CardId = 'media' | 'audio' | 'calendar'
 export type MediaCommand = 'previous' | 'toggle' | 'next'
-export type ThemePreset = 'burgundy' | 'midnight' | 'plum' | 'forest' | 'macosLight' | 'pixel16' | 'celestialFantasy' | 'custom'
-export type ThemeVisualStyle = 'standard' | 'pixel16' | 'celestialFantasy'
+export type ThemePreset = 'midnight' | 'custom'
 
 export interface ThemeColors {
   background: string
@@ -30,7 +29,7 @@ export interface ThemeColors {
 export interface ThemeDefinition {
   schema: 'musb-theme/v1'
   name: string
-  visualStyle?: ThemeVisualStyle
+  visualStyle?: string
   colors: ThemeColors
 }
 

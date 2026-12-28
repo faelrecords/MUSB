@@ -2,26 +2,26 @@
   color-scheme: var(--color-scheme, dark);
   font-family: 'Sora Variable', 'Sora', 'Segoe UI Variable', sans-serif;
   font-synthesis: none;
-  --bg: #1a0b0d;
-  --bg-soft: #241013;
-  --panel: #2a1214;
-  --panel-strong: #351719;
+  --bg: #090909;
+  --bg-soft: #121212;
+  --panel: #181818;
+  --panel-strong: #242424;
   --control: var(--panel-strong);
-  --border: #4a2929;
-  --text: #fff5ef;
-  --muted: #c9ada5;
-  --accent: #ff8b3d;
-  --accent-bright: #ffad69;
-  --danger: #ff776e;
-  --scrollbar: #ff8b3d;
-  --notification: #5b251b;
-  --notification-text: #ffe5d3;
-  --popup: #2a1214;
-  --input: #180b0d;
-  --hover: #422326;
-  --overlay: #0d0405;
-  --accent-text: #2a100c;
-  --placeholder: #856e69;
+  --border: #333333;
+  --text: #ffffff;
+  --muted: #b3b3b3;
+  --accent: #1ed760;
+  --accent-bright: #4be17a;
+  --danger: #f15e6c;
+  --scrollbar: #1ed760;
+  --notification: #173d25;
+  --notification-text: #ecfff3;
+  --popup: #202020;
+  --input: #121212;
+  --hover: #303030;
+  --overlay: #050505;
+  --accent-text: #07150c;
+  --placeholder: #777777;
 }
 
 * { box-sizing: border-box; }

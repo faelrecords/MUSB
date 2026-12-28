@@ -1,6 +1,7 @@
 import { createDefaultState } from './defaults'
 import { hasDiscontinuedData, migrateState } from './migrate'
 import { persistedStateSchema, settingsPatchSchema, themeDefinitionSchema } from './schemas'
+import { activeTheme, builtInThemes } from './themes'
 
 describe('schemas persistidos', () => {
   it('aceita o estado inicial', () => {
@@ -24,6 +25,30 @@ describe('schemas persistidos', () => {
     expect(migrated.settings).not.toHaveProperty('videoVolume')
     expect(hasDiscontinuedData(saved)).toBe(true)
     expect(hasDiscontinuedData({ ...saved, shortcuts: [] })).toBe(false)
+  })
+
+  describe('temas retirados na 0.17', () => {
+    const colors = { ...builtInThemes.midnight.colors }
+    const shipped = { schema: 'musb-theme/v1', name: 'Spotify', visualStyle: 'standard', colors }
+    const pixel = { schema: 'musb-theme/v1', name: 'Reino 16-Bits', visualStyle: 'pixel16', colors: { ...colors, background: '#07113f', accent: '#22d7eb' } }
+    const mine = { schema: 'musb-theme/v1', name: 'Steam', visualStyle: 'pixel16', colors: { ...colors, background: '#101010', accent: '#ff00aa' } }
+    const open = (settings: object) => persistedStateSchema.parse(migrateState({ version: 3, settings: { ...createDefaultState().settings, ...settings } })).settings
+
+    it.each(['burgundy', 'midnight', 'plum', 'forest', 'macosLight', 'pixel16', 'celestialFantasy'])('abre com o tema padrão quem usava %s', themePreset => {
+      expect(open({ themePreset }).themePreset).toBe('midnight')
+    })
+
+    it('troca o tema que vinha com a MUSB pelo padrão, com as mesmas cores, e tira os outros da lista', () => {
+      const settings = open({ themePreset: 'custom', customTheme: shipped, themeLibrary: [shipped, pixel, mine] })
+      expect(settings).toMatchObject({ themePreset: 'midnight', customTheme: null, themeLibrary: [mine] })
+      expect(activeTheme(settings)).toEqual(shipped.colors)
+    })
+
+    it('mantém o tema criado pela pessoa, mesmo com nome igual e depois de abrir de novo', () => {
+      const once = open({ themePreset: 'custom', customTheme: mine, themeLibrary: [mine] })
+      expect(once).toMatchObject({ themePreset: 'custom', customTheme: mine, themeLibrary: [mine] })
+      expect(open(once)).toEqual(once)
+    })
   })
 
   it('valida arquivos de tema e recusa cores fora do formato hexadecimal', () => {

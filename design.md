@@ -1,6 +1,6 @@
 # Temas da MUSB
 
-O arquivo `theme-editor.html` é um editor local e independente. Abra-o em qualquer navegador, ajuste as cores, salve o tema na biblioteca do editor e clique em **Baixar para MUSB**. Coloque o arquivo na pasta `Temas` e use **Configurações → Tema → Carregar pasta**, ou escolha **Importar tema** para selecionar um arquivo individual.
+O arquivo `theme-editor.html` é um editor local e independente. Abra-o em qualquer navegador, ajuste as cores, salve o tema na biblioteca do editor e clique em **Baixar para MUSB**. Coloque o arquivo na pasta `Temas`, ao lado do executável (**Abrir pasta** mostra onde ela fica), e use **Configurações → Tema → Carregar pasta**, ou escolha **Importar tema** para selecionar um arquivo individual.
 
 ## Formato
 
@@ -11,29 +11,29 @@ Os temas usam JSON e devem possuir a extensão `.musb-theme.json`:
   "schema": "musb-theme/v1",
   "name": "Meu tema",
   "colors": {
-    "background": "#1a0b0d",
-    "backgroundSoft": "#241013",
-    "card": "#2a1214",
-    "control": "#351719",
-    "text": "#fff5ef",
-    "muted": "#c9ada5",
-    "accent": "#ff8b3d",
-    "accentBright": "#ffad69",
-    "danger": "#ff776e",
-    "border": "#4a2929",
-    "scrollbar": "#ff8b3d",
-    "notification": "#5b251b",
-    "notificationText": "#ffe5d3",
-    "popup": "#2a1214",
-    "input": "#180b0d",
-    "hover": "#422326",
-    "overlay": "#0d0405",
-    "accentText": "#2a100c",
-    "placeholder": "#856e69"
+    "background": "#090909",
+    "backgroundSoft": "#121212",
+    "card": "#181818",
+    "control": "#242424",
+    "text": "#ffffff",
+    "muted": "#b3b3b3",
+    "accent": "#1ed760",
+    "accentBright": "#4be17a",
+    "danger": "#f15e6c",
+    "border": "#333333",
+    "scrollbar": "#1ed760",
+    "notification": "#173d25",
+    "notificationText": "#ecfff3",
+    "popup": "#202020",
+    "input": "#121212",
+    "hover": "#303030",
+    "overlay": "#050505",
+    "accentText": "#07150c",
+    "placeholder": "#777777"
   }
 }
 ```
 
-Os campos finais controlam partes específicas que antes ficavam presas ao tema bordô: bordas, rolagem, notificações, fundo dos popups, campos, hover, sobreposição atrás dos popups, texto sobre botões destacados e placeholders. Todos são opcionais para manter temas antigos compatíveis; ao salvar novamente pelo editor, eles são incluídos automaticamente.
+Os campos a partir de `border` controlam partes específicas: bordas, rolagem, notificações, fundo dos popups, campos, hover, sobreposição atrás dos popups, texto sobre botões destacados e placeholders. Esses campos são opcionais, e o que faltar usa a cor do tema padrão, **Meia-noite**; ao salvar novamente pelo editor, eles são incluídos automaticamente.
 
 O editor guarda sua biblioteca no `localStorage` do navegador. Nenhum tema ou dado é enviado para a internet. A MUSB também mantém uma biblioteca própria dos temas importados ou encontrados na pasta `Temas`.

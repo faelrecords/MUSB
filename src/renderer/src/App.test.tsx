@@ -5,7 +5,7 @@ import type { AppSnapshot, AudioSnapshot, MediaSnapshot, MusbApi } from '../../s
 import { App } from './App'
 
 function fixture(): AppSnapshot {
-  return { ...createDefaultState(), appVersion: '0.16.0', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false }
+  return { ...createDefaultState(), appVersion: '0.17.0', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false }
 }
 function mockApi(initial = fixture()): MusbApi & { emitMedia(snapshot: MediaSnapshot): void; emitAudio(snapshot: AudioSnapshot): void } {
   let state = initial

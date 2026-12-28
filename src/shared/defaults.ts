@@ -11,7 +11,7 @@ export const defaultSettings: Settings = {
   globalHotkey: null,
   cardOrder: ['media', 'audio', 'calendar'],
   collapsedCards: [],
-  themePreset: 'burgundy',
+  themePreset: 'midnight',
   customTheme: null,
   themeLibrary: [],
   hiddenAudioApps: []

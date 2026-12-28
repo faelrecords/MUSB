@@ -42,7 +42,7 @@
 .settings-about strong { font-size: 10px; }
 .settings-about small { color: var(--muted); font-size: 9px; }
 .theme-settings { display: flex; flex-direction: column; gap: 10px; }
-.theme-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.theme-presets { display: grid; gap: 7px; }
 .theme-presets > button { min-height: 58px; padding: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); background: var(--control); }
 .theme-presets > button.selected, .imported-theme-list > div.selected { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--text); }
 .theme-swatches { width: 100%; height: 14px; display: grid; grid-template-columns: 1.4fr 1fr .7fr; overflow: hidden; border-radius: 6px; }

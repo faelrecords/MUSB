@@ -451,7 +451,7 @@ function openSettingsWindow(): void {
   const height = Math.min(540, Math.max(300, workArea.height - 12))
   const x = Math.max(workArea.x, Math.min(point.x - width / 2, workArea.x + workArea.width - width))
   const y = store.get().settings.edge === 'top' ? bar.y + bar.height + 4 : bar.y - height - 4
-  const win = new BrowserWindow({ x: Math.round(x), y: Math.round(y), width, height, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#1a0b0d', webPreferences: { preload: join(__dirname, '../preload/index.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } })
+  const win = new BrowserWindow({ x: Math.round(x), y: Math.round(y), width, height, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#090909', webPreferences: { preload: join(__dirname, '../preload/index.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } })
   settingsWindow = win
   win.on('closed', () => { if (settingsWindow === win) settingsWindow = null })
   win.on('blur', () => { if (!win.isDestroyed() && !win.webContents.isDevToolsOpened()) win.close() })
