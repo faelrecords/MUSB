@@ -6,3 +6,6 @@ native/bin/
 build/icon.ico
 *.log
 .DS_Store
+
+# Testes visuais, fora do app
+.qa/

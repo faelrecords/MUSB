@@ -35,3 +35,7 @@ npm run build:portable
 ```
 
 Os testes automatizados cobrem migração e backup, preferências, letras, cor da capa, mixer, troca de posição e foco das configurações. O encaixe na borda da tela com diferentes escalas e monitores exige conferência no Windows.
+
+## Licença
+
+Você pode baixar, usar, modificar e compartilhar a MUSB, desde que mantenha o crédito a [faelrecords](https://github.com/faelrecords). Não é permitido vendê-la. As condições completas estão em [LICENSE](LICENSE) (MIT com Commons Clause).
