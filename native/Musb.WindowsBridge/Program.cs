@@ -908,6 +908,16 @@ namespace Musb.WindowsBridge
         private static readonly Guid EventContext = new Guid("B4C15D3A-EB1A-48C4-944A-FF688EAB54C7");
         private static readonly Dictionary<string, ISimpleAudioVolume> Volumes = new Dictionary<string, ISimpleAudioVolume>();
         private static readonly Dictionary<string, string> IconCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Opening a process and reading its file details is slow, so it is done once per app, not on every poll.
+        private static Dictionary<uint, AppInfo> Apps = new Dictionary<uint, AppInfo>();
+
+        private sealed class AppInfo
+        {
+            public string ProcessName = "Aplicativo";
+            public string Executable;
+            public string Description;
+            public int Reads;
+        }
         private static Timer Timer;
         private static string LastPayload = "";
         private static bool Polling;
@@ -986,6 +996,7 @@ namespace Musb.WindowsBridge
                 Marshal.ThrowExceptionForHR(sessions.GetCount(out count));
                 List<object> items = new List<object>();
                 Dictionary<string, ISimpleAudioVolume> nextVolumes = new Dictionary<string, ISimpleAudioVolume>();
+                Dictionary<uint, AppInfo> nextApps = new Dictionary<uint, AppInfo>();
                 for (int index = 0; index < count; index++)
                 {
                     IAudioSessionControl baseControl = null;
@@ -1005,28 +1016,21 @@ namespace Musb.WindowsBridge
                         if (volumeControl.GetMasterVolume(out level) < 0 || volumeControl.GetMute(out muted) < 0) continue;
                         string displayName;
                         control.GetDisplayName(out displayName);
-                        string processName = "Aplicativo";
-                        string executable = null;
-                        try
+                        AppInfo app;
+                        if (!nextApps.TryGetValue(processId, out app))
                         {
-                            Process process = Process.GetProcessById((int)processId);
-                            processName = process.ProcessName;
-                            executable = process.MainModule.FileName;
-                            if (String.IsNullOrWhiteSpace(displayName))
-                            {
-                                string description = FileVersionInfo.GetVersionInfo(executable).FileDescription;
-                                displayName = String.IsNullOrWhiteSpace(description) ? FriendlyName(processName) : description;
-                            }
+                            app = ReadApp(processId);
+                            nextApps[processId] = app;
                         }
-                        catch { if (String.IsNullOrWhiteSpace(displayName)) displayName = FriendlyName(processName); }
+                        if (String.IsNullOrWhiteSpace(displayName)) displayName = String.IsNullOrWhiteSpace(app.Description) ? FriendlyName(app.ProcessName) : app.Description;
                         Dictionary<string, object> item = new Dictionary<string, object>();
                         item["id"] = sessionId;
                         item["name"] = displayName;
-                        item["processName"] = processName;
+                        item["processName"] = app.ProcessName;
                         item["processId"] = processId;
                         item["volume"] = (int)Math.Round(Math.Max(0, Math.Min(1, level)) * 100);
                         item["muted"] = muted;
-                        item["iconDataUrl"] = IconDataUrl(executable);
+                        item["iconDataUrl"] = IconDataUrl(app.Executable);
                         items.Add(item);
                         nextVolumes[sessionId] = volumeControl;
                         baseControl = null; // Retained through nextVolumes.
@@ -1044,6 +1048,8 @@ namespace Musb.WindowsBridge
                 {
                     ReleaseVolumes();
                     foreach (KeyValuePair<string, ISimpleAudioVolume> pair in nextVolumes) Volumes[pair.Key] = pair.Value;
+                    // Apps without a session are forgotten, so a reused process id is read again.
+                    Apps = nextApps;
                 }
                 Dictionary<string, object> payload = new Dictionary<string, object>();
                 payload["available"] = true;
@@ -1066,6 +1072,27 @@ namespace Musb.WindowsBridge
                 if (deviceEnumerator != null && Marshal.IsComObject(deviceEnumerator)) Marshal.ReleaseComObject(deviceEnumerator);
                 lock (Sync) { Polling = false; }
             }
+        }
+
+        private static AppInfo ReadApp(uint processId)
+        {
+            AppInfo app;
+            lock (Sync) { Apps.TryGetValue(processId, out app); }
+            // An app that is still starting can refuse the first reads.
+            if (app != null && (app.Executable != null || app.Reads >= 5)) return app;
+            if (app == null) app = new AppInfo();
+            app.Reads++;
+            try
+            {
+                using (Process process = Process.GetProcessById((int)processId))
+                {
+                    app.ProcessName = process.ProcessName;
+                    app.Executable = process.MainModule.FileName;
+                    app.Description = FileVersionInfo.GetVersionInfo(app.Executable).FileDescription;
+                }
+            }
+            catch { }
+            return app;
         }
 
         private static void Publish(Dictionary<string, object> payload)
@@ -1122,6 +1149,9 @@ namespace Musb.WindowsBridge
         private static Timer Timer;
         private static string LastPayload = "";
         private static bool Polling;
+        private static string ArtworkTrack;
+        private static string Artwork;
+        private static int ArtworkReads;
 
         public static bool Start()
         {
@@ -1247,11 +1277,14 @@ namespace Musb.WindowsBridge
             result["title"] = properties == null ? "" : properties.Title ?? "";
             result["artist"] = properties == null ? "" : properties.Artist ?? "";
             result["albumTitle"] = properties == null ? "" : properties.AlbumTitle ?? "";
-            result["artworkDataUrl"] = properties == null ? null : ReadArtwork(properties.Thumbnail);
+            result["artworkDataUrl"] = properties == null ? null : ArtworkFor(source, properties);
             result["playbackStatus"] = PlaybackStatus(playback.PlaybackStatus);
             result["positionSeconds"] = Math.Max(0, timeline.Position.TotalSeconds);
             result["durationSeconds"] = Math.Max(0, (timeline.EndTime - timeline.StartTime).TotalSeconds);
-            result["lastUpdatedAt"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            // When the player published this position. 0 when it did not say, or when it is not playing:
+            // Spotify keeps refreshing this time while paused, which would resend the same data.
+            bool advancing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            result["lastUpdatedAt"] = !advancing || timeline.LastUpdatedTime.Year < 2000 ? 0L : timeline.LastUpdatedTime.ToUnixTimeMilliseconds();
             result["capabilities"] = capabilities;
             return result;
         }
@@ -1262,6 +1295,26 @@ namespace Musb.WindowsBridge
             if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused) return "paused";
             if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Stopped || status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed) return "stopped";
             return "unknown";
+        }
+
+        private static string ArtworkFor(string source, GlobalSystemMediaTransportControlsSessionMediaProperties properties)
+        {
+            // MUSB only shows Spotify, so other players do not need a cover.
+            if (source.IndexOf("spotify", StringComparison.OrdinalIgnoreCase) < 0) return null;
+            string track = source + "\n" + properties.Title + "\n" + properties.Artist + "\n" + properties.AlbumTitle;
+            if (track != ArtworkTrack)
+            {
+                ArtworkTrack = track;
+                Artwork = null;
+                ArtworkReads = 0;
+            }
+            // The right cover can arrive a little after the title, so the first seconds are read again.
+            if (ArtworkReads < (Artwork == null ? 30 : 5))
+            {
+                ArtworkReads++;
+                Artwork = ReadArtwork(properties.Thumbnail) ?? Artwork;
+            }
+            return Artwork;
         }
 
         private static string ReadArtwork(IRandomAccessStreamReference reference)

@@ -1,6 +1,6 @@
 {
   "name": "musb",
-  "version": "0.14.5",
+  "version": "0.14.6",
   "description": "Most Useful Sidebar — uma barra lateral produtiva para Windows.",
   "main": "./out/main/index.js",
   "author": "MUSB",
@@ -33,7 +33,7 @@
     "@types/react": "^19.0.3",
     "@types/react-dom": "^19.0.2",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^44.1.0",
+    "electron": "^44.13.3",
     "electron-builder": "^26.0.12",
     "electron-vite": "^3.0.0",
     "jsdom": "^25.0.1",

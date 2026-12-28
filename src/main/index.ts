@@ -40,7 +40,8 @@ import { NativeBridge, type FullscreenPayload } from './nativeBridge'
 import { StateStore } from './store'
 import { MusbLocalServer } from './localServer'
 import { MarketStore } from './marketStore'
-import { readPeripheralBatteries } from './peripheralBattery'
+import { MediaClock } from './mediaClock'
+import { PeripheralBatteryReader } from './peripheralBattery'
 
 const APPBAR_CALLBACK = 0x8001
 const HORIZONTAL_HEIGHT = 56
@@ -60,6 +61,8 @@ let hotkeyRegistered = false
 let lastMedia: MediaSnapshot = { available: false, currentSessionId: null, sessions: [] }
 let lastAudio: AudioSnapshot = { available: false, sessions: [] }
 let lastPeripheralBatteries: PeripheralBatterySnapshot = { available: false, devices: [], updatedAt: 0 }
+const mediaClock = new MediaClock()
+const batteryReader = new PeripheralBatteryReader()
 let peripheralBatteryTimer: NodeJS.Timeout | null = null
 let displayChangeTimer: NodeJS.Timeout | null = null
 let displayMetricsSuppressedUntil = 0
@@ -243,12 +246,8 @@ function publishPeripheralBatteries(snapshot: PeripheralBatterySnapshot): void {
 }
 
 async function refreshPeripheralBatteries(): Promise<void> {
-  try {
-    const connected = await bridge.request<Array<{ id?: string; name?: string }>>('bluetooth.connected', {})
-    publishPeripheralBatteries(await readPeripheralBatteries(connected))
-  } catch {
-    publishPeripheralBatteries(await readPeripheralBatteries([]))
-  }
+  const connected = await bridge.request<Array<{ id?: string; name?: string }>>('bluetooth.connected', {}).catch(() => [])
+  publishPeripheralBatteries(await batteryReader.refresh(connected))
 }
 
 function publishMarket(market: MarketSnapshot = marketStore.snapshot()): void {
@@ -1129,7 +1128,7 @@ async function bootstrap(): Promise<void> {
   bridge = new NativeBridge()
   bridge.on('lost', handleBridgeLost)
   bridge.on('restored', () => void handleBridgeRestored())
-  bridge.on('media', (media: MediaSnapshot) => publishMedia(media))
+  bridge.on('media', (media: MediaSnapshot) => publishMedia(mediaClock.anchor(media)))
   bridge.on('audio', (audio: AudioSnapshot) => publishAudio(audio))
   bridge.on('fullscreen', (payload: FullscreenPayload) => {
     if (!app.isPackaged) console.log('[fullscreen]', payload.fullscreen)

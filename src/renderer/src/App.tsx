@@ -159,7 +159,8 @@ export function App() {
     const stopPeripheralBatteries = window.musb.onPeripheralBatteries(setPeripheralBatteries)
     const stopNavigate = window.musb.onNavigate((section) => { if (section === 'settings') setSettingsOpen(true) })
     const stopFloatingClose = window.musb.onFloatingCloseRequest(() => window.dispatchEvent(new Event('musb-close-video')))
-    const timer = window.setInterval(() => setNow(Date.now()), 500)
+    // The interface only shows hours and minutes, so it is redrawn when the minute changes.
+    const timer = window.setInterval(() => setNow(current => Math.floor(Date.now() / 60_000) === Math.floor(current / 60_000) ? current : Date.now()), 1_000)
     return () => {
       stopState()
       stopMedia()
@@ -323,7 +324,7 @@ function HorizontalBar({ state, session, market, peripherals, now, onState, onTo
       <button className="bar-brand" onClick={() => open('settings')} title="Configurações da MUSB"><BrandMark size={25} /></button>
       <div className="bar-center">
         <div className="bar-track"><SourceGlyph source="spotify.exe" /><span title={session ? `${session.title} — ${session.artist}` : 'Spotify não está tocando'}>{session ? session.title || 'Música sem título' : 'Spotify não está tocando'}</span></div>
-        {session ? <div className="bar-timeline"><MediaTimeline session={session} now={now} onToast={onToast} /></div> : <div className="bar-timeline bar-timeline-empty" aria-hidden="true" />}
+        {session ? <div className="bar-timeline"><MediaTimeline session={session} onToast={onToast} /></div> : <div className="bar-timeline bar-timeline-empty" aria-hidden="true" />}
         <div className="bar-media-controls"><button onClick={() => control('previous')} disabled={!session?.capabilities.previous} aria-label="Anterior"><SkipBack size={14} /></button><button onClick={() => control('toggle')} disabled={!session?.capabilities.toggle} aria-label={session?.playbackStatus === 'playing' ? 'Pausar' : 'Reproduzir'}>{session?.playbackStatus === 'playing' ? <Pause size={15} /> : <Play size={15} />}</button><button onClick={() => control('next')} disabled={!session?.capabilities.next} aria-label="Próxima"><SkipForward size={14} /></button></div>
         <div className="bar-actions">
           <button onClick={() => open('playlists')} title="Playlists" aria-label="Abrir playlists"><ListMusic size={18} /></button>
@@ -509,7 +510,7 @@ function AudioSessionRow({ session, displayName, onHide }: { session: AudioSessi
   </div>
 }
 
-function MediaCard({ session, selectedSessionId, onSelectSession, now, state, onState, onToast, onAddFocusLink, playingVideoId, onPlayVideo, onCloseVideo, onAddPlaylist, onEditPlaylist }: ExpandedProps) {
+function MediaCard({ session, selectedSessionId, onSelectSession, state, onState, onToast, onAddFocusLink, playingVideoId, onPlayVideo, onCloseVideo, onAddPlaylist, onEditPlaylist }: ExpandedProps) {
   const run = (command: 'previous' | 'toggle' | 'next') => void window.musb.mediaControl(session?.id || null, command)
   const chromeSelected = selectedSessionId === '__chrome__'
   const spotifySelected = selectedSessionId === '__spotify__'
@@ -533,7 +534,7 @@ function MediaCard({ session, selectedSessionId, onSelectSession, now, state, on
             </div>
             <div className="media-copy"><strong title={session.title}>{session.title || 'Mídia sem título'}</strong><span title={session.artist}>{session.artist || sourceName(session.source)}</span></div>
           </div>
-          <MediaTimeline session={session} now={now} onToast={onToast} />
+          <MediaTimeline session={session} onToast={onToast} />
           <div className="media-controls">
             <button onClick={() => run('previous')} disabled={!session.capabilities.previous} aria-label="Anterior"><SkipBack size={19} /></button>
             <button className="play-button" onClick={() => run('toggle')} disabled={!session.capabilities.toggle} aria-label={session.playbackStatus === 'playing' ? 'Pausar' : 'Reproduzir'}>
@@ -685,10 +686,10 @@ function YoutubePlayerPane({ state, activeItemId, onPlay, onState, onToast, onCl
   )
 }
 
-function MediaTimeline({ session, now, onToast }: { session: MediaSession; now: number; onToast(message: string): void }) {
+function MediaTimeline({ session, onToast }: { session: MediaSession; onToast(message: string): void }) {
   const [dragging, setDragging] = useState(false)
-  const [clockNow, setClockNow] = useState(now)
-  const [draftPosition, setDraftPosition] = useState(() => extrapolatedPosition(session, now))
+  const [clockNow, setClockNow] = useState(() => Date.now())
+  const [draftPosition, setDraftPosition] = useState(() => extrapolatedPosition(session))
   const [pendingSeek, setPendingSeek] = useState<{ position: number; at: number; previousUpdate: number } | null>(null)
   useEffect(() => {
     setDragging(false)
@@ -698,14 +699,11 @@ function MediaTimeline({ session, now, onToast }: { session: MediaSession; now: 
   }, [session.id])
   useEffect(() => {
     if (session.playbackStatus !== 'playing' || dragging) return
-    let frame = 0
-    const tick = () => {
-      setClockNow(Date.now())
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [session.playbackStatus, dragging])
+    setClockNow(Date.now())
+    // The bar moves about one pixel per second, so redrawing it on every screen frame is wasted work.
+    const timer = window.setInterval(() => setClockNow(Date.now()), 500)
+    return () => window.clearInterval(timer)
+  }, [session.playbackStatus, session.lastUpdatedAt, dragging])
   useEffect(() => {
     if (!pendingSeek) return
     const timeout = window.setTimeout(() => setPendingSeek(null), 4100)

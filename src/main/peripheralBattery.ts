@@ -68,7 +68,32 @@ export function parsePeripheralOutput(output: string): PeripheralBatteryDevice[]
   return [...devices.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, 'pt-BR'))
 }
 
+const BATTERY_REFRESH_MS = 5 * 60_000
+
+/** Reading the levels starts a PowerShell, so it only happens when devices change or every few minutes. */
+export class PeripheralBatteryReader {
+  private devicesKey = ''
+  private reads = 0
+  private readAt = 0
+  private last: PeripheralBatterySnapshot | null = null
+
+  constructor(private readonly read = readPeripheralBatteries) {}
+
+  async refresh(connected: ConnectedBluetoothDevice[], now = Date.now()): Promise<PeripheralBatterySnapshot> {
+    const devicesKey = connected.map(item => `${normalizedDeviceId(item.id)}|${normalizedDeviceName(item.name)}`).sort().join('\n')
+    if (devicesKey !== this.devicesKey) this.reads = 0
+    this.devicesKey = devicesKey
+    // A device that just connected may take a moment to report its level, so the first checks always read.
+    if (this.last?.available && this.reads >= 3 && now - this.readAt < BATTERY_REFRESH_MS) return this.last
+    this.reads += 1
+    this.readAt = now
+    this.last = await this.read(connected)
+    return this.last
+  }
+}
+
 export async function readPeripheralBatteries(connected: ConnectedBluetoothDevice[] = []): Promise<PeripheralBatterySnapshot> {
+  if (!connected.length) return { available: true, devices: [], updatedAt: Date.now() }
   try {
     const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', POWERSHELL_QUERY], {
       windowsHide: true,
@@ -79,7 +104,6 @@ export async function readPeripheralBatteries(connected: ConnectedBluetoothDevic
     const connectedIds = new Set(connected.map((item) => normalizedDeviceId(item.id)).filter(Boolean))
     const connectedNames = connected.map((item) => normalizedDeviceName(item.name)).filter(Boolean)
     const devices = parsePeripheralOutput(stdout).filter((device) => {
-      if (connected.length === 0) return false
       if (connectedIds.has(normalizedDeviceId(device.id))) return true
       const name = normalizedDeviceName(device.name)
       return connectedNames.some((connectedName) => name.includes(connectedName) || connectedName.includes(name))
