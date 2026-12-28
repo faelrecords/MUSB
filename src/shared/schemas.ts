@@ -115,6 +115,13 @@ export const shortcutDraftSchema = z.object({
   if (value.kind === 'workspace' && value.workspaceItemIds.length === 0) context.addIssue({ code: z.ZodIssueCode.custom, path: ['workspaceItemIds'], message: 'Escolha ao menos um atalho.' })
 })
 
+export const lyricsTrackSchema = z.object({
+  title: z.string().trim().min(1).max(500),
+  artist: z.string().trim().max(500),
+  album: z.string().trim().max(500),
+  durationSeconds: z.number().finite().positive().max(24 * 60 * 60)
+}).strict()
+
 export const marketPurchaseDraftSchema = z.object({
   product: z.string().trim().min(1).max(120),
   unitValueCents: z.number().int().min(1).max(100_000_000),

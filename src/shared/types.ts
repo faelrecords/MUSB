@@ -271,6 +271,24 @@ export interface BrowserExtensionResult {
   extensionPath?: string
 }
 
+export interface LyricsTrack {
+  title: string
+  artist: string
+  album: string
+  durationSeconds: number
+}
+
+export interface LyricsLine {
+  /** Second of the song when the line starts. Always 0 when the lyrics have no timing. */
+  at: number
+  text: string
+}
+
+export interface LyricsResult {
+  status: 'synced' | 'plain' | 'instrumental' | 'missing' | 'error'
+  lines: LyricsLine[]
+}
+
 export interface MusbApi {
   getState(): Promise<AppSnapshot>
   updateSettings(patch: Partial<Settings>): Promise<AppSnapshot>
@@ -300,6 +318,7 @@ export interface MusbApi {
   openFocusLink(id: string): Promise<{ ok: boolean; error?: string }>
   mediaControl(sessionId: string | null, command: MediaCommand): Promise<boolean>
   mediaSeek(sessionId: string, positionSeconds: number): Promise<boolean>
+  getLyrics(track: LyricsTrack): Promise<LyricsResult>
   setAudioVolume(sessionId: string, volume: number): Promise<boolean>
   setAudioMuted(sessionId: string, muted: boolean): Promise<boolean>
   getMarket(): Promise<MarketSnapshot>

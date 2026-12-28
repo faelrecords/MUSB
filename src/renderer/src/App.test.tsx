@@ -26,7 +26,8 @@ function mockApi(initial = fixture()): MusbApi & { emitMedia(snapshot: MediaSnap
     toggleSidebar: vi.fn(), hideSidebar: vi.fn(), openBarPopup: vi.fn(), openFloatingVideo: vi.fn(), closeFloatingVideo: vi.fn(), pickShortcutTarget: vi.fn(), pickShortcutFolders: vi.fn(),
     getChromeProfiles: vi.fn().mockResolvedValue([]),
     addShortcut: vi.fn(), updateShortcut: vi.fn(), removeShortcut: vi.fn(), moveShortcut: vi.fn(),
-    openShortcut: vi.fn().mockResolvedValue({ ok: true }), mediaControl: vi.fn(), mediaSeek: vi.fn(), quit: vi.fn(),
+    openShortcut: vi.fn().mockResolvedValue({ ok: true }), mediaControl: vi.fn().mockResolvedValue(true), mediaSeek: vi.fn(), quit: vi.fn(),
+    getLyrics: vi.fn().mockResolvedValue({ status: 'missing', lines: [] }),
     setAudioVolume: vi.fn().mockResolvedValue(true), setAudioMuted: vi.fn().mockResolvedValue(true),
     getMarket: vi.fn(async () => market), setMarketLimit: vi.fn(async cents => market = { ...market, defaultLimitCents: cents, currentCycle: { ...market.currentCycle, limitCents: cents, balanceCents: cents - market.currentCycle.spentCents } }),
     getPeripheralBatteries: vi.fn(async () => ({ available: true, updatedAt: Date.now(), devices: [] })),
@@ -177,9 +178,72 @@ describe('MUSB 0.10', () => {
     expect(screen.getByRole('dialog', { name: /Compras de/i })).toHaveTextContent('Café')
   })
 
-  it('mostra a segunda barra de tarefas em cima e abre seus painéis', async () => {
+  it('mostra o painel do topo com a letra acompanhando a música', async () => {
     const state = fixture()
     state.settings.edge = 'top'
+    const api = mockApi(state)
+    vi.mocked(api.getLyrics).mockResolvedValue({ status: 'synced', lines: [{ at: 10, text: 'linha passada' }, { at: 25, text: 'linha atual' }, { at: 60, text: 'linha seguinte' }] })
+    render(<App />)
+    expect(await screen.findByText('A letra aparece aqui quando uma música tocar.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Reproduzir')).toBeDisabled()
+    act(() => api.emitMedia(spotifyMedia('paused')))
+    expect(screen.getByText('Música no Spotify')).toBeInTheDocument()
+    expect(screen.getByText('Buscando a letra…')).toBeInTheDocument()
+    expect(await screen.findByText('linha atual', {}, { timeout: 3000 })).toHaveAttribute('aria-current', 'true')
+    expect(api.getLyrics).toHaveBeenCalledTimes(1)
+    expect(api.getLyrics).toHaveBeenCalledWith({ title: 'Música no Spotify', artist: 'Artista', album: '', durationSeconds: 180 })
+    const seeked = spotifyMedia('paused')
+    seeked.sessions[0]!.positionSeconds = 70
+    act(() => api.emitMedia(seeked))
+    expect(screen.getByText('linha seguinte')).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText('linha atual')).toHaveClass('past')
+    fireEvent.click(screen.getByLabelText('Reproduzir'))
+    expect(api.mediaControl).toHaveBeenCalledWith('spotify-session', 'toggle')
+    expect(screen.queryByLabelText('Abrir playlists')).not.toBeInTheDocument()
+  })
+
+  it('troca de linha na hora certa e ignora a letra de uma música que já passou', async () => {
+    const state = fixture()
+    state.settings.edge = 'top'
+    const api = mockApi(state)
+    render(<App />)
+    await screen.findByText('A letra aparece aqui quando uma música tocar.')
+    vi.useFakeTimers()
+    try {
+      let answerFirst: (value: Awaited<ReturnType<MusbApi['getLyrics']>>) => void = () => undefined
+      vi.mocked(api.getLyrics).mockImplementation(track => track.title === 'Segunda'
+        ? Promise.resolve({ status: 'synced', lines: [{ at: 30, text: 'começo' }, { at: 35, text: 'depois' }] })
+        : new Promise(resolve => { answerFirst = resolve }))
+      act(() => api.emitMedia(spotifyMedia()))
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      const second = spotifyMedia()
+      second.sessions[0]!.title = 'Segunda'
+      act(() => api.emitMedia(second))
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(screen.getByText('começo')).toHaveAttribute('aria-current', 'true')
+      await act(async () => answerFirst({ status: 'synced', lines: [{ at: 0, text: 'letra atrasada' }] }))
+      expect(screen.queryByText('letra atrasada')).not.toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(3500))
+      expect(screen.getByText('começo')).toHaveAttribute('aria-current', 'true')
+      await act(() => vi.advanceTimersByTimeAsync(600))
+      expect(screen.getByText('depois')).toHaveAttribute('aria-current', 'true')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('não busca letras fora do painel do topo', async () => {
+    const api = mockApi()
+    render(<App />)
+    await screen.findByText('Atalhos rápidos')
+    act(() => api.emitMedia(spotifyMedia()))
+    await new Promise(resolve => setTimeout(resolve, 1100))
+    expect(api.getLyrics).not.toHaveBeenCalled()
+  })
+
+  it('mostra a segunda barra de tarefas embaixo e abre seus painéis', async () => {
+    const state = fixture()
+    state.settings.edge = 'bottom'
     const api = mockApi(state)
     render(<App />)
     const playlist = await screen.findByLabelText('Abrir playlists')

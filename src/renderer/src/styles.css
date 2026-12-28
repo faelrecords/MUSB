@@ -12,6 +12,7 @@
 @import './styles/overrides-library.css';
 @import './styles/overrides-identity.css';
 @import './styles/horizontal-bar.css';
+@import './styles/top-panel.css';
 @import './styles/theme-standard.css';
 @import './styles/floating-panels.css';
 @import './styles/rpg-unused.css';

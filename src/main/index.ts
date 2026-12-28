@@ -18,10 +18,10 @@ import { existsSync } from 'node:fs'
 import { cp, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { z } from 'zod'
-import { EXPANDED_WIDTH } from '../shared/defaults'
+import { BOTTOM_BAR_HEIGHT, EXPANDED_WIDTH, TOP_PANEL_HEIGHT } from '../shared/defaults'
 import { safeVideoResumePosition } from '../shared/media'
 import { classifyMediaSource } from '../shared/mediaSource'
-import { focusLinkDraftSchema, marketProductDraftSchema, marketPurchaseDraftSchema, marketSaleDraftSchema, settingsPatchSchema, settingsSchema, shortcutDraftSchema, shortcutSchema, themeDefinitionSchema } from '../shared/schemas'
+import { focusLinkDraftSchema, lyricsTrackSchema, marketProductDraftSchema, marketPurchaseDraftSchema, marketSaleDraftSchema, settingsPatchSchema, settingsSchema, shortcutDraftSchema, shortcutSchema, themeDefinitionSchema } from '../shared/schemas'
 import type {
   AppSnapshot,
   AudioSnapshot,
@@ -39,12 +39,12 @@ import type {
 import { NativeBridge, type FullscreenPayload } from './nativeBridge'
 import { StateStore } from './store'
 import { MusbLocalServer } from './localServer'
+import { LyricsService } from './lyrics'
 import { MarketStore } from './marketStore'
 import { MediaClock } from './mediaClock'
 import { PeripheralBatteryReader } from './peripheralBattery'
 
 const APPBAR_CALLBACK = 0x8001
-const HORIZONTAL_HEIGHT = 56
 const mediaCommandSchema = z.enum(['previous', 'toggle', 'next'])
 const idSchema = z.string().uuid()
 
@@ -63,6 +63,7 @@ let lastAudio: AudioSnapshot = { available: false, sessions: [] }
 let lastPeripheralBatteries: PeripheralBatterySnapshot = { available: false, devices: [], updatedAt: 0 }
 const mediaClock = new MediaClock()
 const batteryReader = new PeripheralBatteryReader()
+const lyrics = new LyricsService()
 let peripheralBatteryTimer: NodeJS.Timeout | null = null
 let displayChangeTimer: NodeJS.Timeout | null = null
 let displayMetricsSuppressedUntil = 0
@@ -91,7 +92,10 @@ function selectedDisplay(): Display {
 
 
 function horizontal(): boolean { return store.get().settings.edge === 'top' || store.get().settings.edge === 'bottom' }
-function barThickness(): number { return horizontal() ? HORIZONTAL_HEIGHT : EXPANDED_WIDTH }
+function barThickness(): number {
+  const { edge } = store.get().settings
+  return edge === 'top' ? TOP_PANEL_HEIGHT : edge === 'bottom' ? BOTTOM_BAR_HEIGHT : EXPANDED_WIDTH
+}
 
 function fallbackBounds(display = selectedDisplay()) {
   const { edge } = store.get().settings
@@ -355,8 +359,27 @@ async function syncThemesFromDirectory(): Promise<{ loaded: number; ignored: num
   return { loaded: themes.length, ignored }
 }
 
+const DOCK_MODES: Array<{ edge: Settings['edge']; label: string }> = [
+  { edge: 'top', label: 'Painel no topo, com letra' },
+  { edge: 'bottom', label: 'Barra embaixo' },
+  { edge: 'left', label: 'Lateral esquerda' },
+  { edge: 'right', label: 'Lateral direita' }
+]
+
+async function changeDock(patch: Partial<Settings>): Promise<void> {
+  try {
+    await updateSettings(patch)
+    if (!mainWindow?.isVisible()) await showSidebar()
+  } catch (error) {
+    console.error('Falha ao trocar o modo:', error)
+  }
+}
+
 function rebuildTrayMenu(): void {
-  if (!tray) return
+  if (!tray || tray.isDestroyed()) return
+  const { edge } = store.get().settings
+  const displays = snapshot().displays
+  const displayId = String(selectedDisplay().id)
   tray.setContextMenu(Menu.buildFromTemplate([
     {
       label: mainWindow?.isVisible() ? 'Ocultar MUSB' : 'Mostrar MUSB',
@@ -365,10 +388,17 @@ function rebuildTrayMenu(): void {
     {
       label: 'Abrir configurações',
       click: () => {
-        void showSidebar().then(() => mainWindow?.webContents.send('sidebar:navigate', 'settings'))
+        // The horizontal modes have no room for the settings, so they open in their own window.
+        void showSidebar().then(() => horizontal() ? openBarPopup('settings') : mainWindow?.webContents.send('sidebar:navigate', 'settings'))
       }
     },
     { type: 'separator' },
+    ...DOCK_MODES.map((mode) => ({ label: mode.label, type: 'radio' as const, checked: mode.edge === edge, click: () => void changeDock({ edge: mode.edge }) })),
+    { type: 'separator' },
+    ...(displays.length > 1 ? [{
+      label: 'Monitor',
+      submenu: displays.map((display) => ({ label: display.label, type: 'radio' as const, checked: display.id === displayId, click: () => void changeDock({ displayId: display.id }) }))
+    }, { type: 'separator' as const }] : []),
     {
       label: 'Sair',
       click: () => {
@@ -410,6 +440,8 @@ function createWindow(): BrowserWindow {
     event.preventDefault()
     void hideSidebar()
   })
+  win.on('show', rebuildTrayMenu)
+  win.on('hide', rebuildTrayMenu)
   win.on('ready-to-show', () => {
     if (userVisible && !fullscreenSuppressed) {
       win.showInactive()
@@ -754,6 +786,7 @@ function registerIpc(): void {
     else await showSidebar()
   })
   ipcMain.handle('sidebar:hide', () => hideSidebar())
+  ipcMain.handle('lyrics:get', (_event, raw) => lyrics.get(lyricsTrackSchema.parse(raw)))
   ipcMain.handle('bar:popup', (_event, raw) => {
     const section = z.enum(['shortcuts', 'market', 'market-add', 'calendar', 'audio', 'playlists', 'settings', 'volume']).parse(raw)
     openBarPopup(section)
@@ -1099,6 +1132,7 @@ function scheduleDisplayRefresh(force = false, preferNewPrimary = false): void {
       preferredPrimaryUntil = 0
     }
     lastPrimaryDisplayId = primaryId
+    rebuildTrayMenu()
     void releaseDock().then(dockWindow).then(publishState)
   }, 350)
 }

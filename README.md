@@ -1,11 +1,14 @@
-# MUSB 0.14.6 — Most Useful Sidebar
+# MUSB 0.15.0 — Most Useful Sidebar
 
-Barra portátil para Windows 10/11: lateral de 320 DIP ou horizontal de 56 DIP. Reúne Spotify, vídeos do YouTube salvos, playlists, atalhos, Mercadinho e calendário mensal. Somente o Spotify é capturado pelo controle de mídia do Windows; os vídeos e playlists pertencem à MUSB.
+Barra portátil para Windows 10/11: lateral de 320 DIP, painel com letra no topo (170 DIP) ou barra embaixo (56 DIP). Reúne Spotify, vídeos do YouTube salvos, playlists, atalhos, Mercadinho e calendário mensal. Somente o Spotify é capturado pelo controle de mídia do Windows; os vídeos e playlists pertencem à MUSB.
 
 ## Uso
 
 - A engrenagem no rodapé abre as configurações de barra, organização, temas e inicialização. Escape fecha e devolve o foco. O botão vermelho oculta para a bandeja; use “Sair” na bandeja ou nas configurações para encerrar.
-- Nas configurações, escolha esquerda/direita (320 DIP) ou em cima/embaixo (56 DIP) e o monitor. Na posição horizontal, a barra funciona como segunda barra de tarefas com Spotify, atalhos, playlists, Mercadinho e data clicável para abrir o calendário. Os painéis abrem em janelas pop-up; vídeos salvos abrem em um player móvel sempre no topo.
+- Clique com o botão direito no ícone da bandeja para trocar de modo (painel no topo, barra embaixo, lateral esquerda ou direita) e de monitor. As configurações oferecem as mesmas opções.
+- No topo, o painel mostra disco, controles, letra da música e baterias. Atalhos, playlists, Mercadinho e calendário ficam nos outros modos.
+- As letras vêm do [LRCLIB](https://lrclib.net). Somente com o painel do topo visível, a MUSB envia a esse site o título, o artista, o álbum e a duração da música. As letras ficam só na memória e nem toda música tem uma.
+- Embaixo, a barra funciona como segunda barra de tarefas com Spotify, atalhos, playlists, Mercadinho e data clicável para abrir o calendário. Os painéis abrem em janelas pop-up; vídeos salvos abrem em um player móvel sempre no topo.
 - A mídia tem somente duas abas: Spotify e Vídeos MUSB. Chrome, navegadores e demais sessões externas são ignorados.
 - Vídeos: volume próprio e silêncio não alteram Spotify/Windows. O seletor mostra as velocidades disponíveis e a velocidade confirmada. Preferências são lembradas; conteúdo sem a velocidade escolhida usa 1×.
 - Playlists: abas, busca por título, thumbnail e progresso. O menu ⋯ permite editar, mover entre playlists, reordenar, abrir externamente, recomeçar ou remover. A última remoção de vídeo pode ser desfeita enquanto a MUSB estiver aberta.
@@ -18,7 +21,7 @@ Barra portátil para Windows 10/11: lateral de 320 DIP ou horizontal de 56 DIP. 
 
 ## Dados e atualização
 
-Após gerar o portátil com `npm run build:portable`, feche a versão anterior pela bandeja antes de executar `release/MUSB-Portable-0.14.6-x64.exe`. A atualização é manual.
+Após gerar o portátil com `npm run build:portable`, feche a versão anterior pela bandeja antes de executar `release/MUSB-Portable-0.15.0-x64.exe`. A atualização é manual.
 
 Configurações, atalhos e playlists permanecem em `%APPDATA%\MUSB\state.json`. O Mercadinho usa o banco SQLite `%APPDATA%\MUSB\mercadinho.sqlite3`. Na primeira abertura, a migração cria um arquivo separado `state.pre-v3-<data>.json` com o conteúdo original completo, incluindo notas e registros removidos da interface. Depois migra para o formato 3 e mantém o backup rotativo. Não apague o arquivo de migração se quiser recuperar esses registros. Se nenhum arquivo local for válido, o aplicativo preserva os originais e informa o erro.
 

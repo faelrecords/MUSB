@@ -1,0 +1,18 @@
+import { activeLyricsLine, parseSyncedLyrics } from './lyrics'
+
+describe('letra sincronizada', () => {
+  it('lê os tempos, ignora os dados do arquivo e ordena as linhas', () => {
+    const lines = parseSyncedLyrics('[ar:Artista]\n[00:12.50] segunda linha\r\n[00:05] primeira  linha\n[01:02.345]<01:02.40> por <01:02.90> palavra\ntexto sem tempo')
+    expect(lines).toEqual([{ at: 5, text: 'primeira linha' }, { at: 12.5, text: 'segunda linha' }, { at: 62.345, text: 'por palavra' }])
+  })
+
+  it('repete o refrão marcado com vários tempos e mantém as pausas', () => {
+    expect(parseSyncedLyrics('[00:10.00][00:30.00] refrão\n[00:20.00]')).toEqual([{ at: 10, text: 'refrão' }, { at: 20, text: '' }, { at: 30, text: 'refrão' }])
+  })
+
+  it('encontra a linha atual', () => {
+    const lines = parseSyncedLyrics('[00:10.00] a\n[00:20.00] b')
+    expect([0, 9.9, 10, 19.9, 20, 500].map(position => activeLyricsLine(lines, position))).toEqual([-1, -1, 0, 0, 1, 1])
+    expect(activeLyricsLine([], 10)).toBe(-1)
+  })
+})

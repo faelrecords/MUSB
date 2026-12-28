@@ -55,6 +55,7 @@ const api: MusbApi = {
   openThemeEditor: () => ipcRenderer.invoke('theme:open-editor'),
   mediaControl: (sessionId: string | null, command: MediaCommand) => ipcRenderer.invoke('media:control', { sessionId, command }),
   mediaSeek: (sessionId: string, positionSeconds: number) => ipcRenderer.invoke('media:seek', { sessionId, positionSeconds }),
+  getLyrics: (track) => ipcRenderer.invoke('lyrics:get', track),
   setAudioVolume: (sessionId: string, volume: number) => ipcRenderer.invoke('audio:set-volume', { sessionId, volume }),
   setAudioMuted: (sessionId: string, muted: boolean) => ipcRenderer.invoke('audio:set-muted', { sessionId, muted }),
   getMarket: () => ipcRenderer.invoke('market:get'),

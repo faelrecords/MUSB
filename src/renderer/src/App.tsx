@@ -21,6 +21,7 @@ import { MarketCard } from './components/Market'
 import { PeripheralBatteryStrip } from './components/Peripherals'
 import { SettingsModal } from './components/Settings'
 import { LauncherCard, ShortcutDialog } from './components/Shortcuts'
+import { TopPanel } from './components/TopPanel'
 import { YoutubePlayerPane, FocusLinksPanel, FocusLinkDialog, PlaylistDialog } from './components/Videos'
 
 const emptyMedia: MediaSnapshot = { available: false, currentSessionId: null, sessions: [] }
@@ -133,6 +134,7 @@ export function App() {
   }
   if (state.settings.edge === 'top' || state.settings.edge === 'bottom') {
     const spotifySession = media.sessions.find(session => session.id === media.currentSessionId) || media.sessions.find(session => session.playbackStatus === 'playing') || media.sessions[0] || null
+    if (state.settings.edge === 'top') return <TopPanel state={state} session={spotifySession} peripherals={peripheralBatteries} onToast={setToast} />
     return <HorizontalBar state={state} session={spotifySession} market={market} peripherals={peripheralBatteries} now={now} onState={setState} onToast={setToast} />
   }
 
