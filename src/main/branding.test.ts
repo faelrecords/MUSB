@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 describe('identidade distribuída', () => {
@@ -26,7 +26,10 @@ describe('identidade distribuída', () => {
       expect(png.readUInt32BE(16)).toBe(size)
       expect(png.readUInt32BE(20)).toBe(size)
     }
-    const sources = await Promise.all(['src/shared/types.ts', 'src/preload/index.ts', 'src/main/index.ts', 'src/renderer/src/App.tsx'].map(path => readFile(join(process.cwd(), path), 'utf8')))
+    const rendererFiles = (await readdir(join(process.cwd(), 'src/renderer/src'), { recursive: true }))
+      .filter(path => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path)).map(path => join('src/renderer/src', path))
+    expect(rendererFiles.length).toBeGreaterThan(10)
+    const sources = await Promise.all(['src/shared/types.ts', 'src/preload/index.ts', 'src/main/index.ts', ...rendererFiles].map(path => readFile(join(process.cwd(), path), 'utf8')))
     expect(sources.join('\n')).not.toContain('toggleMediaFavorite')
     expect(sources.join('\n')).not.toContain('media:toggle-favorite')
   })

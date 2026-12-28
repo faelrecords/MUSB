@@ -1,0 +1,12 @@
+/* Calendar */
+.calendar-heading > div { display: flex; }
+.calendar-heading button { width: 25px; height: 25px; display: grid; place-items: center; color: var(--muted); border-radius: 7px; }
+.calendar-heading button:hover { background: var(--hover); color: var(--text); }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.calendar-grid b, .calendar-grid span, .calendar-grid button { position: relative; height: 25px; display: grid; place-items: center; border-radius: 8px; font-size: 9px; }
+.calendar-grid b { height: 18px; color: var(--muted); font-size: 8px; font-weight: 500; }
+.calendar-grid button { color: var(--text); }
+.calendar-grid button:hover { background: var(--hover); }
+.calendar-grid .today { color: var(--accent-text); background: var(--accent); font-weight: 800; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 22%, transparent); }
+.calendar-grid .has-purchases i { position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent-bright); }
+.calendar-grid .has-purchases.today i { background: var(--accent-text); }
