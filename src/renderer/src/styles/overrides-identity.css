@@ -3,45 +3,8 @@
 .musb-mark rect { fill: #220c0e; stroke: rgba(255,255,255,.1); }
 .musb-mark path { fill: var(--accent); }
 .musb-mark .mark-rail { fill: var(--accent-bright); }
-.chrome-glyph { width: 19px; height: 19px; }
-.chrome-glyph .chrome-red { fill: #ea4335; }
-.chrome-glyph .chrome-green { fill: #34a853; }
-.chrome-glyph .chrome-yellow { fill: #fbbc05; }
-.chrome-glyph circle { fill: #4285f4; stroke: #eef5ff; stroke-width: .8px; }
-.source-letter { width: 19px; height: 19px; display: grid; place-items: center; border-radius: 50%; color: white; font-size: 11px; font-weight: 800; line-height: 1; }
-.source-edge { background: linear-gradient(145deg,#0bc4c8,#1676d2); }
-.source-firefox { background: linear-gradient(145deg,#ff9d00,#7c3aed); }
-.source-brave { background: #f15b2a; }
-.source-opera { color: #ff3153; background: transparent; border: 2px solid #ff3153; }
-.source-vivaldi { background: #ef3939; }
-.media-source-tabs { gap: 7px; margin-bottom: 12px; }
-.media-source-tabs button { width: 34px; height: 34px; flex-basis: 34px; border-radius: 9px; transition: background 140ms ease, border-color 140ms ease, transform 140ms ease; }
-.media-source-tabs button:hover { transform: translateY(-1px); }
-.album-disc.browser-artwork { flex-basis: 92px; width: 92px; height: 54px; border-radius: 10px; background: var(--panel-strong); background-size: cover; background-position: center; animation: none; }
-.album-disc.browser-artwork::before { display: none; }
-.album-disc.browser-artwork .chrome-glyph, .album-disc.browser-artwork .source-letter { width: 28px; height: 28px; }
-.browser-artwork + .media-copy strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 .media-copy strong { font-size: 15px; }
 .media-copy span { font-size: 11px; }
-.youtube-title-row { min-width: 0; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
-.youtube-title-row .youtube-title { flex: 1; min-width: 0; margin: 0; font-size: 12px; }
-.youtube-title-row button { flex: 0 0 auto; min-height: 28px; padding: 0 7px; display: flex; align-items: center; gap: 4px; border-radius: 8px; color: var(--muted); font-size: 10px; }
-.youtube-title-row button:hover { color: var(--text); background: var(--hover); }
-.focus-link-row { min-height: 52px; gap: 8px; padding: 7px; }
-.focus-link-play, .focus-link-play img { width: 64px; height: 36px; border-radius: 7px; }
-.focus-link-copy strong { font-size: 12px; line-height: 1.35; }
-.focus-link-copy span { font-size: 10px; }
-.focus-link-copy progress { height: 4px; }
-.shortcut-grid { gap: 8px; }
-.group-chips { margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
-.group-chips button { min-height: 27px; max-width: 100%; padding: 0 8px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); background: var(--control); text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
-.group-chips button.active { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--control)); }
-.group-chips .manage-groups { display: flex; align-items: center; gap: 4px; color: var(--accent-bright); border-color: transparent; }
-.shortcut-tile { min-height: 92px; border-radius: 10px; }
-.shortcut-tile .shortcut-icon { min-height: 84px; gap: 7px; }
-.shortcut-tile .shortcut-icon img { width: 30px; height: 30px; }
-.shortcut-tile .shortcut-icon svg { width: 27px; height: 27px; }
-.shortcut-tile .shortcut-icon span { font-size: 11px; line-height: 1.3; }
 .calendar-grid { gap: 5px; }
 .calendar-grid b, .calendar-grid span { height: 29px; font-size: 10px; }
 .calendar-grid b { height: 20px; font-size: 9px; }
@@ -49,18 +12,11 @@
 .app-footer { flex-basis: 48px; padding: 5px 12px; display: flex; align-items: center; justify-content: center; background: var(--bg-soft); }
 .app-footer .peripheral-batteries { width: 100%; justify-content: center; gap: 7px; }
 .app-footer .peripheral-battery { min-width: 66px; height: 30px; }
-.footer-brand { min-width: 0; display: flex; align-items: center; gap: 8px; }
-.footer-brand > span { min-width: 0; display: flex; flex-direction: column; line-height: 1.12; }
-.footer-brand strong { color: var(--text); font-size: 11px; letter-spacing: .5px; }
-.footer-brand small { margin: 2px 0 0; color: var(--muted); opacity: .75; font-size: 8px; white-space: nowrap; }
 .app-footer .icon-button { width: 32px; height: 32px; }
 .app-footer.quick-display-enabled { padding-inline: 7px; justify-content: space-between; gap: 5px; }
 .app-footer.quick-display-enabled .peripheral-batteries { width: auto; flex: 1; justify-content: flex-end; gap: 4px; }
 .app-footer.quick-display-enabled .peripheral-battery { min-width: 48px; padding-inline: 3px; }
 .quick-display-switch { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; }
-.horizontal-display-switch { gap: 2px; }
-.horizontal-display-switch .quick-display-monitor { width: 26px; height: 28px; border-radius: 7px; }
-.horizontal-display-switch .quick-display-monitor b { inset-block-start: 6px; }
 .quick-display-target { position: relative; }
 .quick-display-monitor { position: relative; width: 28px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); background: var(--control); transition: 140ms ease; }
 .quick-display-monitor b { position: absolute; inset: 7px 0 auto; color: currentColor; font-size: 7px; line-height: 1; }

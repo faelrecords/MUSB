@@ -29,12 +29,11 @@ Os temas usam JSON e devem possuir a extensão `.musb-theme.json`:
     "hover": "#422326",
     "overlay": "#0d0405",
     "accentText": "#2a100c",
-    "mediaBackground": "#090909",
     "placeholder": "#856e69"
   }
 }
 ```
 
-Os campos finais controlam partes específicas que antes ficavam presas ao tema bordô: bordas, rolagem, notificações, fundo dos popups, campos, hover, sobreposição atrás dos popups, texto sobre botões destacados, fundo do player e placeholders. Todos são opcionais para manter temas antigos compatíveis; ao salvar novamente pelo editor, eles são incluídos automaticamente.
+Os campos finais controlam partes específicas que antes ficavam presas ao tema bordô: bordas, rolagem, notificações, fundo dos popups, campos, hover, sobreposição atrás dos popups, texto sobre botões destacados e placeholders. Todos são opcionais para manter temas antigos compatíveis; ao salvar novamente pelo editor, eles são incluídos automaticamente.
 
 O editor guarda sua biblioteca no `localStorage` do navegador. Nenhum tema ou dado é enviado para a internet. A MUSB também mantém uma biblioteca própria dos temas importados ou encontrados na pasta `Temas`.

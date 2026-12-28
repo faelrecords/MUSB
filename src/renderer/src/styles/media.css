@@ -1,10 +1,5 @@
 /* Media */
 .setting-group select, .modal select { width: 100%; height: 36px; margin-bottom: 10px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--input); font-size: 11px; }
-.media-source-tabs { display: flex; gap: 5px; margin: -3px 0 11px; overflow-x: auto; scrollbar-width: none; }
-.media-source-tabs::-webkit-scrollbar { display: none; }
-.media-source-tabs button { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 9px; color: var(--muted); background: var(--control); }
-.media-source-tabs button:hover { color: var(--text); background: var(--hover); }
-.media-source-tabs button.active { color: var(--accent-bright); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--control)); }
 .spotify-glyph { width: 17px; height: 17px; }
 .spotify-glyph circle { fill: #1ed760; }
 .spotify-glyph path { fill: none; stroke: #172819; stroke-width: 1.55; stroke-linecap: round; }
@@ -30,19 +25,15 @@
 .media-controls button:disabled { opacity: .24; cursor: default; }
 .media-controls .play-button { width: 41px; height: 41px; color: var(--accent-text); background: linear-gradient(145deg, var(--accent-bright), var(--accent)); box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 25%, transparent); }
 .play-button svg { margin: 0; }
-.media-heading-actions { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.youtube-player-pane { margin-top: 1px; }
-.youtube-controls { gap: 8px; }
-.youtube-controls .skip-ten { position: relative; }
-.youtube-controls .skip-ten small { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 1px; font-size: 7px; font-weight: 800; }
-.youtube-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 11px; color: var(--muted); background: var(--media-background); box-shadow: 0 7px 20px rgba(0,0,0,.26); font-size: 9px; }
-.youtube-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-.youtube-interaction-shield { position: absolute; inset: 0; z-index: 1; cursor: default; background: transparent; }
-.youtube-title { display: block; margin-top: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.youtube-empty { min-height: 174px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; color: var(--muted); background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 58%), var(--media-background); text-align: center; }
-.youtube-empty svg { color: #ff3d3d; }
-.youtube-empty strong { color: var(--text); font-size: 11px; }
-.youtube-empty span { max-width: 220px; font-size: 9px; line-height: 1.45; }
 
 .primary-action { min-height: 34px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; color: var(--accent-text); background: linear-gradient(145deg, var(--accent-bright), var(--accent)); font-size: 10px; font-weight: 700; box-shadow: 0 5px 18px color-mix(in srgb, var(--accent) 20%, transparent); }
 .primary-action:disabled { opacity: .45; cursor: default; }
+
+.danger-action { color: var(--danger) !important; }
+
+.empty-state { min-height: 132px; padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; color: var(--muted); }
+.empty-state svg { color: var(--accent); }
+.empty-state strong { color: var(--text); font-size: 12px; }
+.empty-state span { max-width: 220px; font-size: 10px; line-height: 1.5; }
+.empty-state button { margin-top: 3px; padding: 7px 10px; display: inline-flex; align-items: center; gap: 5px; border-radius: 8px; color: var(--accent-bright); background: rgba(255,138,50,.1); font-size: 9px; }
+.empty-state.small { min-height: 100px; }

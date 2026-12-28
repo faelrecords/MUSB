@@ -52,7 +52,6 @@ export function themeCssVariables(settings: Settings): CSSProperties {
     '--hover': colors.hover,
     '--overlay': colors.overlay,
     '--accent-text': colors.accentText,
-    '--media-background': colors.mediaBackground,
     '--placeholder': colors.placeholder
   } as CSSProperties
 }

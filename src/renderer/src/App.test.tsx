@@ -1,46 +1,26 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import { createDefaultState } from '../../shared/defaults'
-import type { AppSnapshot, AudioSnapshot, MarketSnapshot, MediaSnapshot, MusbApi } from '../../shared/types'
+import type { AppSnapshot, AudioSnapshot, MediaSnapshot, MusbApi } from '../../shared/types'
 import { App } from './App'
 
-const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
 function fixture(): AppSnapshot {
-  const state: AppSnapshot = { ...createDefaultState(), appVersion: '0.13.1', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false, playerUrl: 'http://127.0.0.1:48763/player.html' }
-  state.playlists = [{ id: id(1), name: 'Aulas', createdAt: 1 }, { id: id(2), name: 'Música', createdAt: 2 }]
-  state.focusLinks = [{ id: id(3), playlistId: id(1), name: 'Aula longa', url: 'https://youtube.com/watch?v=dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ', thumbnailUrl: null, chromeProfile: null, displayId: null, mediaKey: null, appUrl: null, startAtSeconds: 1521, durationSeconds: 5400 }]
-  state.shortcutGroups = [{ id: id(4), name: 'Trabalho' }]
-  state.shortcuts = [{ id: id(5), name: 'Perfil principal', kind: 'chrome-profile', target: 'Profile 1', iconDataUrl: null, groupId: id(4), chromeProfile: 'Profile 1', displayId: 'primary', reuseExisting: true }, { id: id(6), name: 'Documentos', kind: 'folder', target: 'C:/Docs', iconDataUrl: null, groupId: null }]
-  return state
+  return { ...createDefaultState(), appVersion: '0.16.0', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false }
 }
 function mockApi(initial = fixture()): MusbApi & { emitMedia(snapshot: MediaSnapshot): void; emitAudio(snapshot: AudioSnapshot): void } {
   let state = initial
-  let removed = state.focusLinks[0]
   let mediaListener: (snapshot: MediaSnapshot) => void = () => undefined
   let audioListener: (snapshot: AudioSnapshot) => void = () => undefined
-  let market: MarketSnapshot = { defaultLimitCents: 10000, currentCycle: { id: 1, limitCents: 10000, spentCents: 0, balanceCents: 10000, openedAt: new Date().toISOString() }, purchases: [], products: [] }
-  let marketListener: (snapshot: MarketSnapshot) => void = () => undefined
   const api: MusbApi = {
     getState: vi.fn(async () => state),
     updateSettings: vi.fn(async patch => state = { ...state, settings: { ...state.settings, ...patch } }),
-    toggleSidebar: vi.fn(), hideSidebar: vi.fn(), openBarPopup: vi.fn(), openFloatingVideo: vi.fn(), closeFloatingVideo: vi.fn(), pickShortcutTarget: vi.fn(), pickShortcutFolders: vi.fn(),
-    getChromeProfiles: vi.fn().mockResolvedValue([]),
-    addShortcut: vi.fn(), updateShortcut: vi.fn(), removeShortcut: vi.fn(), moveShortcut: vi.fn(),
-    openShortcut: vi.fn().mockResolvedValue({ ok: true }), mediaControl: vi.fn().mockResolvedValue(true), mediaSeek: vi.fn(), quit: vi.fn(),
+    hideSidebar: vi.fn(), quit: vi.fn(),
+    mediaControl: vi.fn().mockResolvedValue(true), mediaSeek: vi.fn(),
     getLyrics: vi.fn().mockResolvedValue({ status: 'missing', lines: [] }),
     setAudioVolume: vi.fn().mockResolvedValue(true), setAudioMuted: vi.fn().mockResolvedValue(true),
-    getMarket: vi.fn(async () => market), setMarketLimit: vi.fn(async cents => market = { ...market, defaultLimitCents: cents, currentCycle: { ...market.currentCycle, limitCents: cents, balanceCents: cents - market.currentCycle.spentCents } }),
     getPeripheralBatteries: vi.fn(async () => ({ available: true, updatedAt: Date.now(), devices: [] })),
-    renewMarketLimit: vi.fn(async () => market), addMarketPurchase: vi.fn(async draft => { const purchase = { id: 1, saleId: null, cycleId: market.currentCycle.id, ...draft, totalCents: draft.unitValueCents * draft.quantity }; const spentCents = market.currentCycle.spentCents + purchase.totalCents; return market = { ...market, currentCycle: { ...market.currentCycle, spentCents, balanceCents: market.currentCycle.limitCents - spentCents }, purchases: [purchase, ...market.purchases] } }), updateMarketPurchase: vi.fn(async () => market), removeMarketPurchase: vi.fn(async () => market), saveMarketProduct: vi.fn(async product => market = { ...market, products: [...market.products, { id: 1, active: true, ...product }] }), removeMarketProduct: vi.fn(async () => market), addMarketSale: vi.fn(async draft => { const product = market.products[0]!; const item = draft.items[0]!; const purchase = { id: 1, saleId: 1, cycleId: market.currentCycle.id, product: product.name, unitValueCents: product.unitValueCents, quantity: item.quantity, totalCents: product.unitValueCents * item.quantity, occurredAt: draft.occurredAt }; const spentCents = purchase.totalCents; return market = { ...market, currentCycle: { ...market.currentCycle, spentCents, balanceCents: market.currentCycle.limitCents - spentCents }, purchases: [purchase] } }),
-    setupBrowserExtension: vi.fn(), saveShortcutGroup: vi.fn(), removeShortcutGroup: vi.fn(),
-    addFocusLink: vi.fn(), addPlaylist: vi.fn(), renamePlaylist: vi.fn(), removePlaylist: vi.fn(),
-    removeFocusLink: vi.fn(async key => { removed = state.focusLinks.find(item => item.id === key); return state = { ...state, focusLinks: state.focusLinks.filter(item => item.id !== key) } }),
-    restoreFocusLink: vi.fn(async () => state = { ...state, focusLinks: removed ? [...state.focusLinks, removed] : state.focusLinks }),
-    updateFocusLink: vi.fn(async (key, patch) => state = { ...state, focusLinks: state.focusLinks.map(item => item.id === key ? { ...item, ...patch } : item) }),
-    moveFocusLink: vi.fn(), openFocusLink: vi.fn().mockResolvedValue({ ok: true }),
-    updateFocusLinkProgress: vi.fn(async (key, position) => state = { ...state, focusLinks: state.focusLinks.map(item => item.id === key ? { ...item, startAtSeconds: position } : item) }),
     importTheme: vi.fn(async () => state), loadThemeFolder: vi.fn(async () => ({ state, loaded: 0, ignored: 0 })), openThemeFolder: vi.fn().mockResolvedValue({ ok: true }), openThemeEditor: vi.fn().mockResolvedValue({ ok: true }),
-    onState: vi.fn().mockReturnValue(() => undefined), onMedia: vi.fn((callback) => { mediaListener = callback; return () => undefined }), onAudio: vi.fn((callback) => { audioListener = callback; return () => undefined }), onMarket: vi.fn((callback) => { marketListener = callback; return () => undefined }), onPeripheralBatteries: vi.fn().mockReturnValue(() => undefined), onNavigate: vi.fn().mockReturnValue(() => undefined), onFloatingCloseRequest: vi.fn().mockReturnValue(() => undefined)
+    onState: vi.fn().mockReturnValue(() => undefined), onMedia: vi.fn((callback) => { mediaListener = callback; return () => undefined }), onAudio: vi.fn((callback) => { audioListener = callback; return () => undefined }), onPeripheralBatteries: vi.fn().mockReturnValue(() => undefined), onNavigate: vi.fn().mockReturnValue(() => undefined)
   }
   window.musb = api
   return Object.assign(api, { emitMedia: (snapshot: MediaSnapshot) => mediaListener(snapshot), emitAudio: (snapshot: AudioSnapshot) => audioListener(snapshot) })
@@ -54,7 +34,22 @@ function spotifyMedia(status: 'playing' | 'paused' = 'playing'): MediaSnapshot {
 }
 afterEach(cleanup)
 
-describe('MUSB 0.10', () => {
+describe('MUSB', () => {
+  it('mostra só música, mixer e calendário; Escape restaura foco na engrenagem', async () => {
+    mockApi()
+    render(<App />)
+    const gear = await screen.findByLabelText('Abrir configurações')
+    expect([...document.querySelectorAll('.card-slot > .card')].map(card => card.id)).toEqual(['media', 'audio', 'calendar'])
+    for (const removed of ['Mercadinho', 'Atalhos rápidos', 'Playlists']) expect(screen.queryByText(removed)).not.toBeInTheDocument()
+    gear.focus(); fireEvent.click(gear)
+    expect(screen.getByRole('dialog', { name: 'Configurações' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Organização' }))
+    expect(screen.getByLabelText('Subir Calendário')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(gear).toHaveFocus())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('troca de monitor pelos botões numerados do rodapé', async () => {
     const state = fixture()
     state.displays = [{ id: 'primary', label: 'Monitor 1', primary: true }, { id: 'secondary', label: 'Monitor 2', primary: false }]
@@ -114,73 +109,9 @@ describe('MUSB 0.10', () => {
     expect(api.updateSettings).toHaveBeenCalledWith({ hiddenAudioApps: [{ id: 'session:chrome-profile-a', name: 'Google Chrome · Sessão 1' }] })
   })
 
-  it('sempre expandida, sem recursos antigos, Escape restaura foco na engrenagem', async () => {
-    mockApi()
-    render(<App />)
-    const gear = await screen.findByLabelText('Abrir configurações')
-    expect(screen.queryByText('Pomodoro')).not.toBeInTheDocument()
-    expect(screen.queryByText('Notas rápidas')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Expandir MUSB')).not.toBeInTheDocument()
-    gear.focus(); fireEvent.click(gear)
-    expect(screen.getByRole('dialog', { name: 'Configurações' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'Organização' }))
-    expect(screen.getByLabelText('Subir Calendário')).toBeInTheDocument()
-    fireEvent.keyDown(document, { key: 'Escape' })
-    await waitFor(() => expect(gear).toHaveFocus())
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  it('busca e grupos filtram atalhos preservando o lápis e a abertura', async () => {
-    const api = mockApi()
-    render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Trabalho' }))
-    expect(screen.queryByLabelText('Editar Documentos')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Editar Perfil principal')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Perfil principal'))
-    expect(api.openShortcut).toHaveBeenCalledWith(id(5))
-    fireEvent.change(screen.getByLabelText('Buscar atalhos'), { target: { value: 'não existe' } })
-    expect(screen.getByText('Nenhum atalho neste filtro.')).toBeInTheDocument()
-  })
-
-  it('cria workspaces a partir dos atalhos e os destaca antes da grade', async () => {
+  it.each(['top', 'bottom'] as const)('%s: mostra o painel com a letra acompanhando a música', async edge => {
     const state = fixture()
-    state.shortcuts.push({ id: id(7), name: 'Começar trabalho', kind: 'workspace', target: 'workspace', iconDataUrl: null, groupId: null, workspaceItemIds: [id(5), id(6)] })
-    const api = mockApi(state)
-    render(<App />)
-    const workspace = await screen.findByRole('button', { name: /Começar trabalho.*2 itens/i })
-    fireEvent.click(workspace)
-    expect(api.openShortcut).toHaveBeenCalledWith(id(7))
-    fireEvent.click(screen.getByLabelText('Editar Começar trabalho'))
-    expect(screen.getByRole('dialog', { name: 'Editar atalho' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: /Perfil principal/i })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: /Documentos/i })).toBeChecked()
-  })
-
-  it('cadastra itens, finaliza uma venda e marca a data no calendário', async () => {
-    const api = mockApi()
-    render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: /Itens/i }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'Café' } })
-    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '60,00' } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar' }).at(-1)!)
-    await waitFor(() => expect(api.saveMarketProduct).toHaveBeenCalled())
-    fireEvent.click(screen.getByLabelText('Fechar janela'))
-    fireEvent.click(screen.getByRole('button', { name: /Venda/i }))
-    fireEvent.change(screen.getByLabelText('Pesquisar item'), { target: { value: 'Caf' } })
-    fireEvent.keyDown(screen.getByLabelText('Pesquisar item'), { key: 'Enter' })
-    fireEvent.change(screen.getByLabelText('Qtd.'), { target: { value: '2' } })
-    fireEvent.keyDown(screen.getByLabelText('Qtd.'), { key: 'Enter' })
-    fireEvent.click(screen.getByRole('button', { name: 'Finalizar venda' }))
-    await waitFor(() => expect(api.addMarketSale).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getAllByText(/20,00/).length).toBeGreaterThan(0))
-    const purchaseDay = screen.getByTitle('1 compra(s)')
-    fireEvent.click(purchaseDay)
-    expect(screen.getByRole('dialog', { name: /Compras de/i })).toHaveTextContent('Café')
-  })
-
-  it('mostra o painel do topo com a letra acompanhando a música', async () => {
-    const state = fixture()
-    state.settings.edge = 'top'
+    state.settings.edge = edge
     const api = mockApi(state)
     vi.mocked(api.getLyrics).mockResolvedValue({ status: 'synced', lines: [{ at: 10, text: 'linha passada' }, { at: 25, text: 'linha atual' }, { at: 60, text: 'linha seguinte' }] })
     render(<App />)
@@ -199,7 +130,48 @@ describe('MUSB 0.10', () => {
     expect(screen.getByText('linha atual')).toHaveClass('past')
     fireEvent.click(screen.getByLabelText('Reproduzir'))
     expect(api.mediaControl).toHaveBeenCalledWith('spotify-session', 'toggle')
-    expect(screen.queryByLabelText('Abrir playlists')).not.toBeInTheDocument()
+    expect(document.querySelector('.horizontal-bar')).toHaveClass(`edge-${edge}`)
+  })
+
+  it('pinta o fundo da letra com a cor da capa e volta ao padrão quando não há capa', async () => {
+    const images: { src: string; onload: (() => void) | null; onerror: (() => void) | null }[] = []
+    const pixels: Record<string, number[]> = { azul: [20, 60, 160, 255], verde: [20, 140, 60, 255] }
+    let drawn = ''
+    vi.stubGlobal('Image', class { src = ''; onload = null; onerror = null; constructor() { images.push(this) } })
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: (image: { src: string }) => { drawn = image.src }, getImageData: () => ({ data: new Uint8ClampedArray(pixels[drawn]!) }) } as never)
+    try {
+      const state = fixture()
+      state.settings.edge = 'top'
+      const api = mockApi(state)
+      render(<App />)
+      await screen.findByText('A letra aparece aqui quando uma música tocar.')
+      const panel = screen.getByLabelText('Letra da música')
+      const cover = (artworkDataUrl: string | null) => { const media = spotifyMedia('paused'); media.sessions[0]!.artworkDataUrl = artworkDataUrl; act(() => api.emitMedia(media)) }
+      expect(panel.style.backgroundColor).toBe('')
+      vi.useFakeTimers()
+      cover('azul')
+      cover('verde')
+      // The first cover finishes loading after the song has already changed.
+      act(() => { images[0]!.onload?.() })
+      expect(panel.style.backgroundColor).toBe('')
+      act(() => { images[1]!.onload?.() })
+      const green = panel.style.backgroundColor
+      expect(green).toMatch(/^rgb/)
+      cover('verde')
+      expect(images).toHaveLength(2)
+      cover(null)
+      act(() => { vi.advanceTimersByTime(2000) })
+      expect(panel.style.backgroundColor).toBe(green)
+      act(() => { vi.advanceTimersByTime(1000) })
+      expect(panel.style.backgroundColor).toBe('')
+      cover('quebrada')
+      act(() => { images[2]!.onerror?.() })
+      expect(panel.style.backgroundColor).toBe('')
+    } finally {
+      vi.useRealTimers()
+      context.mockRestore()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('troca de linha na hora certa e ignora a letra de uma música que já passou', async () => {
@@ -232,121 +204,76 @@ describe('MUSB 0.10', () => {
     }
   })
 
-  it('não busca letras fora do painel do topo', async () => {
+  it('não busca letras na lateral', async () => {
     const api = mockApi()
     render(<App />)
-    await screen.findByText('Atalhos rápidos')
+    await screen.findByText('Agora tocando')
     act(() => api.emitMedia(spotifyMedia()))
     await new Promise(resolve => setTimeout(resolve, 1100))
     expect(api.getLyrics).not.toHaveBeenCalled()
   })
 
-  it('mostra a segunda barra de tarefas embaixo e abre seus painéis', async () => {
+  it('troca de posição e de monitor pelos ícones do painel', async () => {
+    const state = fixture()
+    state.settings.edge = 'top'
+    state.displays = [{ id: 'primary', label: 'Monitor 1', primary: true }, { id: 'secondary', label: 'Monitor 2', primary: false }]
+    const api = mockApi(state)
+    vi.mocked(api.getLyrics).mockResolvedValue({ status: 'synced', lines: [{ at: 10, text: 'linha atual' }] })
+    render(<App />)
+    expect(await screen.findByLabelText('Em cima')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Monitor 1')).toHaveAttribute('aria-pressed', 'true')
+    act(() => api.emitMedia(spotifyMedia('paused')))
+    await screen.findByText('linha atual', {}, { timeout: 3000 })
+    fireEvent.click(screen.getByLabelText('Embaixo'))
+    await waitFor(() => expect(screen.getByLabelText('Embaixo')).toHaveAttribute('aria-pressed', 'true'))
+    expect(api.updateSettings).toHaveBeenLastCalledWith({ edge: 'bottom' })
+    // The lyrics stay on screen, without a new search.
+    expect(screen.getByText('linha atual')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Monitor 2'))
+    await waitFor(() => expect(screen.getByLabelText('Monitor 2')).toHaveAttribute('aria-pressed', 'true'))
+    expect(api.updateSettings).toHaveBeenLastCalledWith({ displayId: 'secondary' })
+    expect(api.getLyrics).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByLabelText('Lateral direita'))
+    expect(await screen.findByLabelText('Abrir configurações')).toBeInTheDocument()
+  })
+
+  it('avisa no painel quando a troca de posição falha', async () => {
+    const state = fixture()
+    state.settings.edge = 'top'
+    const api = mockApi(state)
+    vi.mocked(api.updateSettings).mockRejectedValue(new Error('Não foi possível mover a MUSB.'))
+    render(<App />)
+    fireEvent.click(await screen.findByLabelText('Embaixo'))
+    expect(await screen.findByText('Não foi possível mover a MUSB.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Em cima')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('com um monitor só, o painel mostra apenas as posições', async () => {
     const state = fixture()
     state.settings.edge = 'bottom'
-    const api = mockApi(state)
+    mockApi(state)
     render(<App />)
-    const playlist = await screen.findByLabelText('Abrir playlists')
-    expect(screen.queryByLabelText('Abrir volume')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Abrir mixer de volume')).not.toBeInTheDocument()
-    expect(screen.queryByText('Atalhos rápidos')).not.toBeInTheDocument()
-    act(() => api.emitMedia(spotifyMedia()))
+    expect(await screen.findByRole('group', { name: 'Posição da MUSB' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Monitor da MUSB' })).not.toBeInTheDocument()
+  })
+
+  it('mostra somente o Spotify, ignorando as outras sessões', async () => {
+    const api = mockApi()
+    render(<App />)
+    await screen.findByText('Spotify não está tocando')
+    const [spotify] = spotifyMedia().sessions
+    act(() => api.emitMedia({ available: true, currentSessionId: 'chrome', sessions: [{ ...spotify!, id: 'chrome', source: 'Google.Chrome', title: 'Não mostrar' }, spotify!] }))
     expect(screen.getByText('Música no Spotify')).toBeInTheDocument()
-    const controls = document.querySelector('.bar-media-controls')
-    const timeline = document.querySelector('.bar-timeline')
-    expect(timeline && controls && (timeline.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy()
-    const center = document.querySelector('.bar-center')!
-    expect([...center.children].map(child => child.className)).toEqual(['bar-track', 'bar-timeline', 'bar-media-controls', 'bar-actions'])
-    expect([...center.querySelectorAll('.bar-actions button')].map(button => button.getAttribute('aria-label'))).toEqual(['Abrir playlists', 'Abrir atalhos', 'Lançar gasto no Mercadinho', expect.stringMatching(/^Abrir Mercadinho, saldo/)])
-    fireEvent.click(playlist)
-    expect(api.openBarPopup).toHaveBeenCalledWith('playlists')
-    fireEvent.click(screen.getByLabelText(/Abrir Mercadinho, saldo/))
-    expect(api.openBarPopup).toHaveBeenCalledWith('market')
-    fireEvent.click(screen.getByLabelText('Lançar gasto no Mercadinho'))
-    expect(api.openBarPopup).toHaveBeenCalledWith('market-add')
-    fireEvent.click(screen.getByLabelText('Abrir calendário'))
-    expect(api.openBarPopup).toHaveBeenCalledWith('calendar')
-  })
-
-  it('mostra somente Spotify e vídeos MUSB, ignorando todas as outras sessões', async () => {
-    const api = mockApi()
-    render(<App />)
-    await screen.findByLabelText('Abrir configurações')
-    act(() => api.emitMedia({ ...spotifyMedia(), sessions: [...spotifyMedia().sessions, { ...spotifyMedia().sessions[0]!, id: 'chrome', source: 'Google.Chrome', title: 'Não mostrar' }, { ...spotifyMedia().sessions[0]!, id: 'unknown', source: 'unknown.exe', title: 'Não mostrar também' }] }))
-    expect(await screen.findByText('Música no Spotify')).toBeInTheDocument()
-    expect(screen.getAllByRole('tab')).toHaveLength(2)
-    expect(screen.getByTitle('Spotify')).toHaveAttribute('aria-selected', 'true')
     expect(screen.queryByText('Não mostrar')).not.toBeInTheDocument()
-    expect(screen.queryByText('Playlists')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByTitle('Vídeos da MUSB'))
-    expect(screen.getByText('Playlists')).toBeInTheDocument()
   })
 
-  it('edita e move vídeos; exclusão oferece desfazer', async () => {
-    const api = mockApi()
-    render(<App />)
-    fireEvent.click(await screen.findByTitle('Vídeos da MUSB'))
-    fireEvent.click(await screen.findByLabelText('Opções de Aula longa'))
-    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Aula renomeada' } })
-    fireEvent.change(screen.getByLabelText('Playlist'), { target: { value: id(2) } })
-    fireEvent.click(screen.getByText('Salvar alterações'))
-    await waitFor(() => expect(api.updateFocusLink).toHaveBeenCalledWith(id(3), { name: 'Aula renomeada', playlistId: id(2) }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    fireEvent.click(screen.getByRole('button', { name: /^Música/ }))
-    fireEvent.click(await screen.findByLabelText('Opções de Aula renomeada'))
-    fireEvent.click(screen.getByText('Remover vídeo'))
-    fireEvent.click(await screen.findByText('Desfazer'))
-    expect(await screen.findByLabelText('Opções de Aula renomeada')).toBeInTheDocument()
-    expect(api.restoreFocusLink).toHaveBeenCalledWith(id(3))
-  })
-
-  it('preserva iframe durante buscas/modal, retoma em 25:21 e confirma volume/velocidade', async () => {
-    const api = mockApi()
-    render(<App />)
-    fireEvent.click(await screen.findByTitle('Vídeos da MUSB'))
-    fireEvent.click(await screen.findByLabelText('Reproduzir Aula longa'))
-    const frame = document.querySelector('iframe')!
-    const send = vi.spyOn(frame.contentWindow!, 'postMessage')
-    const receive = (data: object) => act(() => { window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, origin: 'http://127.0.0.1:48763', data: { type: 'musb-youtube-state', ready: true, ...data } })) })
-    receive({ videoId: null, status: 'cued', volume: 100, muted: false, playbackRate: 1, availableRates: [1, 1.5, 2] })
-    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ command: 'load', startAtSeconds: 1521 }), 'http://127.0.0.1:48763'))
-    receive({ videoId: 'dQw4w9WgXcQ', status: 'playing', positionSeconds: 1521, durationSeconds: 5400 })
-    act(() => api.emitMedia(spotifyMedia()))
-    expect(document.querySelector('iframe')).toBe(frame)
-    fireEvent.change(screen.getByLabelText('Buscar vídeos'), { target: { value: 'nada' } })
-    fireEvent.click(screen.getByLabelText('Abrir configurações'))
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(document.querySelector('iframe')).toBe(frame)
-    expect(send.mock.calls.filter(call => call[0].command === 'load')).toHaveLength(1)
-    fireEvent.change(screen.getByLabelText('Velocidade do vídeo'), { target: { value: '1.5' } })
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ videoRate: 1.5 }))
-    receive({ playbackRate: 1.5 })
-    expect(screen.getByLabelText('Velocidade do vídeo')).toHaveValue('1.5')
-    fireEvent.change(screen.getByLabelText('Volume do vídeo'), { target: { value: '35' } })
-    fireEvent.pointerUp(screen.getByLabelText('Volume do vídeo'))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ videoVolume: 35 }))
-    fireEvent.click(screen.getByLabelText('Silenciar vídeo'))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ videoMuted: true }))
-    receive({ status: 'paused', videoId: 'dQw4w9WgXcQ', positionSeconds: 1541 })
-    await waitFor(() => expect(api.updateFocusLinkProgress).toHaveBeenCalledWith(id(3), 1541, 5400))
-    fireEvent.click(screen.getByLabelText('Voltar 10 segundos'))
-    await waitFor(() => expect(api.updateFocusLinkProgress).toHaveBeenCalledWith(id(3), 1531, 5400))
-    fireEvent.click(screen.getByLabelText('Encerrar vídeo'))
-    await waitFor(() => expect(document.querySelector('iframe')).not.toBeInTheDocument())
-    expect(await screen.findByText('Escolha um vídeo salvo')).toBeInTheDocument()
-    expect(api.mediaControl).not.toHaveBeenCalled()
-  })
-
-  it('retorna à biblioteca de vídeos quando o vídeo MUSB termina', async () => {
-    const api = mockApi()
-    render(<App />)
-    await screen.findByLabelText('Abrir configurações')
-    fireEvent.click(screen.getByTitle('Vídeos da MUSB'))
-    fireEvent.click(screen.getByLabelText('Reproduzir Aula longa'))
-    const frame = document.querySelector('iframe')!
-    act(() => { window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, origin: 'http://127.0.0.1:48763', data: { type: 'musb-youtube-state', ready: true, videoId: 'dQw4w9WgXcQ', status: 'ended', positionSeconds: 180, durationSeconds: 180 } })) })
-    await waitFor(() => expect(document.querySelector('iframe')).not.toBeInTheDocument())
-    expect(screen.getByText('Escolha um vídeo salvo')).toBeInTheDocument()
-    expect(api.updateFocusLinkProgress).toHaveBeenCalledWith(id(3), 0, 180)
+  it('abre as configurações sozinhas quando chamadas pela bandeja', async () => {
+    mockApi()
+    window.location.hash = '#settings'
+    try {
+      render(<App />)
+      expect(await screen.findByRole('dialog', { name: 'Configurações' })).toBeInTheDocument()
+      expect(screen.queryByText('Agora tocando')).not.toBeInTheDocument()
+    } finally { window.location.hash = '' }
   })
 })

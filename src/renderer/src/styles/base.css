@@ -21,7 +21,6 @@
   --hover: #422326;
   --overlay: #0d0405;
   --accent-text: #2a100c;
-  --media-background: #090909;
   --placeholder: #856e69;
 }
 
@@ -59,5 +58,3 @@ button > svg, button > img { display: block; flex-shrink: 0; }
 .icon-button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--control); color: var(--muted); transition: color 140ms ease, background 140ms ease, transform 140ms ease; }
 .icon-button:hover { color: var(--text); background: var(--hover); transform: translateY(-1px); }
 .icon-button.muted { opacity: .65; }
-.brand { flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(145deg, #ff9d46, #f56720); box-shadow: 0 6px 22px rgba(247, 103, 29, .32); }
-.brand span { font-size: 17px; font-weight: 800; color: #2b0f0b; }

@@ -10,7 +10,6 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
-using System.Windows.Automation;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Enumeration;
 using Windows.Media.Control;
@@ -204,7 +203,6 @@ namespace Musb.WindowsBridge
 
     internal static class NativeMethods
     {
-        public delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr parameter);
         public const uint ABM_NEW = 0;
         public const uint ABM_REMOVE = 1;
         public const uint ABM_QUERYPOS = 2;
@@ -222,9 +220,6 @@ namespace Musb.WindowsBridge
         public const uint WS_EX_TOOLWINDOW = 0x00000080;
         public const uint WS_EX_NOACTIVATE = 0x08000000;
         public const uint KEYEVENTF_KEYUP = 0x0002;
-        public const int SW_HIDE = 0;
-        public const int SW_RESTORE = 9;
-        public const int SW_MAXIMIZE = 3;
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
 
         [DllImport("shell32.dll", CallingConvention = CallingConvention.StdCall)]
@@ -246,47 +241,6 @@ namespace Musb.WindowsBridge
 
         [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow();
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
-
-        [DllImport("user32.dll")]
-        public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool SetForegroundWindow(IntPtr hwnd);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool BringWindowToTop(IntPtr hwnd);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool AttachThreadInput(uint attach, uint attachTo, bool value);
-
-        [DllImport("kernel32.dll")]
-        public static extern uint GetCurrentThreadId();
-
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        public static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int maxCount);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool ShowWindow(IntPtr hwnd, int command);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool IsZoomed(IntPtr hwnd);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool IsIconic(IntPtr hwnd);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -313,369 +267,6 @@ namespace Musb.WindowsBridge
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool DestroyWindow(IntPtr hwnd);
-    }
-
-    internal static class WindowService
-    {
-        internal static List<IntPtr> VisibleWindows(string processName, string className)
-        {
-            List<IntPtr> windows = new List<IntPtr>();
-            NativeMethods.EnumWindows(delegate(IntPtr hwnd, IntPtr parameter)
-            {
-                if (!NativeMethods.IsWindowVisible(hwnd) || hwnd == AppBarService.TargetWindow) return true;
-                uint processId;
-                NativeMethods.GetWindowThreadProcessId(hwnd, out processId);
-                string actualProcess = "";
-                try { actualProcess = Process.GetProcessById((int)processId).ProcessName.ToLowerInvariant(); } catch { }
-                if (!String.IsNullOrEmpty(processName) && actualProcess != processName.ToLowerInvariant()) return true;
-                if (!String.IsNullOrEmpty(className))
-                {
-                    StringBuilder actualClass = new StringBuilder(128);
-                    NativeMethods.GetClassName(hwnd, actualClass, actualClass.Capacity);
-                    if (actualClass.ToString() != className) return true;
-                }
-                windows.Add(hwnd);
-                return true;
-            }, IntPtr.Zero);
-            return windows;
-        }
-
-        public static bool ActivateChromeProfile(string profileName)
-        {
-            string expected = (profileName ?? "").Trim();
-            if (String.IsNullOrEmpty(expected)) return false;
-            foreach (IntPtr window in VisibleWindows("chrome", null))
-            {
-                try
-                {
-                    AutomationElement root = AutomationElement.FromHandle(window);
-                    if (!ChromeProfileMatches(root, expected)) continue;
-                    NativeMethods.ShowWindow(window, NativeMethods.SW_RESTORE);
-                    NativeMethods.SetForegroundWindow(window);
-                    return true;
-                }
-                catch { }
-            }
-            return false;
-        }
-
-        public static bool ActivateChromeTab(string profileName, string targetUrl)
-        {
-            string expectedProfile = (profileName ?? "").Trim();
-            if (String.IsNullOrEmpty(expectedProfile) || String.IsNullOrEmpty(targetUrl)) return false;
-            foreach (IntPtr window in VisibleWindows("chrome", null))
-            {
-                try
-                {
-                    AutomationElement root = AutomationElement.FromHandle(window);
-                    if (!ChromeProfileMatches(root, expectedProfile)) continue;
-                    Condition tabCondition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem);
-                    AutomationElementCollection tabs = root.FindAll(TreeScope.Descendants, tabCondition);
-                    AutomationElement original = null;
-                    foreach (AutomationElement tab in tabs)
-                    {
-                        object selectionObject;
-                        if (!tab.TryGetCurrentPattern(SelectionItemPattern.Pattern, out selectionObject)) continue;
-                        SelectionItemPattern selection = (SelectionItemPattern)selectionObject;
-                        if (selection.Current.IsSelected) original = tab;
-                        selection.Select();
-                        Thread.Sleep(65);
-                        string currentUrl = ReadBrowserUrl(root);
-                        if (!UrlsMatch(currentUrl, targetUrl)) continue;
-                        NativeMethods.ShowWindow(window, NativeMethods.SW_RESTORE);
-                        NativeMethods.SetForegroundWindow(window);
-                        return true;
-                    }
-                    if (original != null)
-                    {
-                        object originalSelection;
-                        if (original.TryGetCurrentPattern(SelectionItemPattern.Pattern, out originalSelection))
-                            ((SelectionItemPattern)originalSelection).Select();
-                    }
-                }
-                catch { }
-            }
-            return false;
-        }
-
-        private static bool ChromeProfileMatches(AutomationElement root, string expected)
-        {
-            Condition profileButton = new PropertyCondition(AutomationElement.AutomationIdProperty, "view_1018");
-            AutomationElement element = root.FindFirst(TreeScope.Descendants, profileButton);
-            return element != null && String.Equals(element.Current.Name.Trim(), expected, StringComparison.CurrentCultureIgnoreCase);
-        }
-
-        private static string ReadBrowserUrl(AutomationElement root)
-        {
-            AutomationElement addressBar = root.FindFirst(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.AutomationIdProperty, "view_1012"));
-            if (addressBar != null)
-            {
-                object addressValue;
-                if (addressBar.TryGetCurrentPattern(ValuePattern.Pattern, out addressValue))
-                    return ((ValuePattern)addressValue).Current.Value;
-            }
-            Condition editCondition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
-            AutomationElementCollection edits = root.FindAll(TreeScope.Descendants, editCondition);
-            foreach (AutomationElement edit in edits)
-            {
-                object valueObject;
-                if (!edit.TryGetCurrentPattern(ValuePattern.Pattern, out valueObject)) continue;
-                string value = ((ValuePattern)valueObject).Current.Value;
-                if (value.Contains(".") && !value.Contains(" ")) return value;
-            }
-            return null;
-        }
-
-        private static bool UrlsMatch(string actual, string expected)
-        {
-            if (String.IsNullOrEmpty(actual) || String.IsNullOrEmpty(expected)) return false;
-            Uri actualUri;
-            Uri expectedUri;
-            if (!actual.Contains("://")) actual = "https://" + actual;
-            if (!Uri.TryCreate(actual, UriKind.Absolute, out actualUri) || !Uri.TryCreate(expected, UriKind.Absolute, out expectedUri)) return false;
-            string actualHost = actualUri.Host.ToLowerInvariant();
-            string expectedHost = expectedUri.Host.ToLowerInvariant();
-            if (actualHost.StartsWith("www.")) actualHost = actualHost.Substring(4);
-            if (expectedHost.StartsWith("www.")) expectedHost = expectedHost.Substring(4);
-            string actualPath = actualUri.PathAndQuery.TrimEnd('/');
-            string expectedPath = expectedUri.PathAndQuery.TrimEnd('/');
-            if (actualHost != expectedHost) return false;
-            if (String.IsNullOrEmpty(expectedPath)) return true;
-            return actualPath == expectedPath || actualPath.StartsWith(expectedPath + "/", StringComparison.OrdinalIgnoreCase);
-        }
-
-        public static bool ExplorerOpen(string path, string mode)
-        {
-            string folder = Path.GetFullPath(path ?? "");
-            if (!Directory.Exists(folder)) throw new DirectoryNotFoundException("Pasta não encontrada: " + folder);
-            if (mode == "new-window")
-            {
-                return LaunchExplorerMaximized(folder, true);
-            }
-            if (mode == "reuse-tab" && ActivateExplorerTab(folder)) return true;
-            List<IntPtr> windows = VisibleWindows("explorer", "CabinetWClass");
-            if (windows.Count == 0)
-            {
-                return LaunchExplorerMaximized(folder, false);
-            }
-            return NavigateExplorer(windows[0], folder, true);
-        }
-
-        private static bool LaunchExplorerMaximized(string folder, bool forceNewWindow)
-        {
-            HashSet<IntPtr> previous = new HashSet<IntPtr>(VisibleWindows("explorer", "CabinetWClass"));
-            ProcessStartInfo start = new ProcessStartInfo("explorer.exe", (forceNewWindow ? "/n," : "") + "\"" + folder + "\"");
-            start.UseShellExecute = true;
-            start.WindowStyle = ProcessWindowStyle.Maximized;
-            Process.Start(start);
-            for (int attempt = 0; attempt < 25; attempt++)
-            {
-                Thread.Sleep(80);
-                List<IntPtr> windows = VisibleWindows("explorer", "CabinetWClass");
-                IntPtr opened = windows.Find(window => !previous.Contains(window));
-                if (opened == IntPtr.Zero && previous.Count == 0 && windows.Count > 0) opened = windows[0];
-                if (opened == IntPtr.Zero) continue;
-                ShowExplorerMaximized(opened);
-                return true;
-            }
-            return false;
-        }
-
-        private static bool ActivateExplorerTab(string folder)
-        {
-            string folderName = new DirectoryInfo(folder).Name;
-            if (String.IsNullOrEmpty(folderName)) folderName = folder.TrimEnd(Path.DirectorySeparatorChar);
-            foreach (IntPtr window in VisibleWindows("explorer", "CabinetWClass"))
-            {
-                try
-                {
-                    StringBuilder title = new StringBuilder(512);
-                    NativeMethods.GetWindowText(window, title, title.Capacity);
-                    AutomationElement root = AutomationElement.FromHandle(window);
-                    Condition tabCondition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem);
-                    AutomationElementCollection tabs = root.FindAll(TreeScope.Descendants, tabCondition);
-                    foreach (AutomationElement tab in tabs)
-                    {
-                        string tabName = tab.Current.Name ?? "";
-                        if (tabName.IndexOf(folderName, StringComparison.CurrentCultureIgnoreCase) < 0) continue;
-                        object selectionObject;
-                        if (tab.TryGetCurrentPattern(SelectionItemPattern.Pattern, out selectionObject))
-                            ((SelectionItemPattern)selectionObject).Select();
-                        ShowExplorerMaximized(window);
-                        return true;
-                    }
-                    if (title.ToString().IndexOf(folderName, StringComparison.CurrentCultureIgnoreCase) >= 0)
-                    {
-                        ShowExplorerMaximized(window);
-                        return true;
-                    }
-                }
-                catch { }
-            }
-            return false;
-        }
-
-        private static bool NavigateExplorer(IntPtr window, string folder, bool newTab)
-        {
-            ShowExplorerMaximized(window);
-            Thread.Sleep(100);
-            try
-            {
-                AutomationElement root = AutomationElement.FromHandle(window);
-                if (newTab)
-                {
-                    Condition addButtonCondition = new PropertyCondition(AutomationElement.AutomationIdProperty, "AddButton");
-                    AutomationElement addButton = root.FindFirst(TreeScope.Descendants, addButtonCondition);
-                    object invokeObject;
-                    if (addButton == null || !addButton.TryGetCurrentPattern(InvokePattern.Pattern, out invokeObject)) return false;
-                    ((InvokePattern)invokeObject).Invoke();
-                    Thread.Sleep(350);
-                    root = AutomationElement.FromHandle(window);
-                }
-                if (NavigateExplorerViaShell(window, folder))
-                {
-                    ShowExplorerMaximized(window);
-                    return true;
-                }
-                Condition editCondition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
-                AutomationElementCollection edits = root.FindAll(TreeScope.Descendants, editCondition);
-                AutomationElement addressBar = null;
-                foreach (AutomationElement edit in edits)
-                {
-                    if (edit.Current.AutomationId != "TextBox") continue;
-                    string name = (edit.Current.Name ?? "").ToLowerInvariant();
-                    if (name.Contains("search") || name.Contains("pesquisar")) continue;
-                    addressBar = edit;
-                    break;
-                }
-                if (addressBar == null) return false;
-                object valueObject;
-                if (!addressBar.TryGetCurrentPattern(ValuePattern.Pattern, out valueObject)) return false;
-                addressBar.SetFocus();
-                ((ValuePattern)valueObject).SetValue(folder);
-                Thread.Sleep(80);
-                PressKey(0x0D);
-                Thread.Sleep(120);
-                ShowExplorerMaximized(window);
-                return true;
-            }
-            catch { return false; }
-        }
-
-        private static bool NavigateExplorerViaShell(IntPtr window, string folder)
-        {
-            object shell = null;
-            object windows = null;
-            object browser = null;
-            try
-            {
-                Type shellType = Type.GetTypeFromProgID("Shell.Application");
-                if (shellType == null) return false;
-                shell = Activator.CreateInstance(shellType);
-                windows = shellType.InvokeMember("Windows", BindingFlags.InvokeMethod, null, shell, null);
-                Type windowsType = windows.GetType();
-                int count = Convert.ToInt32(windowsType.InvokeMember("Count", BindingFlags.GetProperty, null, windows, null));
-                for (int index = count - 1; index >= 0; index--)
-                {
-                    object candidate = windowsType.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[] { index });
-                    if (candidate == null) continue;
-                    long hwnd = Convert.ToInt64(candidate.GetType().InvokeMember("HWND", BindingFlags.GetProperty, null, candidate, null));
-                    if (new IntPtr(hwnd) == window) { browser = candidate; break; }
-                    if (Marshal.IsComObject(candidate)) Marshal.FinalReleaseComObject(candidate);
-                }
-                if (browser == null) return false;
-                browser.GetType().InvokeMember("Navigate2", BindingFlags.InvokeMethod | BindingFlags.OptionalParamBinding, null, browser, new object[] { folder });
-                return true;
-            }
-            catch { return false; }
-            finally
-            {
-                if (browser != null && Marshal.IsComObject(browser)) Marshal.FinalReleaseComObject(browser);
-                if (windows != null && Marshal.IsComObject(windows)) Marshal.FinalReleaseComObject(windows);
-                if (shell != null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell);
-            }
-        }
-
-        private static void ShowExplorerMaximized(IntPtr window)
-        {
-            if (NativeMethods.IsIconic(window)) NativeMethods.ShowWindow(window, NativeMethods.SW_RESTORE);
-            NativeMethods.ShowWindow(window, NativeMethods.SW_MAXIMIZE);
-            ForceForeground(window);
-        }
-
-        private static void ForceForeground(IntPtr window)
-        {
-            IntPtr foreground = NativeMethods.GetForegroundWindow();
-            uint foregroundProcess;
-            uint targetProcess;
-            uint foregroundThread = NativeMethods.GetWindowThreadProcessId(foreground, out foregroundProcess);
-            uint targetThread = NativeMethods.GetWindowThreadProcessId(window, out targetProcess);
-            uint currentThread = NativeMethods.GetCurrentThreadId();
-            if (foregroundThread != 0) NativeMethods.AttachThreadInput(currentThread, foregroundThread, true);
-            if (targetThread != 0 && targetThread != foregroundThread) NativeMethods.AttachThreadInput(currentThread, targetThread, true);
-            NativeMethods.BringWindowToTop(window);
-            NativeMethods.SetForegroundWindow(window);
-            if (targetThread != 0 && targetThread != foregroundThread) NativeMethods.AttachThreadInput(currentThread, targetThread, false);
-            if (foregroundThread != 0) NativeMethods.AttachThreadInput(currentThread, foregroundThread, false);
-        }
-
-        private static void PressKey(byte key)
-        {
-            NativeMethods.keybd_event(key, 0, 0, UIntPtr.Zero);
-            NativeMethods.keybd_event(key, 0, NativeMethods.KEYEVENTF_KEYUP, UIntPtr.Zero);
-        }
-
-        public static bool Activate(string processName, string titleHint, bool requireTitle)
-        {
-            string expectedProcess = (processName ?? "").Trim().ToLowerInvariant();
-            string expectedTitle = (titleHint ?? "").Trim();
-            IntPtr match = IntPtr.Zero;
-            NativeMethods.EnumWindows(delegate(IntPtr hwnd, IntPtr parameter)
-            {
-                if (!NativeMethods.IsWindowVisible(hwnd) || hwnd == AppBarService.TargetWindow) return true;
-                uint processId;
-                NativeMethods.GetWindowThreadProcessId(hwnd, out processId);
-                string actualProcess = "";
-                try { actualProcess = Process.GetProcessById((int)processId).ProcessName.ToLowerInvariant(); } catch { }
-                StringBuilder title = new StringBuilder(512);
-                NativeMethods.GetWindowText(hwnd, title, title.Capacity);
-                bool processMatches = String.IsNullOrEmpty(expectedProcess) || actualProcess == expectedProcess;
-                bool titleMatches = !String.IsNullOrEmpty(expectedTitle) && title.ToString().IndexOf(expectedTitle, StringComparison.CurrentCultureIgnoreCase) >= 0;
-                if (processMatches && (titleMatches || (!requireTitle && !String.IsNullOrEmpty(expectedProcess))))
-                {
-                    match = hwnd;
-                    return false;
-                }
-                return true;
-            }, IntPtr.Zero);
-            if (match == IntPtr.Zero) return false;
-            NativeMethods.ShowWindow(match, NativeMethods.SW_RESTORE);
-            NativeMethods.SetForegroundWindow(match);
-            return true;
-        }
-
-        public static bool MoveForeground(int x, int y, int width, int height)
-        {
-            IntPtr window = IntPtr.Zero;
-            for (int attempt = 0; attempt < 12; attempt++)
-            {
-                Thread.Sleep(250);
-                window = NativeMethods.GetForegroundWindow();
-                if (window != IntPtr.Zero && window != AppBarService.TargetWindow && NativeMethods.IsWindowVisible(window)) break;
-            }
-            if (window == IntPtr.Zero || window == AppBarService.TargetWindow || !NativeMethods.IsWindowVisible(window)) return false;
-            StringBuilder className = new StringBuilder(128);
-            NativeMethods.GetClassName(window, className, className.Capacity);
-            string kind = className.ToString();
-            if (kind == "Progman" || kind == "WorkerW" || kind == "Shell_TrayWnd") return false;
-            bool maximized = NativeMethods.IsZoomed(window);
-            if (maximized) NativeMethods.ShowWindow(window, NativeMethods.SW_RESTORE);
-            bool moved = NativeMethods.SetWindowPos(window, IntPtr.Zero, x, y, Math.Max(200, width), Math.Max(160, height),
-                NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOZORDER);
-            if (maximized) NativeMethods.ShowWindow(window, NativeMethods.SW_MAXIMIZE);
-            return moved;
-        }
     }
 
     internal static class AppBarService
@@ -808,6 +399,12 @@ namespace Musb.WindowsBridge
             result["right"] = data.rc.Right;
             result["bottom"] = data.rc.Bottom;
             result["dpi"] = dpi;
+            // How far Windows pushed the bar from the screen edge, normally because of the taskbar.
+            int taken = Edge == NativeMethods.ABE_LEFT ? data.rc.Left - info.rcMonitor.Left
+                : Edge == NativeMethods.ABE_RIGHT ? info.rcMonitor.Right - data.rc.Right
+                : Edge == NativeMethods.ABE_TOP ? data.rc.Top - info.rcMonitor.Top
+                : info.rcMonitor.Bottom - data.rc.Bottom;
+            result["inset"] = Math.Max(0, (int)Math.Round(taken * 96.0 / dpi));
             return result;
         }
 
@@ -1417,16 +1014,6 @@ namespace Musb.WindowsBridge
                     else if (method == "appbar.resize") result = AppBarService.Resize(Text(values, "edge", "right"), Integer(values, "widthDip", 72));
                     else if (method == "appbar.refresh") result = AppBarService.Refresh();
                     else if (method == "appbar.remove") AppBarService.Remove();
-                    else if (method == "window.moveForeground") result = WindowService.MoveForeground(
-                        Integer(values, "x", 0), Integer(values, "y", 0), Integer(values, "width", 1280), Integer(values, "height", 720));
-                    else if (method == "window.activate") result = WindowService.Activate(
-                        Text(values, "processName", ""), Text(values, "titleHint", ""), Boolean(values, "requireTitle", false));
-                    else if (method == "browser.activateProfile") result = WindowService.ActivateChromeProfile(
-                        Text(values, "profileName", ""));
-                    else if (method == "browser.activateTab") result = WindowService.ActivateChromeTab(
-                        Text(values, "profileName", ""), Text(values, "url", ""));
-                    else if (method == "explorer.open") result = WindowService.ExplorerOpen(
-                        Text(values, "path", ""), Text(values, "mode", "reuse-tab"));
                     else if (method == "shutdown")
                     {
                         AppBarService.Shutdown();

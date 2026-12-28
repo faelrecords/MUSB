@@ -1,52 +1,46 @@
 import { useEffect, useState } from 'react'
 import { Music2, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { extrapolatedPosition } from '../../../shared/media'
-import { classifyMediaSource } from '../../../shared/mediaSource'
-import type { MediaSession } from '../../../shared/types'
-import { formatSeconds, sourceName } from '../lib/format'
-import { SourceGlyph } from './Common'
-import type { ExpandedProps } from './expandedProps'
-import { YoutubePlayerPane, FocusLinksPanel } from './Videos'
+import type { MediaCommand, MediaSession } from '../../../shared/types'
+import { formatSeconds } from '../lib/format'
+import { SpotifyGlyph } from './Common'
 
-export function MediaCard({ session, selectedSessionId, onSelectSession, state, onState, onToast, onAddFocusLink, playingVideoId, onPlayVideo, onCloseVideo, onAddPlaylist, onEditPlaylist }: ExpandedProps) {
-  const run = (command: 'previous' | 'toggle' | 'next') => void window.musb.mediaControl(session?.id || null, command)
-  const chromeSelected = selectedSessionId === '__chrome__'
-  const spotifySelected = selectedSessionId === '__spotify__'
-  const youtubeSelected = chromeSelected && Boolean(playingVideoId)
-  const source = session ? classifyMediaSource(session.source) : null
+export function MediaCard({ session, onToast }: { session: MediaSession | null; onToast(message: string): void }) {
   return (
     <section className="card" id="media">
-      <div className="section-heading"><span><Music2 size={16} /> Agora tocando</span><div className="media-heading-actions"><small>{chromeSelected ? 'Vídeos MUSB' : 'Spotify'}</small></div></div>
-      <div className="media-source-tabs" role="tablist" aria-label="Fonte de mídia">
-        <button className={spotifySelected ? 'active' : ''} onClick={() => onSelectSession('__spotify__')} role="tab" aria-selected={spotifySelected} title="Spotify"><SourceGlyph source="spotify.exe" /></button>
-        <button className={chromeSelected ? 'active' : ''} onClick={() => onSelectSession('__chrome__')} role="tab" aria-selected={chromeSelected} title="Vídeos da MUSB"><SourceGlyph source="chrome.exe" /></button>
-      </div>
-      {youtubeSelected ? (
-        <YoutubePlayerPane state={state} activeItemId={playingVideoId} onPlay={onPlayVideo} onState={onState} onToast={onToast} onCloseVideo={onCloseVideo} />
-      ) : spotifySelected && session ? (
+      <div className="section-heading"><span><Music2 size={16} /> Agora tocando</span></div>
+      {session ? (
         <>
           <div className="media-main">
-            <div className={`album-disc ${source?.browser ? 'browser-artwork' : ''} ${source?.kind === 'spotify' && session.playbackStatus === 'playing' ? 'spinning' : ''}`} style={session.artworkDataUrl ? { backgroundImage: `url(${session.artworkDataUrl})` } : undefined}>
-              {!session.artworkDataUrl && <SourceGlyph source={session.source} />}
-              {!source?.browser && <i />}
-            </div>
-            <div className="media-copy"><strong title={session.title}>{session.title || 'Mídia sem título'}</strong><span title={session.artist}>{session.artist || sourceName(session.source)}</span></div>
+            <AlbumDisc session={session} />
+            <div className="media-copy"><strong title={session.title}>{session.title || 'Mídia sem título'}</strong><span title={session.artist}>{session.artist || 'Spotify'}</span></div>
           </div>
           <MediaTimeline session={session} onToast={onToast} />
-          <div className="media-controls">
-            <button onClick={() => run('previous')} disabled={!session.capabilities.previous} aria-label="Anterior"><SkipBack size={19} /></button>
-            <button className="play-button" onClick={() => run('toggle')} disabled={!session.capabilities.toggle} aria-label={session.playbackStatus === 'playing' ? 'Pausar' : 'Reproduzir'}>
-              {session.playbackStatus === 'playing' ? <Pause size={21} /> : <Play size={21} />}
-            </button>
-            <button onClick={() => run('next')} disabled={!session.capabilities.next} aria-label="Próxima"><SkipForward size={19} /></button>
-          </div>
+          <MediaControls session={session} onToast={onToast} />
         </>
       ) : (
-        <div className="empty-state">{chromeSelected ? <SourceGlyph source="chrome.exe" /> : <SourceGlyph source="spotify.exe" />}<strong>{chromeSelected ? 'Escolha um vídeo salvo' : 'Spotify não está tocando'}</strong><span>{chromeSelected ? 'Selecione um vídeo em uma playlist abaixo.' : 'Inicie uma música no Spotify para controlá-la aqui.'}</span></div>
+        <div className="empty-state"><SpotifyGlyph /><strong>Spotify não está tocando</strong><span>Inicie uma música no Spotify para controlá-la aqui.</span></div>
       )}
-      {chromeSelected && <FocusLinksPanel state={state} onState={onState} onToast={onToast} onAdd={onAddFocusLink} onPlay={onPlayVideo} onAddPlaylist={onAddPlaylist} onEditPlaylist={onEditPlaylist} />}
     </section>
   )
+}
+
+export function AlbumDisc({ session }: { session: MediaSession | null }) {
+  const cover = session?.artworkDataUrl
+  return <div className={`album-disc ${session?.playbackStatus === 'playing' ? 'spinning' : ''}`} style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
+    {!cover && <SpotifyGlyph />}
+    <i />
+  </div>
+}
+
+export function MediaControls({ session, onToast }: { session: MediaSession | null; onToast(message: string): void }) {
+  const run = (command: MediaCommand) => void window.musb.mediaControl(session?.id || null, command).catch(error => onToast(String(error)))
+  const playing = session?.playbackStatus === 'playing'
+  return <div className="media-controls">
+    <button onClick={() => run('previous')} disabled={!session?.capabilities.previous} aria-label="Anterior"><SkipBack size={19} /></button>
+    <button className="play-button" onClick={() => run('toggle')} disabled={!session?.capabilities.toggle} aria-label={playing ? 'Pausar' : 'Reproduzir'}>{playing ? <Pause size={21} /> : <Play size={21} />}</button>
+    <button onClick={() => run('next')} disabled={!session?.capabilities.next} aria-label="Próxima"><SkipForward size={19} /></button>
+  </div>
 }
 
 export function MediaTimeline({ session, onToast }: { session: MediaSession; onToast(message: string): void }) {

@@ -1,0 +1,9 @@
+/* Card frame: collapse button and collapsed state */
+.card-slot { position: relative; }
+.card-slot > .card-collapse { position: absolute; z-index: 2; top: 10px; right: 10px; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); background: var(--control); transition: 150ms ease; }
+.card-slot > .card-collapse:hover { color: var(--text); background: var(--hover); }
+.card-slot:not(.collapsed) > .card-collapse svg { transform: rotate(90deg); }
+.card-slot > .card .section-heading { padding-right: 25px; }
+.card-slot.collapsed > .card > :not(.section-heading) { display: none; }
+.card-slot.collapsed > .card { min-height: 51px; padding-bottom: 13px; }
+.card-slot.collapsed > .card .section-heading { margin-bottom: 0; }

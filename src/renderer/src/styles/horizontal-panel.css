@@ -1,0 +1,38 @@
+/* Panel at the top or at the bottom: player, lyrics, batteries and position */
+.horizontal-bar { width: 100%; height: 100%; padding: 10px; background: var(--bg); }
+.horizontal-surface { width: 100%; height: 100%; display: grid; align-items: center; gap: 28px; padding: 0 max(20px, calc((100% - 1400px) / 2)); grid-template-columns: minmax(120px, 1.1fr) minmax(170px, 1.5fr) minmax(150px, 2.2fr) auto; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-soft); }
+.panel-track { min-width: 0; display: flex; align-items: center; gap: 13px; }
+.panel-track .media-copy strong { display: -webkit-box; white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.panel-player { min-width: 0; }
+.panel-player .media-controls { margin-top: 0; gap: 26px; }
+.panel-timeline-empty { height: 4px; margin: 16px 0 19px; border-radius: 4px; background: var(--border); }
+.lyrics-panel { position: relative; min-width: 0; height: 108px; padding: 0 26px; overflow: hidden; border-radius: 14px; color: #fff; background-color: #4b2358; transition: background-color 600ms ease; }
+.lyrics-lines { position: absolute; inset: 24px 26px auto; transition: transform 320ms ease; }
+.lyrics-panel p { margin: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 700; line-height: 20px; }
+.lyrics-lines p { padding-bottom: 8px; color: rgba(255,255,255,.68); transition: color 220ms ease; }
+.lyrics-lines p.active { color: #fff; }
+.lyrics-lines p.past { color: rgba(255,255,255,.4); }
+.lyrics-plain { height: 100%; padding: 14px 0; overflow-y: auto; scrollbar-width: none; }
+.lyrics-panel .lyrics-message { height: 100%; display: grid; place-items: center; color: rgba(255,255,255,.72); font-size: 12px; font-weight: 500; line-height: 1.45; text-align: center; }
+.panel-side { display: flex; align-items: center; gap: 12px; }
+.panel-side .peripheral-batteries { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 9px 6px; }
+.panel-side .peripheral-battery { min-width: 70px; height: 30px; }
+.panel-switch { height: 108px; display: flex; gap: 5px; }
+.panel-switch > div { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.panel-switch > div + div { gap: 9px; }
+.panel-switch > div + div button { flex-basis: 30px; }
+.panel-switch button { position: relative; width: 26px; flex: 0 1 24px; min-height: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 7px; color: var(--muted); transition: 140ms ease; }
+.panel-switch button:hover { color: var(--text); background: var(--hover); }
+.panel-switch button[aria-pressed='true'] { color: var(--accent-bright); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--control)); }
+.panel-switch b { position: absolute; inset: calc(50% - 7px) 0 auto; font-size: 7px; line-height: 1; text-align: center; }
+.popup-shell { width: 100%; height: 100%; overflow-y: auto; padding: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
+.horizontal-bar + .toast { left: 50%; right: auto; bottom: 18px; width: max-content; max-width: min(520px, calc(100% - 40px)); translate: -50% 0; }
+@media (max-width: 760px) {
+  .horizontal-surface { padding: 0 12px; gap: 14px; grid-template-columns: minmax(84px, 1.1fr) minmax(118px, 1.5fr) minmax(120px, 2.2fr) auto; }
+  .panel-track { gap: 9px; }
+  .panel-track .album-disc { flex-basis: 48px; width: 48px; height: 48px; }
+  .panel-player .media-controls { gap: 12px; }
+  .lyrics-panel { padding-inline: 16px; }
+  .lyrics-lines { inset-inline: 16px; }
+  .panel-side { gap: 8px; }
+}

@@ -50,36 +50,21 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-:root[data-theme-style='standard'] .shortcut-row,
-:root[data-theme-style='standard'] .focus-link-row,
-:root[data-theme-style='standard'] .audio-session-row,
-:root[data-theme-style='standard'] .market-balance,
-:root[data-theme-style='standard'] .market-purchase-list > button,
-:root[data-theme-style='standard'] .day-purchase-list > button {
+:root[data-theme-style='standard'] .audio-session-row {
   border: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
   background: color-mix(in srgb, var(--control) 86%, var(--panel));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 3%, transparent);
   transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
 }
-:root[data-theme-style='standard'] .shortcut-row:hover,
-:root[data-theme-style='standard'] .focus-link-row:hover,
-:root[data-theme-style='standard'] .market-purchase-list > button:hover,
-:root[data-theme-style='standard'] .day-purchase-list > button:hover {
-  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
-  background: color-mix(in srgb, var(--hover) 88%, var(--panel));
-  transform: translateY(-1px);
-}
 :root[data-theme-style='standard'] .primary-action,
-:root[data-theme-style='standard'] .media-controls .play-button,
-:root[data-theme-style='standard'] .focus-link-play {
+:root[data-theme-style='standard'] .media-controls .play-button {
   border: 1px solid color-mix(in srgb, var(--accent-bright) 52%, transparent);
   background: linear-gradient(145deg, var(--accent-bright), color-mix(in srgb, var(--accent) 88%, var(--bg)));
   box-shadow: 0 7px 20px color-mix(in srgb, var(--accent) 25%, transparent), inset 0 1px 0 color-mix(in srgb, white 25%, transparent);
   transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 :root[data-theme-style='standard'] .primary-action:hover:not(:disabled),
-:root[data-theme-style='standard'] .media-controls .play-button:hover:not(:disabled),
-:root[data-theme-style='standard'] .focus-link-play:hover {
+:root[data-theme-style='standard'] .media-controls .play-button:hover:not(:disabled) {
   filter: saturate(112%) brightness(1.04);
   transform: translateY(-1px);
 }
@@ -128,15 +113,10 @@
   background: color-mix(in srgb, var(--accent) 17%, var(--control));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 3px 10px color-mix(in srgb, var(--overlay) 15%, transparent);
 }
-:root[data-theme-style='standard'] .segmented,
 :root[data-theme-style='standard'] .modal input:not([type='checkbox']),
 :root[data-theme-style='standard'] .modal select {
   border-color: color-mix(in srgb, var(--border) 72%, transparent);
   box-shadow: inset 0 1px 2px color-mix(in srgb, var(--overlay) 18%, transparent), 0 1px 0 color-mix(in srgb, var(--text) 3%, transparent);
-}
-:root[data-theme-style='standard'] .segmented button.selected {
-  background: color-mix(in srgb, var(--accent) 18%, var(--control));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent), 0 3px 8px color-mix(in srgb, var(--overlay) 12%, transparent);
 }
 :root[data-theme-style='standard'] .theme-presets > button,
 :root[data-theme-style='standard'] .settings-about {

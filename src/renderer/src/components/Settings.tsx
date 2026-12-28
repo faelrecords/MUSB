@@ -15,7 +15,7 @@ export function SettingsModal({ state, onState, onToast, onClose }: { state: App
       if (patch.globalHotkey && !next.hotkeyRegistered) onToast('Esse atalho já está sendo usado por outro aplicativo.')
     } catch (error) { onToast(error instanceof Error ? error.message : String(error)) }
   }
-  const labels: Record<CardId, string> = { media: 'Mídia e playlists', shortcuts: 'Atalhos rápidos', audio: 'Mixer de volume', market: 'Mercadinho', calendar: 'Calendário' }
+  const labels: Record<CardId, string> = { media: 'Agora tocando', audio: 'Mixer de volume', calendar: 'Calendário' }
   const move = (index: number, delta: number) => {
     const order = [...state.settings.cardOrder]
     const next = index + delta
@@ -75,7 +75,7 @@ export function SettingsModal({ state, onState, onToast, onClose }: { state: App
         </div>
       </div>
       <div className="quick-switch-setting">
-        <Toggle label="Troca rápida no rodapé" checked={state.settings.quickDisplaySwitch} onChange={quickDisplaySwitch => void update({ quickDisplaySwitch })} />
+        <Toggle label="Troca rápida no rodapé da lateral" checked={state.settings.quickDisplaySwitch} onChange={quickDisplaySwitch => void update({ quickDisplaySwitch })} />
         <small>Mostra botões numerados para mover a MUSB entre monitores sem abrir as configurações.</small>
       </div>
     </>}

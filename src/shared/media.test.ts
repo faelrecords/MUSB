@@ -1,4 +1,4 @@
-import { extrapolatedPosition, relativeVideoPosition, safeVideoResumePosition } from './media'
+import { extrapolatedPosition, isSpotify } from './media'
 import type { MediaSession } from './types'
 
 const session: MediaSession = {
@@ -17,14 +17,8 @@ describe('timeline de mídia', () => {
     expect(extrapolatedPosition({ ...session, playbackStatus: 'paused' }, 9_000)).toBe(10)
   })
 
-  it('reinicia um vídeo quando o ponto salvo ultrapassa sua duração', () => {
-    expect(safeVideoResumePosition(1012, 168)).toBe(0)
-    expect(safeVideoResumePosition(80, 168)).toBe(80)
-  })
-
-  it('avança e volta dez segundos respeitando os limites do vídeo', () => {
-    expect(relativeVideoPosition(25, -10, 100)).toBe(15)
-    expect(relativeVideoPosition(5, -10, 100)).toBe(0)
-    expect(relativeVideoPosition(95, 10, 100)).toBe(100)
+  it('reconhece o Spotify do site e o da loja, e nenhum outro aplicativo', () => {
+    for (const source of ['Spotify.exe', 'com.spotify.music', 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify']) expect(isSpotify(source)).toBe(true)
+    for (const source of ['chrome.exe', 'msedge.exe', 'player-desconhecido', '']) expect(isSpotify(source)).toBe(false)
   })
 })

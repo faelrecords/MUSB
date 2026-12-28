@@ -1,9 +1,9 @@
 import { AppWindow, BatteryFull, BatteryLow, BatteryMedium, BatteryWarning, Headphones, Keyboard, Mouse } from 'lucide-react'
 import type { PeripheralBatteryDevice, PeripheralBatterySnapshot } from '../../../shared/types'
 
-export function PeripheralBatteryStrip({ snapshot, compact = false }: { snapshot: PeripheralBatterySnapshot; compact?: boolean }) {
+export function PeripheralBatteryStrip({ snapshot }: { snapshot: PeripheralBatterySnapshot }) {
   if (!snapshot.devices.length) return null
-  return <div className={`peripheral-batteries ${compact ? 'compact' : ''}`} aria-label="Bateria dos periféricos Bluetooth">{snapshot.devices.map(device => <PeripheralBatteryItem key={device.id} device={device} />)}</div>
+  return <div className="peripheral-batteries" aria-label="Bateria dos periféricos Bluetooth">{snapshot.devices.map(device => <PeripheralBatteryItem key={device.id} device={device} />)}</div>
 }
 
 function PeripheralBatteryItem({ device }: { device: PeripheralBatteryDevice }) {

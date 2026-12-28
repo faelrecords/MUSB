@@ -9,8 +9,6 @@ $iconPath = Join-Path $iconDirectory 'icon.ico'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $runtime = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\System.Runtime.WindowsRuntime.dll'
 $systemRuntime = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\System.Runtime.dll'
-$uiAutomationClient = Get-ChildItem -Path (Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\UIAutomationClient') -Recurse -Filter UIAutomationClient.dll -ErrorAction Stop | Select-Object -First 1 -ExpandProperty FullName
-$uiAutomationTypes = Get-ChildItem -Path (Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\UIAutomationTypes') -Recurse -Filter UIAutomationTypes.dll -ErrorAction Stop | Select-Object -First 1 -ExpandProperty FullName
 $metadataRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\UnionMetadata'
 $windowsMetadata = Get-ChildItem -Path $metadataRoot -Recurse -Filter Windows.winmd -ErrorAction Stop |
   Where-Object { $_.FullName -notlike '*\Facade\*' } |
@@ -25,9 +23,6 @@ New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
 New-Item -ItemType Directory -Force -Path $iconDirectory | Out-Null
 
 Add-Type -AssemblyName System.Drawing
-$extensionIconDirectory = Join-Path $projectRoot 'chrome-extension\icons'
-New-Item -ItemType Directory -Force -Path $extensionIconDirectory | Out-Null
-
 function New-MusbIconPng([int]$size) {
     $scale = 4
     $canvasSize = $size * $scale
@@ -104,17 +99,12 @@ foreach ($bytes in $iconImages) { $writer.Write([byte[]]$bytes) }
 [System.IO.File]::WriteAllBytes($iconPath, $iconStream.ToArray())
 $trayBytes = New-MusbIconPng 16
 [System.IO.File]::WriteAllBytes((Join-Path $iconDirectory 'tray-16.png'), $trayBytes)
-foreach ($size in @(16, 32, 48, 128)) {
-    [System.IO.File]::WriteAllBytes((Join-Path $extensionIconDirectory ("icon{0}.png" -f $size)), (New-MusbIconPng $size))
-}
 $writer.Dispose()
 $iconStream.Dispose()
 
 & $compiler /nologo /target:exe /platform:x64 /optimize+ /warn:4 /out:$output `
   /reference:$runtime `
   /reference:$systemRuntime `
-  /reference:$uiAutomationClient `
-  /reference:$uiAutomationTypes `
   /reference:$($windowsMetadata.FullName) `
   /reference:System.Web.Extensions.dll `
   /reference:System.Drawing.dll `

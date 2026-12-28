@@ -1,24 +1,52 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Monitor } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Monitor, PanelBottom, PanelLeft, PanelRight, PanelTop } from 'lucide-react'
 import type { AppSnapshot, Settings } from '../../../shared/types'
 
-export function QuickDisplaySwitch({ state, onState, onToast, showEdges = true }: { state: AppSnapshot; onState(state: AppSnapshot): void; onToast(message: string): void; showEdges?: boolean }) {
+interface SwitchProps { state: AppSnapshot; onState(state: AppSnapshot): void; onToast(message: string): void }
+
+function useMove({ state, onState, onToast }: SwitchProps) {
   const selectedId = state.settings.displayId || state.displays.find(display => display.primary)?.id
-  const select = async (displayId: string, edge?: Settings['edge']) => {
-    try { onState(await window.musb.updateSettings(edge ? { displayId, edge } : { displayId })) }
+  const move = async (patch: Partial<Pick<Settings, 'displayId' | 'edge'>>) => {
+    try { onState(await window.musb.updateSettings(patch)) }
     catch (error) { onToast(error instanceof Error ? error.message : String(error)) }
   }
-  return <div className={`quick-display-switch${showEdges ? '' : ' horizontal-display-switch'}`} role="group" aria-label="Troca rápida de monitor">
+  return { selectedId, move }
+}
+
+/** Numbered monitors in the sidebar footer. The arrows of each monitor appear on hover. */
+export function QuickDisplaySwitch(props: SwitchProps) {
+  const { state } = props
+  const { selectedId, move } = useMove(props)
+  return <div className="quick-display-switch" role="group" aria-label="Troca rápida de monitor">
     {state.displays.map((display, index) => <div className="quick-display-target" key={display.id}>
-      <button className={`quick-display-monitor${selectedId === display.id ? ' selected' : ''}`} aria-label={`Mover para o monitor ${index + 1}`} title={`Monitor ${index + 1}${display.primary ? ' · principal' : ''}`} onClick={() => void select(display.id)}><Monitor size={20} /><b>{index + 1}</b></button>
-      {showEdges && <div className="quick-display-edges" role="group" aria-label={`Posição no monitor ${index + 1}`}>
+      <button className={`quick-display-monitor${selectedId === display.id ? ' selected' : ''}`} aria-label={`Mover para o monitor ${index + 1}`} title={`Monitor ${index + 1}${display.primary ? ' · principal' : ''}`} onClick={() => void move({ displayId: display.id })}><Monitor size={20} /><b>{index + 1}</b></button>
+      <div className="quick-display-edges" role="group" aria-label={`Posição no monitor ${index + 1}`}>
         {([
           ['top', ArrowUp, 'em cima'],
           ['left', ArrowLeft, 'à esquerda'],
           ['right', ArrowRight, 'à direita'],
           ['bottom', ArrowDown, 'embaixo']
-        ] as const).map(([edge, Icon, label]) => <button key={edge} className={`${edge} ${selectedId === display.id && state.settings.edge === edge ? 'selected' : ''}`} aria-label={`Mover para monitor ${index + 1} ${label}`} title={`${label} no monitor ${index + 1}`} onClick={() => void select(display.id, edge)}><Icon size={14} /></button>)}
+        ] as const).map(([edge, Icon, label]) => <button key={edge} className={`${edge} ${selectedId === display.id && state.settings.edge === edge ? 'selected' : ''}`} aria-label={`Mover para monitor ${index + 1} ${label}`} title={`${label} no monitor ${index + 1}`} onClick={() => void move({ displayId: display.id, edge })}><Icon size={14} /></button>)}
         <span><Monitor size={22} /><b>{index + 1}</b></span>
-      </div>}
+      </div>
     </div>)}
+  </div>
+}
+
+/** Two columns of icons in the panel: the four positions and, with more than one screen, the monitors. */
+export function PanelPositionSwitch(props: SwitchProps) {
+  const { state } = props
+  const { selectedId, move } = useMove(props)
+  return <div className="panel-switch">
+    <div role="group" aria-label="Posição da MUSB">
+      {([
+        ['top', PanelTop, 'Em cima'],
+        ['bottom', PanelBottom, 'Embaixo'],
+        ['left', PanelLeft, 'Lateral esquerda'],
+        ['right', PanelRight, 'Lateral direita']
+      ] as const).map(([edge, Icon, label]) => <button key={edge} aria-pressed={state.settings.edge === edge} aria-label={label} title={label} onClick={() => void move({ edge })}><Icon size={16} /></button>)}
+    </div>
+    {state.displays.length > 1 && <div role="group" aria-label="Monitor da MUSB">
+      {state.displays.map((display, index) => <button key={display.id} aria-pressed={selectedId === display.id} aria-label={`Monitor ${index + 1}`} title={`${display.label}${display.primary ? ' · principal' : ''}`} onClick={() => void move({ displayId: display.id })}><Monitor size={18} /><b>{index + 1}</b></button>)}
+    </div>}
   </div>
 }

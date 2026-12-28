@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { migrateState } from '../shared/migrate'
+import { hasDiscontinuedData, migrateState } from '../shared/migrate'
 import { createDefaultState } from '../shared/defaults'
 import { persistedStateSchema } from '../shared/schemas'
 import type { PersistedState } from '../shared/types'
@@ -44,15 +44,13 @@ export class StateStore {
         continue
       }
       if (!parsed.success) continue
-      // Never overwrite legacy data unless the dedicated archive was safely written.
-      if (raw.version !== 3) {
-        const archive = join(dirname(this.filePath), `state.pre-v3-${Date.now()}.json`)
-        await writeFile(archive, source, { flag: 'wx' })
-      }
+      // Shortcuts and playlists from older versions leave the file only after a full copy was safely written.
+      const archive = hasDiscontinuedData(raw)
+      if (archive) await writeFile(join(dirname(this.filePath), `state.antigo-${Date.now()}.json`), source, { flag: 'wx' })
       this.state = parsed.data
       this.loaded = true
       this.mainFileUntrusted = candidate !== this.filePath
-      if (raw.version !== 3 || this.mainFileUntrusted) await this.flush()
+      if (archive || this.mainFileUntrusted) await this.flush()
       return this.get()
     }
     if (existingData) throw new Error('Os dados locais não puderam ser validados. Os arquivos originais foram preservados; recupere um backup antes de continuar.')
@@ -120,7 +118,8 @@ export class StateStore {
       // There may be no previous state on first launch.
     }
     // Read the state only now, so a delayed save never writes an older version.
-    await writeFile(temporary, JSON.stringify(this.state, null, 2), 'utf8')
+    // MUSB 0.15 and older only open the file when it has a list of shortcuts.
+    await writeFile(temporary, JSON.stringify({ ...this.state, shortcuts: [] }, null, 2), 'utf8')
     await rename(temporary, this.filePath)
     this.mainFileUntrusted = false
   }

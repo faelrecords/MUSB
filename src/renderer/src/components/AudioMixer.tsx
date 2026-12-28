@@ -1,16 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AppWindow, Eye, EyeOff, Volume2, VolumeX, RotateCcw } from 'lucide-react'
-import { classifyMediaSource } from '../../../shared/mediaSource'
 import type { AppSnapshot, AudioSession, AudioSnapshot, Settings } from '../../../shared/types'
 import { Modal } from './Common'
-
-export function QuickVolumePanel({ snapshot, state, onToast }: { snapshot: AudioSnapshot; state: AppSnapshot; onToast(message: string): void }) {
-  const sessions = snapshot.sessions.filter(item => !state.settings.hiddenAudioApps.some(hidden => hidden.id === item.processName.toLowerCase()))
-  const session = sessions.find(item => classifyMediaSource(item.processName).kind === 'spotify') || sessions[0]
-  const [volume, setVolume] = useState(session?.volume || 0)
-  useEffect(() => setVolume(session?.volume || 0), [session?.id, session?.volume])
-  return <section className="card quick-volume"><div className="section-heading"><span><Volume2 size={16} /> Volume rápido</span></div>{session ? <><strong>{session.name}</strong><div><button aria-label={session.muted ? 'Ativar som' : 'Silenciar'} onClick={() => void window.musb.setAudioMuted(session.id, !session.muted).catch(error => onToast(String(error)))}>{session.muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button><input type="range" aria-label={`Volume de ${session.name}`} min={0} max={100} value={volume} onChange={event => { const value = Number(event.target.value); setVolume(value); void window.musb.setAudioVolume(session.id, value).catch(error => onToast(String(error))) }} /><output>{volume}%</output></div><small>Controle individual do aplicativo. Use o ícone do mixer para ver todos.</small></> : <div className="audio-empty">Nenhum aplicativo com áudio ativo.</div>}</section>
-}
 
 function audioAppId(session: Pick<AudioSession, 'processName' | 'name'>): string {
   return (session.processName.trim() || session.name.trim()).toLocaleLowerCase('pt-BR')

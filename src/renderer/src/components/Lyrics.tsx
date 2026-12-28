@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { activeLyricsLine } from '../../../shared/lyrics'
 import { extrapolatedPosition } from '../../../shared/media'
 import type { LyricsLine, LyricsResult, MediaSession } from '../../../shared/types'
+import { useCoverColor } from '../lib/coverColor'
 
 const messages = {
   loading: 'Buscando a letra…',
@@ -12,10 +13,11 @@ const messages = {
 
 export function LyricsPanel({ session }: { session: MediaSession | null }) {
   const result = useLyrics(session)
+  const background = useCoverColor(session?.artworkDataUrl ?? null)
   let content = <p className="lyrics-message">{session ? messages[result?.status as keyof typeof messages] || messages.loading : 'A letra aparece aqui quando uma música tocar.'}</p>
   if (session && result?.status === 'synced') content = <SyncedLyrics session={session} lines={result.lines} />
   if (session && result?.status === 'plain') content = <div className="lyrics-plain" key={session.title}>{result.lines.map((line, index) => <p key={index}>{line.text || '\u00a0'}</p>)}</div>
-  return <section className="lyrics-panel" aria-label="Letra da música">{content}</section>
+  return <section className="lyrics-panel" aria-label="Letra da música" style={background ? { backgroundColor: background } : undefined}>{content}</section>
 }
 
 function SyncedLyrics({ session, lines }: { session: MediaSession; lines: LyricsLine[] }) {

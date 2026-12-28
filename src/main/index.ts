@@ -1,7 +1,6 @@
 import {
   app,
   BrowserWindow,
-  clipboard,
   dialog,
   globalShortcut,
   ipcMain,
@@ -12,45 +11,32 @@ import {
   Tray,
   type Display
 } from 'electron'
-import { basename, dirname, extname, isAbsolute, join } from 'node:path'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { dirname, join } from 'node:path'
 import { existsSync } from 'node:fs'
-import { cp, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { mkdir, readFile, readdir, stat } from 'node:fs/promises'
 import { z } from 'zod'
-import { BOTTOM_BAR_HEIGHT, EXPANDED_WIDTH, TOP_PANEL_HEIGHT } from '../shared/defaults'
-import { safeVideoResumePosition } from '../shared/media'
-import { classifyMediaSource } from '../shared/mediaSource'
-import { focusLinkDraftSchema, lyricsTrackSchema, marketProductDraftSchema, marketPurchaseDraftSchema, marketSaleDraftSchema, settingsPatchSchema, settingsSchema, shortcutDraftSchema, shortcutSchema, themeDefinitionSchema } from '../shared/schemas'
+import { EXPANDED_WIDTH, PANEL_HEIGHT } from '../shared/defaults'
+import { isSpotify } from '../shared/media'
+import { lyricsTrackSchema, settingsPatchSchema, settingsSchema, themeDefinitionSchema } from '../shared/schemas'
 import type {
   AppSnapshot,
   AudioSnapshot,
-  ChromeProfile,
-  FolderOpenMode,
-  FocusLinkDraft,
   MediaCommand,
   MediaSnapshot,
-  MarketSnapshot,
   PeripheralBatterySnapshot,
-  Settings,
-  ShortcutItem,
-  ShortcutKind,
+  Settings
 } from '../shared/types'
 import { NativeBridge, type FullscreenPayload } from './nativeBridge'
 import { StateStore } from './store'
-import { MusbLocalServer } from './localServer'
 import { LyricsService } from './lyrics'
-import { MarketStore } from './marketStore'
 import { MediaClock } from './mediaClock'
 import { PeripheralBatteryReader } from './peripheralBattery'
 
 const APPBAR_CALLBACK = 0x8001
 const mediaCommandSchema = z.enum(['previous', 'toggle', 'next'])
-const idSchema = z.string().uuid()
 
 let mainWindow: BrowserWindow | null = null
-let popupWindow: BrowserWindow | null = null
-let floatingVideoWindow: BrowserWindow | null = null
+let settingsWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let store: StateStore
 let bridge: NativeBridge
@@ -70,10 +56,7 @@ let displayMetricsSuppressedUntil = 0
 let preferredPrimaryUntil = 0
 let lastPrimaryDisplayId: string | null = null
 let dockQueue: Promise<void> = Promise.resolve()
-let localServer: MusbLocalServer | null = null
-let marketStore: MarketStore
-let localServerPort: number | null = null
-let extensionToken = ''
+let taskbarInset = 0
 
 function markOwnWorkAreaChange(durationMs = 1_500): void {
   displayMetricsSuppressedUntil = Date.now() + durationMs
@@ -90,24 +73,21 @@ function selectedDisplay(): Display {
 }
 
 
-
 function horizontal(): boolean { return store.get().settings.edge === 'top' || store.get().settings.edge === 'bottom' }
-function barThickness(): number {
-  const { edge } = store.get().settings
-  return edge === 'top' ? TOP_PANEL_HEIGHT : edge === 'bottom' ? BOTTOM_BAR_HEIGHT : EXPANDED_WIDTH
-}
+function barThickness(): number { return horizontal() ? PANEL_HEIGHT : EXPANDED_WIDTH }
 
-function fallbackBounds(display = selectedDisplay()) {
+/** `inset` is the space already taken on that edge by the Windows taskbar. */
+function fallbackBounds(display = selectedDisplay(), inset = 0) {
   const { edge } = store.get().settings
   const size = barThickness()
   if (edge === 'top' || edge === 'bottom') return {
     x: display.bounds.x,
-    y: edge === 'top' ? display.bounds.y : display.bounds.y + display.bounds.height - size,
+    y: edge === 'top' ? display.bounds.y + inset : display.bounds.y + display.bounds.height - size - inset,
     width: display.bounds.width,
     height: size
   }
   return {
-    x: edge === 'left' ? display.bounds.x : display.bounds.x + display.bounds.width - size,
+    x: edge === 'left' ? display.bounds.x + inset : display.bounds.x + display.bounds.width - size - inset,
     y: display.workArea.y,
     width: size,
     height: display.workArea.height
@@ -129,23 +109,22 @@ async function dockWindow(): Promise<void> {
   await enqueueDock(async () => {
     if (!mainWindow || mainWindow.isDestroyed() || fullscreenSuppressed || !userVisible) return
     const display = selectedDisplay()
-    const targetBounds = fallbackBounds(display)
-    mainWindow.setBounds(targetBounds, false)
+    mainWindow.setBounds(fallbackBounds(display, taskbarInset), false)
     mainWindow.setAlwaysOnTop(true, 'floating')
     if (bridge.available) {
       try {
         markOwnWorkAreaChange()
-        await bridge.request('appbar.register', {
+        const placed = await bridge.request<{ inset?: number } | null>('appbar.register', {
           hwnd: nativeHandleString(mainWindow),
           edge: store.get().settings.edge,
           widthDip: barThickness(),
           callbackMessage: APPBAR_CALLBACK
         })
+        taskbarInset = placed?.inset ?? 0
         // SetWindowPos runs in the native bridge process and can be virtualized
-        // differently on mixed-DPI monitors. Reapply the stable Electron bounds
-        // captured before Windows changes the work area so horizontal bars stay
-        // attached to the selected top/bottom edge instead of drifting onscreen.
-        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setBounds(targetBounds, false)
+        // differently on mixed-DPI monitors. Reapply the bounds from Electron, next
+        // to the taskbar when it is on the same edge, so the bar does not drift.
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setBounds(fallbackBounds(display, taskbarInset), false)
       } catch (error) {
         console.error('Falha ao registrar AppBar:', error)
       }
@@ -174,7 +153,7 @@ async function showSidebar(): Promise<void> {
 
 async function hideSidebar(): Promise<void> {
   userVisible = false
-  popupWindow?.close()
+  settingsWindow?.close()
   await releaseDock()
   mainWindow?.hide()
 }
@@ -189,17 +168,18 @@ function snapshot(): AppSnapshot {
       primary: display.id === screen.getPrimaryDisplay().id
     })),
     nativeAvailable: bridge.available,
-    hotkeyRegistered,
-    playerUrl: localServerPort ? `http://127.0.0.1:${localServerPort}/player.html` : null
+    hotkeyRegistered
   }
 }
 
-function publishState(): void {
-  for (const win of [mainWindow, popupWindow, floatingVideoWindow]) if (win && !win.isDestroyed()) win.webContents.send('state:changed', snapshot())
+function broadcast(channel: string, payload: unknown): void {
+  for (const win of [mainWindow, settingsWindow]) if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
 }
 
+function publishState(): void { broadcast('state:changed', snapshot()) }
+
 function publishMedia(media: MediaSnapshot): void {
-  const sessions = media.sessions.filter((session) => classifyMediaSource(session.source).kind === 'spotify')
+  const sessions = media.sessions.filter((session) => isSpotify(session.source))
   const filtered: MediaSnapshot = {
     ...media,
     available: sessions.length > 0,
@@ -207,12 +187,12 @@ function publishMedia(media: MediaSnapshot): void {
     sessions
   }
   lastMedia = filtered
-  for (const win of [mainWindow, popupWindow, floatingVideoWindow]) if (win && !win.isDestroyed()) win.webContents.send('media:changed', filtered)
+  broadcast('media:changed', filtered)
 }
 
 function publishAudio(audio: AudioSnapshot): void {
   lastAudio = audio
-  for (const win of [mainWindow, popupWindow, floatingVideoWindow]) if (win && !win.isDestroyed()) win.webContents.send('audio:changed', audio)
+  broadcast('audio:changed', audio)
 }
 
 function handleBridgeLost(attempt: number): void {
@@ -221,7 +201,6 @@ function handleBridgeLost(attempt: number): void {
   if (fullscreenSuppressed) {
     fullscreenSuppressed = false
     if (userVisible) mainWindow?.showInactive()
-    floatingVideoWindow?.showInactive()
   }
   publishMedia({ available: false, currentSessionId: null, sessions: [] })
   publishAudio({ available: false, sessions: [] })
@@ -245,17 +224,12 @@ function notifySaveStatus(error: Error | null): void {
 
 function publishPeripheralBatteries(snapshot: PeripheralBatterySnapshot): void {
   lastPeripheralBatteries = snapshot
-  mainWindow?.webContents.send('peripheral-battery:changed', snapshot)
-  popupWindow?.webContents.send('peripheral-battery:changed', snapshot)
+  broadcast('peripheral-battery:changed', snapshot)
 }
 
 async function refreshPeripheralBatteries(): Promise<void> {
   const connected = await bridge.request<Array<{ id?: string; name?: string }>>('bluetooth.connected', {}).catch(() => [])
   publishPeripheralBatteries(await batteryReader.refresh(connected))
-}
-
-function publishMarket(market: MarketSnapshot = marketStore.snapshot()): void {
-  for (const win of [mainWindow, popupWindow, floatingVideoWindow]) if (win && !win.isDestroyed()) win.webContents.send('market:changed', market)
 }
 
 function applyLoginItem(settings: Settings): void {
@@ -290,8 +264,11 @@ async function updateSettings(patch: Partial<Settings>): Promise<void> {
     ...patch
   })
   const dockChanged = candidate.edge !== current.edge || candidate.displayId !== current.displayId
-  if (dockChanged) { popupWindow?.close(); await requestFloatingClose() }
-  if (dockChanged) await releaseDock()
+  if (dockChanged) {
+    settingsWindow?.close()
+    await releaseDock()
+    taskbarInset = 0
+  }
   store.update((draft) => {
     draft.settings = candidate
   })
@@ -361,7 +338,7 @@ async function syncThemesFromDirectory(): Promise<{ loaded: number; ignored: num
 
 const DOCK_MODES: Array<{ edge: Settings['edge']; label: string }> = [
   { edge: 'top', label: 'Painel no topo, com letra' },
-  { edge: 'bottom', label: 'Barra embaixo' },
+  { edge: 'bottom', label: 'Painel embaixo, com letra' },
   { edge: 'left', label: 'Lateral esquerda' },
   { edge: 'right', label: 'Lateral direita' }
 ]
@@ -389,7 +366,7 @@ function rebuildTrayMenu(): void {
       label: 'Abrir configurações',
       click: () => {
         // The horizontal modes have no room for the settings, so they open in their own window.
-        void showSidebar().then(() => horizontal() ? openBarPopup('settings') : mainWindow?.webContents.send('sidebar:navigate', 'settings'))
+        void showSidebar().then(() => horizontal() ? openSettingsWindow() : mainWindow?.webContents.send('sidebar:navigate', 'settings'))
       }
     },
     { type: 'separator' },
@@ -453,7 +430,6 @@ function createWindow(): BrowserWindow {
     publishMedia(lastMedia)
     publishAudio(lastAudio)
     publishPeripheralBatteries(lastPeripheralBatteries)
-    publishMarket()
     if (userVisible && !fullscreenSuppressed) {
       win.showInactive()
       void dockWindow()
@@ -465,279 +441,23 @@ function createWindow(): BrowserWindow {
   return win
 }
 
-function loadAuxiliaryWindow(win: BrowserWindow, hash: string): void {
-  win.webContents.on('did-finish-load', () => {
-    win.webContents.send('state:changed', snapshot())
-    win.webContents.send('media:changed', lastMedia)
-    win.webContents.send('audio:changed', lastAudio)
-    win.webContents.send('peripheral-battery:changed', lastPeripheralBatteries)
-    win.webContents.send('market:changed', marketStore.snapshot())
-  })
-  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}#${hash}`)
-  else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash })
-}
-
-function openBarPopup(section: 'shortcuts' | 'market' | 'market-add' | 'calendar' | 'audio' | 'playlists' | 'settings' | 'volume'): void {
-  if (!horizontal() || !mainWindow || !mainWindow.isVisible()) return
-  popupWindow?.close()
-  const display = selectedDisplay()
+function openSettingsWindow(): void {
+  if (!horizontal() || !mainWindow?.isVisible()) return
+  settingsWindow?.close()
+  const { workArea } = selectedDisplay()
   const bar = mainWindow.getBounds()
   const point = screen.getCursorScreenPoint()
-  const width = Math.min(340, display.workArea.width)
-  const height = Math.min(540, Math.max(300, display.workArea.height - bar.height - 12))
-  const x = Math.max(display.workArea.x, Math.min(point.x - width / 2, display.workArea.x + display.workArea.width - width))
+  const width = Math.min(340, workArea.width)
+  const height = Math.min(540, Math.max(300, workArea.height - 12))
+  const x = Math.max(workArea.x, Math.min(point.x - width / 2, workArea.x + workArea.width - width))
   const y = store.get().settings.edge === 'top' ? bar.y + bar.height + 4 : bar.y - height - 4
   const win = new BrowserWindow({ x: Math.round(x), y: Math.round(y), width, height, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#1a0b0d', webPreferences: { preload: join(__dirname, '../preload/index.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } })
-  popupWindow = win
-  win.on('closed', () => { if (popupWindow === win) popupWindow = null })
+  settingsWindow = win
+  win.on('closed', () => { if (settingsWindow === win) settingsWindow = null })
   win.on('blur', () => { if (!win.isDestroyed() && !win.webContents.isDevToolsOpened()) win.close() })
   win.once('ready-to-show', () => win.show())
-  loadAuxiliaryWindow(win, `popup=${section}`)
-}
-
-async function requestFloatingClose(): Promise<void> {
-  const win = floatingVideoWindow
-  if (!win || win.isDestroyed()) return
-  await new Promise<void>(resolve => {
-    const timer = setTimeout(() => { if (!win.isDestroyed()) win.close(); resolve() }, 1500)
-    win.once('closed', () => { clearTimeout(timer); resolve() })
-    win.webContents.send('bar:close-video-request')
-  })
-}
-
-async function openFloatingVideo(id: string): Promise<void> {
-  if (!horizontal() || !store.get().focusLinks.some(item => item.id === id && item.videoId)) return
-  popupWindow?.close()
-  await requestFloatingClose()
-  const display = selectedDisplay()
-  const width = Math.min(480, display.workArea.width)
-  const height = Math.min(500, display.workArea.height)
-  const win = new BrowserWindow({ width, height, x: display.workArea.x + Math.max(0, display.workArea.width - width - 16), y: display.workArea.y + Math.min(16, Math.max(0, display.workArea.height - height)), minWidth: 340, minHeight: 350, show: false, frame: false, movable: true, resizable: true, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#1a0b0d', webPreferences: { preload: join(__dirname, '../preload/index.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } })
-  floatingVideoWindow = win
-  win.on('closed', () => { if (floatingVideoWindow === win) floatingVideoWindow = null })
-  win.once('ready-to-show', () => win.show())
-  loadAuxiliaryWindow(win, `floating=${encodeURIComponent(id)}`)
-}
-
-async function iconForTarget(target: string): Promise<string | null> {
-  try {
-    if (!existsSync(target)) return null
-    return (await app.getFileIcon(target, { size: 'normal' })).toDataURL()
-  } catch {
-    return null
-  }
-}
-
-function validateShortcutTarget(kind: ShortcutKind, target: string, targets: string[] = [], workspaceItemIds: string[] = [], editingId?: string): void {
-  if (kind === 'workspace') {
-    if (!workspaceItemIds.length) throw new Error('Escolha ao menos um atalho para o workspace.')
-    const shortcuts = store.get().shortcuts
-    if (workspaceItemIds.some(id => id === editingId || !shortcuts.some(item => item.id === id && item.kind !== 'workspace'))) throw new Error('O workspace contém um atalho inválido.')
-    return
-  }
-  if (kind === 'url') {
-    const url = new URL(target)
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Use uma URL HTTP ou HTTPS.')
-    return
-  }
-  if (kind === 'chrome-profile') {
-    if (!/^[^\\/:*?"<>|]{1,120}$/.test(target)) throw new Error('Perfil do Chrome inválido.')
-    return
-  }
-  if (kind === 'folder-set') {
-    if (!targets.length) throw new Error('Adicione ao menos uma pasta ao conjunto.')
-    if (targets.some((item) => !isAbsolute(item) || !existsSync(item))) throw new Error('Uma das pastas do conjunto não é válida.')
-    return
-  }
-  if (!isAbsolute(target)) throw new Error('Selecione um caminho absoluto.')
-}
-
-function chromeExecutable(): string | null {
-  const roots = [process.env.LOCALAPPDATA, process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)']].filter(Boolean) as string[]
-  for (const root of roots) {
-    const candidate = join(root, 'Google', 'Chrome', 'Application', 'chrome.exe')
-    if (existsSync(candidate)) return candidate
-  }
-  return null
-}
-
-async function chromeProfiles(): Promise<ChromeProfile[]> {
-  const localAppData = process.env.LOCALAPPDATA
-  if (!localAppData) return []
-  try {
-    const raw = JSON.parse(await readFile(join(localAppData, 'Google', 'Chrome', 'User Data', 'Local State'), 'utf8')) as {
-      profile?: { info_cache?: Record<string, { name?: string }> }
-    }
-    return Object.entries(raw.profile?.info_cache || {})
-      .filter(([directory]) => /^[^\\/:*?"<>|]{1,120}$/.test(directory))
-      .map(([directory, profile]) => ({ directory, name: profile.name?.trim() || directory }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-  } catch {
-    return []
-  }
-}
-
-function launchChrome(profileDirectory: string, url?: string, newWindow = false): void {
-  const executable = chromeExecutable()
-  if (!executable) throw new Error('Google Chrome não foi encontrado neste computador.')
-  if (!/^[^\\/:*?"<>|]{1,120}$/.test(profileDirectory)) throw new Error('Perfil do Chrome inválido.')
-  const child = spawn(executable, [`--profile-directory=${profileDirectory}`, ...(newWindow ? ['--new-window'] : []), ...(url ? [url] : [])], {
-    detached: true,
-    stdio: 'ignore'
-  })
-  child.unref()
-}
-
-function chromeExtensionDestination(): string {
-  return join(app.getPath('userData'), 'chrome-extension')
-}
-
-async function ensureExtensionToken(): Promise<string> {
-  const tokenPath = join(app.getPath('userData'), 'extension-token.txt')
-  try {
-    const existing = (await readFile(tokenPath, 'utf8')).trim()
-    if (/^[a-f0-9]{64}$/.test(existing)) return existing
-  } catch {
-    // A token is created on first use.
-  }
-  const token = randomBytes(32).toString('hex')
-  await mkdir(app.getPath('userData'), { recursive: true })
-  await writeFile(tokenPath, token, { encoding: 'utf8', mode: 0o600 })
-  return token
-}
-
-async function ensureChromeExtension(): Promise<string> {
-  const source = app.isPackaged ? join(process.resourcesPath, 'chrome-extension') : join(app.getAppPath(), 'chrome-extension')
-  const destination = chromeExtensionDestination()
-  if (!existsSync(source)) throw new Error('Os arquivos da extensão não foram encontrados nesta versão da MUSB.')
-  await mkdir(destination, { recursive: true })
-  await cp(source, destination, { recursive: true, force: true })
-  if (!localServerPort || !extensionToken) throw new Error('A integração local ainda não foi iniciada.')
-  await writeFile(
-    join(destination, 'config.js'),
-    `globalThis.MUSB_CONFIG = ${JSON.stringify({ port: localServerPort, token: extensionToken })};\n`,
-    'utf8'
-  )
-  return destination
-}
-
-function openChromeExtensionsPage(): void {
-  const executable = chromeExecutable()
-  if (!executable) throw new Error('Google Chrome não foi encontrado neste computador.')
-  const child = spawn(executable, ['chrome://extensions/'], { detached: true, stdio: 'ignore' })
-  child.unref()
-}
-
-function youtubeVideoId(value: string): string | null {
-  try {
-    const url = new URL(value)
-    if (url.hostname === 'youtu.be') return /^[A-Za-z0-9_-]{11}$/.test(url.pathname.slice(1)) ? url.pathname.slice(1) : null
-    if (!/(^|\.)youtube\.com$/i.test(url.hostname)) return null
-    const candidate = url.searchParams.get('v') || url.pathname.match(/^\/(?:shorts|live)\/([A-Za-z0-9_-]{11})/)?.[1] || ''
-    return /^[A-Za-z0-9_-]{11}$/.test(candidate) ? candidate : null
-  } catch {
-    return null
-  }
-}
-
-function saveVideoFromExtension(draft: FocusLinkDraft): void {
-  const parsed = focusLinkDraftSchema.parse(draft)
-  const playlistExists = store.get().playlists.some((playlist) => playlist.id === parsed.playlistId)
-  if (!playlistExists) throw new Error('A playlist selecionada não existe mais.')
-  store.update((state) => {
-    const existing = state.focusLinks.findIndex((item) => item.playlistId === parsed.playlistId && item.videoId === parsed.videoId)
-    if (existing >= 0) state.focusLinks[existing] = { ...state.focusLinks[existing]!, ...parsed }
-    else state.focusLinks.push({ ...parsed, id: randomUUID() })
-  })
-  publishState()
-}
-
-async function activateExistingShortcut(item: ShortcutItem): Promise<boolean> {
-  if (!bridge.available) return false
-  if (item.kind === 'chrome-profile') {
-    const profile = (await chromeProfiles()).find((entry) => entry.directory === item.target)
-    if (!profile) return false
-    try {
-      return await bridge.request<boolean>('browser.activateProfile', { profileName: profile.name })
-    } catch {
-      return false
-    }
-  }
-  if (item.kind === 'url' && item.chromeProfile) {
-    const profile = (await chromeProfiles()).find((entry) => entry.directory === item.chromeProfile)
-    if (!profile) return false
-    try {
-      return await bridge.request<boolean>('browser.activateTab', { profileName: profile.name, url: item.target })
-    } catch {
-      return false
-    }
-  }
-  let processName = ''
-  let titleHint = item.name
-  let requireTitle = false
-  if (item.kind === 'app' && extname(item.target).toLowerCase() === '.exe') processName = basename(item.target, extname(item.target))
-  else if (item.kind === 'file' || item.kind === 'url') requireTitle = true
-  try {
-    return await bridge.request<boolean>('window.activate', { processName, titleHint, requireTitle })
-  } catch {
-    return false
-  }
-}
-
-async function openFolderShortcut(item: ShortcutItem): Promise<void> {
-  const targets = item.kind === 'folder-set' && item.targets?.length ? item.targets : [item.target]
-  const mode: FolderOpenMode = item.folderOpenMode || (item.reuseExisting === false ? 'new-window' : 'reuse-tab')
-  for (const target of targets) {
-    if (bridge.available) {
-      const opened = await bridge.request<boolean>('explorer.open', { path: target, mode })
-      if (!opened) throw new Error(`Não foi possível abrir a pasta: ${target}`)
-    } else {
-      const error = await shell.openPath(target)
-      if (error) throw new Error(error)
-    }
-    await moveOpenedWindow(item.displayId)
-  }
-}
-
-async function openShortcutItem(item: ShortcutItem): Promise<void> {
-  if (item.kind === 'folder' || item.kind === 'folder-set') {
-    await openFolderShortcut(item)
-    return
-  }
-  if (item.reuseExisting && await activateExistingShortcut(item)) {
-    await moveOpenedWindow(item.displayId)
-    return
-  }
-  if (item.kind === 'url' && item.chromeProfile) launchChrome(item.chromeProfile, item.target, !item.reuseExisting)
-  else if (item.kind === 'url') await shell.openExternal(item.target)
-  else if (item.kind === 'chrome-profile') launchChrome(item.target, undefined, !item.reuseExisting)
-  else {
-    const error = await shell.openPath(item.target)
-    if (error) throw new Error(error)
-  }
-  await moveOpenedWindow(item.displayId)
-}
-
-async function openFocusLink(draft: FocusLinkDraft): Promise<void> {
-  if (draft.chromeProfile) launchChrome(draft.chromeProfile, draft.url)
-  else if (draft.appUrl) {
-    try {
-      await shell.openExternal(draft.appUrl)
-    } catch {
-      await shell.openExternal(draft.url)
-    }
-  } else await shell.openExternal(draft.url)
-}
-
-async function moveOpenedWindow(displayId: string | null | undefined): Promise<void> {
-  if (!displayId || !bridge.available) return
-  const display = screen.getAllDisplays().find((item) => String(item.id) === displayId)
-  if (!display) return
-  try {
-    await bridge.request('window.moveForeground', { ...display.workArea })
-  } catch {
-    // Some applications do not expose a movable top-level window immediately.
-  }
+  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}#settings`)
+  else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'settings' })
 }
 
 function registerIpc(): void {
@@ -781,246 +501,8 @@ function registerIpc(): void {
     const error = await shell.openPath(editorPath)
     return error ? { ok: false, error } : { ok: true }
   })
-  ipcMain.handle('sidebar:toggle', async () => {
-    if (mainWindow?.isVisible()) await hideSidebar()
-    else await showSidebar()
-  })
   ipcMain.handle('sidebar:hide', () => hideSidebar())
   ipcMain.handle('lyrics:get', (_event, raw) => lyrics.get(lyricsTrackSchema.parse(raw)))
-  ipcMain.handle('bar:popup', (_event, raw) => {
-    const section = z.enum(['shortcuts', 'market', 'market-add', 'calendar', 'audio', 'playlists', 'settings', 'volume']).parse(raw)
-    openBarPopup(section)
-  })
-  ipcMain.handle('bar:video', (_event, raw) => openFloatingVideo(idSchema.parse(raw)))
-  ipcMain.handle('bar:video-close', () => floatingVideoWindow?.close())
-  ipcMain.handle('shortcut:pick', async (_event, raw) => {
-    const kind = z.enum(['app', 'file', 'folder']).parse(raw)
-    const result = await dialog.showOpenDialog(mainWindow!, {
-      properties: kind === 'folder' ? ['openDirectory'] : ['openFile'],
-      filters: kind === 'app' ? [{ name: 'Aplicativos', extensions: ['exe', 'lnk', 'bat', 'cmd'] }] : undefined
-    })
-    if (result.canceled || !result.filePaths[0]) return null
-    const target = result.filePaths[0]
-    return { target, suggestedName: basename(target, extname(target)) }
-  })
-  ipcMain.handle('shortcut:pick-folders', async () => {
-    const result = await dialog.showOpenDialog(mainWindow!, { properties: ['openDirectory', 'multiSelections'] })
-    if (result.canceled) return []
-    return result.filePaths.map((target) => ({ target, suggestedName: basename(target) }))
-  })
-  ipcMain.handle('chrome:profiles', () => chromeProfiles())
-  ipcMain.handle('shortcut-group:save', (_event, raw) => {
-    const { id, name } = z.object({ id: idSchema.nullable(), name: z.string().trim().min(1).max(40) }).parse(raw)
-    store.update(state => {
-      if (state.shortcutGroups.some(group => group.id !== id && group.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) throw new Error('Já existe um grupo com esse nome.')
-      if (id) {
-        const group = state.shortcutGroups.find(group => group.id === id)
-        if (!group) throw new Error('Grupo não encontrado.')
-        group.name = name
-      } else state.shortcutGroups.push({ id: randomUUID(), name })
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('shortcut-group:remove', (_event, raw) => {
-    const id = idSchema.parse(raw)
-    store.update(state => {
-      state.shortcutGroups = state.shortcutGroups.filter(group => group.id !== id)
-      state.shortcuts.forEach(item => { if (item.groupId === id) item.groupId = null })
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('shortcut:add', async (_event, raw) => {
-    const draft = shortcutDraftSchema.parse(raw)
-    if (draft.groupId && !store.get().shortcutGroups.some(group => group.id === draft.groupId)) throw new Error('Grupo não encontrado.')
-    validateShortcutTarget(draft.kind, draft.target, draft.targets, draft.workspaceItemIds)
-    const iconDataUrl = draft.kind === 'workspace' || draft.kind === 'url' ? null : draft.kind === 'chrome-profile' ? await iconForTarget(chromeExecutable() || '') : await iconForTarget(draft.kind === 'folder-set' ? draft.targets[0]! : draft.target)
-    store.update((state) => {
-      state.shortcuts.push({ ...draft, id: randomUUID(), iconDataUrl })
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('shortcut:update', async (_event, raw) => {
-    const item = shortcutSchema.parse(raw)
-    if (item.groupId && !store.get().shortcutGroups.some(group => group.id === item.groupId)) throw new Error('Grupo não encontrado.')
-    validateShortcutTarget(item.kind, item.target, item.targets, item.workspaceItemIds, item.id)
-    const iconDataUrl = item.kind === 'workspace' || item.kind === 'url' ? null : item.kind === 'chrome-profile' ? await iconForTarget(chromeExecutable() || '') : await iconForTarget(item.kind === 'folder-set' ? item.targets?.[0] || item.target : item.target)
-    store.update((state) => {
-      const index = state.shortcuts.findIndex((shortcut) => shortcut.id === item.id)
-      if (index < 0) throw new Error('Atalho não encontrado.')
-      state.shortcuts[index] = { ...item, iconDataUrl }
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('shortcut:remove', (_event, raw) => {
-    const id = idSchema.parse(raw)
-    store.update((state) => {
-      state.shortcuts = state.shortcuts.filter((shortcut) => shortcut.id !== id)
-      state.shortcuts.forEach(shortcut => { if (shortcut.kind === 'workspace') shortcut.workspaceItemIds = (shortcut.workspaceItemIds || []).filter(itemId => itemId !== id) })
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('shortcut:move', (_event, raw) => {
-    const { id, direction } = z.object({ id: idSchema, direction: z.union([z.literal(-1), z.literal(1)]) }).parse(raw)
-    store.update((state) => {
-      const from = state.shortcuts.findIndex((shortcut) => shortcut.id === id)
-      const to = from + direction
-      if (from >= 0 && to >= 0 && to < state.shortcuts.length) {
-        const [item] = state.shortcuts.splice(from, 1)
-        if (item) state.shortcuts.splice(to, 0, item)
-      }
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('shortcut:open', async (_event, raw) => {
-    const id = idSchema.parse(raw)
-    const item = store.get().shortcuts.find((shortcut) => shortcut.id === id)
-    if (!item) return { ok: false, error: 'Atalho não encontrado.' }
-    try {
-      if (item.kind === 'workspace') {
-        const all = store.get().shortcuts
-        const children = (item.workspaceItemIds || []).map(childId => all.find(shortcut => shortcut.id === childId)).filter((child): child is ShortcutItem => Boolean(child && child.kind !== 'workspace'))
-        if (!children.length) throw new Error('Este workspace não possui atalhos válidos.')
-        for (const child of children) {
-          await openShortcutItem(child)
-          await new Promise(resolve => setTimeout(resolve, 180))
-        }
-      } else {
-        await openShortcutItem(item)
-      }
-      return { ok: true }
-    } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) }
-    }
-  })
-  ipcMain.handle('focus-link:add', (_event, raw) => {
-    const input = focusLinkDraftSchema.parse(raw)
-    const videoId = input.videoId || youtubeVideoId(input.url)
-    const draft = {
-      ...input,
-      videoId,
-      thumbnailUrl: input.thumbnailUrl || (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null)
-    }
-    if (!store.get().playlists.some((playlist) => playlist.id === draft.playlistId)) throw new Error('Playlist não encontrada.')
-    store.update((state) => {
-      state.focusLinks.push({ ...draft, id: randomUUID() })
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('playlist:add', (_event, raw) => {
-    const name = z.string().trim().min(1).max(60).parse(raw)
-    store.update((state) => {
-      if (state.playlists.some((item) => item.name.localeCompare(name, 'pt-BR', { sensitivity: 'accent' }) === 0)) throw new Error('Já existe uma playlist com esse nome.')
-      state.playlists.push({ id: randomUUID(), name, createdAt: Date.now() })
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('playlist:rename', (_event, raw) => {
-    const { id, name } = z.object({ id: idSchema, name: z.string().trim().min(1).max(60) }).parse(raw)
-    store.update((state) => {
-      const playlist = state.playlists.find((item) => item.id === id)
-      if (!playlist) throw new Error('Playlist não encontrada.')
-      if (state.playlists.some((item) => item.id !== id && item.name.localeCompare(name, 'pt-BR', { sensitivity: 'accent' }) === 0)) throw new Error('Já existe uma playlist com esse nome.')
-      playlist.name = name
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('playlist:remove', (_event, raw) => {
-    const id = idSchema.parse(raw)
-    store.update((state) => {
-      state.playlists = state.playlists.filter((item) => item.id !== id)
-      if (state.settings.selectedPlaylistId === id) state.settings.selectedPlaylistId = state.playlists[0]?.id || null
-      state.focusLinks = state.focusLinks.filter((item) => item.playlistId !== id)
-    })
-    publishState()
-    return snapshot()
-  })
-  const removedLinks = new Map<string, { item: import('../shared/types').FocusLink; index: number }>()
-  ipcMain.handle('focus-link:update', (_event, raw) => {
-    const { id, patch } = z.object({ id: idSchema, patch: z.object({ name: z.string().trim().min(1).max(80).optional(), playlistId: idSchema.optional() }).strict() }).parse(raw)
-    store.update(state => {
-      const item = state.focusLinks.find(item => item.id === id)
-      if (!item) throw new Error('Vídeo não encontrado.')
-      if (patch.playlistId && !state.playlists.some(playlist => playlist.id === patch.playlistId)) throw new Error('Playlist não encontrada.')
-      Object.assign(item, patch)
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('focus-link:restore', (_event, raw) => {
-    const id = idSchema.parse(raw)
-    const removed = removedLinks.get(id)
-    if (!removed) throw new Error('Não há exclusão para desfazer.')
-    store.update(state => {
-      if (!state.playlists.some(playlist => playlist.id === removed.item.playlistId)) throw new Error('A playlist original foi excluída.')
-      if (!state.focusLinks.some(item => item.id === id)) state.focusLinks.splice(Math.min(removed.index, state.focusLinks.length), 0, removed.item)
-    })
-    removedLinks.delete(id)
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('focus-link:remove', (_event, raw) => {
-    const id = idSchema.parse(raw)
-    const index = store.get().focusLinks.findIndex(item => item.id === id)
-    const item = store.get().focusLinks[index]
-    if (item) {
-      removedLinks.clear()
-      removedLinks.set(id, { item, index })
-    }
-    store.update((state) => {
-      state.focusLinks = state.focusLinks.filter((item) => item.id !== id)
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('focus-link:move', (_event, raw) => {
-    const { id, direction } = z.object({ id: idSchema, direction: z.union([z.literal(-1), z.literal(1)]) }).parse(raw)
-    store.update((state) => {
-      const item = state.focusLinks.find((entry) => entry.id === id)
-      if (!item) return
-      const siblings = state.focusLinks.filter((entry) => entry.playlistId === item.playlistId)
-      const siblingIndex = siblings.findIndex((entry) => entry.id === id)
-      const targetSibling = siblings[siblingIndex + direction]
-      if (!targetSibling) return
-      const from = state.focusLinks.findIndex((entry) => entry.id === id)
-      const to = state.focusLinks.findIndex((entry) => entry.id === targetSibling.id)
-      state.focusLinks.splice(from, 1)
-      state.focusLinks.splice(to, 0, item)
-    })
-    publishState()
-    return snapshot()
-  })
-  ipcMain.handle('focus-link:progress', (_event, raw) => {
-    const { id, positionSeconds, durationSeconds } = z.object({ id: idSchema, positionSeconds: z.number().finite().min(0).max(24 * 60 * 60), durationSeconds: z.number().finite().min(0).max(24 * 60 * 60).optional() }).parse(raw)
-    store.update((state) => {
-      const item = state.focusLinks.find((entry) => entry.id === id)
-      if (item) {
-        if (durationSeconds && durationSeconds > 0) item.durationSeconds = durationSeconds
-        item.startAtSeconds = safeVideoResumePosition(positionSeconds, item.durationSeconds || 0)
-      }
-    })
-    return snapshot()
-  })
-  ipcMain.handle('focus-link:open', async (_event, raw) => {
-    const id = idSchema.parse(raw)
-    const item = store.get().focusLinks.find((entry) => entry.id === id)
-    if (!item) return { ok: false, error: 'Link não encontrado.' }
-    try {
-      await openFocusLink(item)
-      await moveOpenedWindow(item.displayId)
-      return { ok: true }
-    } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) }
-    }
-  })
   ipcMain.handle('media:control', async (_event, raw) => {
     const { sessionId, command } = z.object({ sessionId: z.string().nullable(), command: mediaCommandSchema }).parse(raw)
     try {
@@ -1055,61 +537,7 @@ function registerIpc(): void {
       return bridge.available ? await bridge.request<boolean>('audio.setMuted', { sessionId, muted }) : false
     } catch { return false }
   })
-  ipcMain.handle('market:get', () => marketStore.snapshot())
   ipcMain.handle('peripheral-battery:get', () => lastPeripheralBatteries)
-  ipcMain.handle('market:set-limit', (_event, raw) => {
-    const limitCents = z.number().int().min(0).max(100_000_000).parse(raw)
-    const result = marketStore.setLimit(limitCents)
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('market:renew', () => {
-    const result = marketStore.renew()
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('market:add', (_event, raw) => {
-    const result = marketStore.add(marketPurchaseDraftSchema.parse(raw))
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('market:update', (_event, raw) => {
-    const { id, draft } = z.object({ id: z.number().int().positive(), draft: marketPurchaseDraftSchema }).parse(raw)
-    const result = marketStore.update(id, draft)
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('market:remove', (_event, raw) => {
-    const result = marketStore.remove(z.number().int().positive().parse(raw))
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('market:product-save', (_event, raw) => {
-    const result = marketStore.saveProduct(marketProductDraftSchema.parse(raw))
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('market:product-remove', (_event, raw) => {
-    const result = marketStore.removeProduct(z.number().int().positive().parse(raw))
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('market:sale-add', (_event, raw) => {
-    const result = marketStore.addSale(marketSaleDraftSchema.parse(raw))
-    publishMarket(result)
-    return result
-  })
-  ipcMain.handle('extension:setup', async () => {
-    try {
-      const extensionPath = await ensureChromeExtension()
-      clipboard.writeText(extensionPath)
-      shell.showItemInFolder(join(extensionPath, 'manifest.json'))
-      openChromeExtensionsPage()
-      return { ok: true, extensionPath }
-    } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) }
-    }
-  })
   ipcMain.handle('app:quit', () => {
     quitting = true
     app.quit()
@@ -1143,22 +571,7 @@ async function bootstrap(): Promise<void> {
   store.onSaveStatus = notifySaveStatus
   await store.load()
   lastPrimaryDisplayId = String(screen.getPrimaryDisplay().id)
-  marketStore = new MarketStore()
   await syncThemesFromDirectory()
-  extensionToken = await ensureExtensionToken()
-  localServer = new MusbLocalServer(
-    extensionToken,
-    () => {
-      const state = store.get()
-      return state.playlists.map((playlist) => ({ ...playlist, count: state.focusLinks.filter((item) => item.playlistId === playlist.id).length }))
-    },
-    (draft) => saveVideoFromExtension(draft)
-  )
-  // Without the local server only the videos and the Chrome extension stop working.
-  localServerPort = await localServer.start().catch((error) => {
-    console.error('Falha ao iniciar o servidor local:', error)
-    return null
-  })
   bridge = new NativeBridge()
   bridge.on('lost', handleBridgeLost)
   bridge.on('restored', () => void handleBridgeRestored())
@@ -1169,13 +582,11 @@ async function bootstrap(): Promise<void> {
     if (payload.fullscreen === fullscreenSuppressed) return
     fullscreenSuppressed = payload.fullscreen
     if (payload.fullscreen) {
-      popupWindow?.close()
-      floatingVideoWindow?.hide()
+      settingsWindow?.close()
       void releaseDock().then(() => mainWindow?.hide())
     } else if (userVisible) {
       mainWindow?.showInactive()
       void dockWindow()
-      floatingVideoWindow?.showInactive()
     }
   })
   bridge.on('error-message', (message) => console.error(`[native] ${message}`))
@@ -1188,12 +599,10 @@ async function bootstrap(): Promise<void> {
   tray.on('click', () => (mainWindow?.isVisible() ? void hideSidebar() : void showSidebar()))
   rebuildTrayMenu()
   await bridge.start()
-  await ensureChromeExtension().catch((error) => console.error('Falha ao preparar extensão do Chrome:', error))
   if (userVisible && !fullscreenSuppressed) await dockWindow()
   publishMedia(lastMedia)
   publishAudio(lastAudio)
   publishState()
-  publishMarket()
   await refreshPeripheralBatteries()
   peripheralBatteryTimer = setInterval(() => void refreshPeripheralBatteries(), 60_000)
   screen.on('display-added', () => scheduleDisplayRefresh(true, true))
@@ -1220,14 +629,12 @@ app.on('before-quit', (event) => {
   if (peripheralBatteryTimer) clearInterval(peripheralBatteryTimer)
   void (async () => {
     // Each step runs even if an earlier one fails, so the data is always saved.
-    for (const step of [releaseDock, () => bridge?.stop(), () => localServer?.stop(), () => store?.close()]) {
+    for (const step of [releaseDock, () => bridge?.stop(), () => store?.close()]) {
       try { await step() } catch (error) { console.error('Falha ao encerrar:', error) }
     }
     app.exit(0)
   })()
 })
-
-app.on('quit', () => marketStore?.close())
 
 app.on('window-all-closed', () => {
   // The tray owns the lifecycle on Windows.

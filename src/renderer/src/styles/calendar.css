@@ -8,5 +8,3 @@
 .calendar-grid button { color: var(--text); }
 .calendar-grid button:hover { background: var(--hover); }
 .calendar-grid .today { color: var(--accent-text); background: var(--accent); font-weight: 800; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 22%, transparent); }
-.calendar-grid .has-purchases i { position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent-bright); }
-.calendar-grid .has-purchases.today i { background: var(--accent-text); }
