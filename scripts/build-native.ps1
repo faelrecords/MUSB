@@ -32,8 +32,8 @@ function New-MusbIconPng([int]$size) {
     $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $graphics.Clear([System.Drawing.Color]::Transparent)
     $unit = $canvasSize / 32.0
-    $background = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 34, 12, 14))
-    $accent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 255, 139, 61))
+    $background = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 14, 17, 19))
+    $accent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 30, 215, 96))
     $backgroundPath = New-Object System.Drawing.Drawing2D.GraphicsPath
     $radius = 7 * $unit
     $edge = 1 * $unit

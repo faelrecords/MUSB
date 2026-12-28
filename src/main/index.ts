@@ -6,6 +6,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  nativeTheme,
   screen,
   shell,
   Tray,
@@ -17,6 +18,7 @@ import { mkdir, readFile, readdir, stat } from 'node:fs/promises'
 import { z } from 'zod'
 import { EXPANDED_WIDTH, PANEL_HEIGHT } from '../shared/defaults'
 import { isSpotify } from '../shared/media'
+import { activeTheme } from '../shared/themes'
 import { lyricsTrackSchema, settingsPatchSchema, settingsSchema, themeDefinitionSchema } from '../shared/schemas'
 import type {
   AppSnapshot,
@@ -27,6 +29,7 @@ import type {
   Settings
 } from '../shared/types'
 import { NativeBridge, type FullscreenPayload } from './nativeBridge'
+import { chooseDisplay, fitInside } from './windowBounds'
 import { StateStore } from './store'
 import { LyricsService } from './lyrics'
 import { MediaClock } from './mediaClock'
@@ -36,7 +39,7 @@ const APPBAR_CALLBACK = 0x8001
 const mediaCommandSchema = z.enum(['previous', 'toggle', 'next'])
 
 let mainWindow: BrowserWindow | null = null
-let settingsWindow: BrowserWindow | null = null
+const pageWindows = new Map<keyof typeof PAGES, BrowserWindow>()
 let tray: Tray | null = null
 let store: StateStore
 let bridge: NativeBridge
@@ -44,6 +47,7 @@ let quitting = false
 let userVisible = true
 let fullscreenSuppressed = false
 let hotkeyRegistered = false
+let hotkeyPaused = false
 let lastMedia: MediaSnapshot = { available: false, currentSessionId: null, sessions: [] }
 let lastAudio: AudioSnapshot = { available: false, sessions: [] }
 let lastPeripheralBatteries: PeripheralBatterySnapshot = { available: false, devices: [], updatedAt: 0 }
@@ -53,8 +57,6 @@ const lyrics = new LyricsService()
 let peripheralBatteryTimer: NodeJS.Timeout | null = null
 let displayChangeTimer: NodeJS.Timeout | null = null
 let displayMetricsSuppressedUntil = 0
-let preferredPrimaryUntil = 0
-let lastPrimaryDisplayId: string | null = null
 let dockQueue: Promise<void> = Promise.resolve()
 let taskbarInset = 0
 
@@ -63,15 +65,8 @@ function markOwnWorkAreaChange(durationMs = 1_500): void {
 }
 
 function selectedDisplay(): Display {
-  const displays = screen.getAllDisplays()
-  const selectedId = store.get().settings.displayId
-  const selected = displays.find((display) => String(display.id) === selectedId)
-  if (selected) return selected
-  // Keep the unavailable monitor id stored. This lets the sidebar use the
-  // laptop temporarily and return to the chosen external display when it reconnects.
-  return screen.getPrimaryDisplay()
+  return chooseDisplay(screen.getAllDisplays(), screen.getPrimaryDisplay(), store.get().settings.displayId)
 }
-
 
 function horizontal(): boolean { return store.get().settings.edge === 'top' || store.get().settings.edge === 'bottom' }
 function barThickness(): number { return horizontal() ? PANEL_HEIGHT : EXPANDED_WIDTH }
@@ -132,6 +127,18 @@ async function dockWindow(): Promise<void> {
   })
 }
 
+/**
+ * Puts the bar back in its place. When it takes an edge, Windows pushes the windows that are there, the bar included,
+ * and Electron may hear about the new free area only after the bar was placed.
+ */
+function checkBounds(): void {
+  void enqueueDock(async () => {
+    if (!mainWindow || mainWindow.isDestroyed() || fullscreenSuppressed || !userVisible) return
+    const bounds = mainWindow.getBounds(), next = fallbackBounds(selectedDisplay(), taskbarInset)
+    if (next.x !== bounds.x || next.y !== bounds.y || next.width !== bounds.width || next.height !== bounds.height) mainWindow.setBounds(next, false)
+  })
+}
+
 async function releaseDock(): Promise<void> {
   await enqueueDock(async () => {
     if (!bridge.available) return
@@ -153,7 +160,6 @@ async function showSidebar(): Promise<void> {
 
 async function hideSidebar(): Promise<void> {
   userVisible = false
-  settingsWindow?.close()
   await releaseDock()
   mainWindow?.hide()
 }
@@ -173,7 +179,7 @@ function snapshot(): AppSnapshot {
 }
 
 function broadcast(channel: string, payload: unknown): void {
-  for (const win of [mainWindow, settingsWindow]) if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
+  for (const win of [mainWindow, ...pageWindows.values()]) if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
 }
 
 function publishState(): void { broadcast('state:changed', snapshot()) }
@@ -228,11 +234,14 @@ function publishPeripheralBatteries(snapshot: PeripheralBatterySnapshot): void {
 }
 
 async function refreshPeripheralBatteries(): Promise<void> {
+  if (!store.get().settings.showBatteries) return
   const connected = await bridge.request<Array<{ id?: string; name?: string }>>('bluetooth.connected', {}).catch(() => [])
   publishPeripheralBatteries(await batteryReader.refresh(connected))
 }
 
 function applyLoginItem(settings: Settings): void {
+  // Windows keeps one entry per app id, so a development run would change the one of the installed MUSB.
+  if (!app.isPackaged) return
   const executable = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
   app.setLoginItemSettings({
     openAtLogin: settings.startWithWindows,
@@ -256,23 +265,37 @@ function registerHotkey(accelerator: string | null): boolean {
   return hotkeyRegistered
 }
 
+/** While a new shortcut is recorded, the current one must reach the window instead of hiding the bar. */
+function pauseHotkey(): void {
+  hotkeyPaused = true
+  globalShortcut.unregisterAll()
+}
+
+function resumeHotkey(): void {
+  if (!hotkeyPaused) return
+  hotkeyPaused = false
+  registerHotkey(store.get().settings.globalHotkey)
+}
+
 async function updateSettings(patch: Partial<Settings>): Promise<void> {
-  if ('displayId' in patch || 'edge' in patch) preferredPrimaryUntil = 0
   const current = store.get().settings
   const candidate = settingsSchema.parse({
     ...current,
     ...patch
   })
   const dockChanged = candidate.edge !== current.edge || candidate.displayId !== current.displayId
-  if (dockChanged) {
-    settingsWindow?.close()
-    await releaseDock()
-    taskbarInset = 0
-  }
+  // Saved before anything is awaited, so that a second change made meanwhile starts from this one.
   store.update((draft) => {
     draft.settings = candidate
   })
+  if (dockChanged) {
+    await releaseDock()
+    taskbarInset = 0
+  }
   if (candidate.startWithWindows !== current.startWithWindows) applyLoginItem(candidate)
+  if (candidate.appearance !== current.appearance) nativeTheme.themeSource = candidate.appearance
+  updatePageBackgrounds()
+  if (candidate.showBatteries && !current.showBatteries) void refreshPeripheralBatteries()
   if (candidate.globalHotkey !== current.globalHotkey) registerHotkey(candidate.globalHotkey)
   if (dockChanged) await dockWindow()
   publishState()
@@ -290,8 +313,8 @@ function createTrayIcon() {
 
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
-      <rect x="1" y="1" width="30" height="30" rx="8" fill="#220c0e"/>
-      <path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5zM26 5.5h2.8v21H26z" fill="#ff8b3d"/>
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="#0e1113"/>
+      <path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5zM26 5.5h2.8v21H26z" fill="#1ed760"/>
     </svg>`
   return nativeImage.createFromDataURL(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`).resize({ width: 16, height: 16 })
 }
@@ -364,10 +387,7 @@ function rebuildTrayMenu(): void {
     },
     {
       label: 'Abrir configurações',
-      click: () => {
-        // The horizontal modes have no room for the settings, so they open in their own window.
-        void showSidebar().then(() => horizontal() ? openSettingsWindow() : mainWindow?.webContents.send('sidebar:navigate', 'settings'))
-      }
+      click: () => openPage('settings')
     },
     { type: 'separator' },
     ...DOCK_MODES.map((mode) => ({ label: mode.label, type: 'radio' as const, checked: mode.edge === edge, click: () => void changeDock({ edge: mode.edge }) })),
@@ -412,6 +432,7 @@ function createWindow(): BrowserWindow {
   })
   win.setMovable(false)
   win.on('will-move', (event) => event.preventDefault())
+  win.on('move', checkBounds)
   win.on('close', (event) => {
     if (quitting) return
     event.preventDefault()
@@ -441,23 +462,66 @@ function createWindow(): BrowserWindow {
   return win
 }
 
-function openSettingsWindow(): void {
-  if (!horizontal() || !mainWindow?.isVisible()) return
-  settingsWindow?.close()
+/** Windows besides the bar. They load the same page, which shows the part named in the hash. */
+const PAGES = {
+  settings: { title: 'Configurações da MUSB', width: 720, height: 560, minWidth: 600 },
+  welcome: { title: 'Boas-vindas à MUSB', width: 560, height: 624, minWidth: 480 }
+}
+
+function pageBackground(): string {
+  return activeTheme(store.get().settings, nativeTheme.shouldUseDarkColors).background
+}
+
+function updatePageBackgrounds(): void {
+  for (const win of pageWindows.values()) win.setBackgroundColor(pageBackground())
+}
+
+/** The bar stays above every window, so the others must never end up under it. */
+function fitPageWindows(): void {
+  for (const win of pageWindows.values()) {
+    const bounds = win.getBounds()
+    const next = fitInside(bounds, screen.getDisplayMatching(bounds).workArea)
+    if (next.x !== bounds.x || next.y !== bounds.y || next.width !== bounds.width || next.height !== bounds.height) win.setBounds(next)
+  }
+}
+
+function openPage(page: keyof typeof PAGES): void {
+  const open = pageWindows.get(page)
+  if (open) {
+    if (open.isMinimized()) open.restore()
+    open.focus()
+    return
+  }
   const { workArea } = selectedDisplay()
-  const bar = mainWindow.getBounds()
-  const point = screen.getCursorScreenPoint()
-  const width = Math.min(340, workArea.width)
-  const height = Math.min(540, Math.max(300, workArea.height - 12))
-  const x = Math.max(workArea.x, Math.min(point.x - width / 2, workArea.x + workArea.width - width))
-  const y = store.get().settings.edge === 'top' ? bar.y + bar.height + 4 : bar.y - height - 4
-  const win = new BrowserWindow({ x: Math.round(x), y: Math.round(y), width, height, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#090909', webPreferences: { preload: join(__dirname, '../preload/index.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } })
-  settingsWindow = win
-  win.on('closed', () => { if (settingsWindow === win) settingsWindow = null })
-  win.on('blur', () => { if (!win.isDestroyed() && !win.webContents.isDevToolsOpened()) win.close() })
+  const { title, width, minWidth } = PAGES[page]
+  const monitors = screen.getAllDisplays().length
+  // With more than one monitor, the first screen also lists them.
+  const height = PAGES[page].height + (page === 'welcome' && monitors > 1 ? 46 + 53 * (monitors + 1) : 0)
+  const win = new BrowserWindow({
+    ...fitInside({ x: workArea.x + (workArea.width - width) / 2, y: workArea.y + (workArea.height - height) / 2, width, height }, workArea),
+    minWidth,
+    minHeight: 360,
+    show: false,
+    frame: false,
+    maximizable: false,
+    fullscreenable: false,
+    title,
+    backgroundColor: pageBackground(),
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), nodeIntegration: false, contextIsolation: true, sandbox: true }
+  })
+  pageWindows.set(page, win)
+  win.removeMenu()
+  // The page is the same of the bar, and its title would replace the one above.
+  win.on('page-title-updated', event => event.preventDefault())
+  win.on('closed', () => {
+    pageWindows.delete(page)
+    if (page === 'settings') resumeHotkey()
+    // Closing counts as seen, whichever way it was closed.
+    else if (!quitting) void updateSettings({ welcomeDone: true }).catch(error => console.error('Falha ao concluir as boas-vindas:', error))
+  })
   win.once('ready-to-show', () => win.show())
-  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}#settings`)
-  else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'settings' })
+  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}#${page}`)
+  else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash: page })
 }
 
 function registerIpc(): void {
@@ -466,8 +530,9 @@ function registerIpc(): void {
     await updateSettings(settingsPatchSchema.parse(raw))
     return snapshot()
   })
-  ipcMain.handle('theme:import', async () => {
-    const result = await dialog.showOpenDialog(mainWindow!, {
+  ipcMain.handle('hotkey:pause', (_event, raw) => z.boolean().parse(raw) ? pauseHotkey() : resumeHotkey())
+  ipcMain.handle('theme:import', async (event) => {
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) ?? mainWindow!, {
       properties: ['openFile'],
       defaultPath: themeDirectory(),
       filters: [{ name: 'Tema da MUSB', extensions: ['json', 'musb-theme'] }]
@@ -502,6 +567,7 @@ function registerIpc(): void {
     return error ? { ok: false, error } : { ok: true }
   })
   ipcMain.handle('sidebar:hide', () => hideSidebar())
+  ipcMain.handle('settings:open', () => openPage('settings'))
   ipcMain.handle('lyrics:get', (_event, raw) => lyrics.get(lyricsTrackSchema.parse(raw)))
   ipcMain.handle('media:control', async (_event, raw) => {
     const { sessionId, command } = z.object({ sessionId: z.string().nullable(), command: mediaCommandSchema }).parse(raw)
@@ -544,22 +610,11 @@ function registerIpc(): void {
   })
 }
 
-function scheduleDisplayRefresh(force = false, preferNewPrimary = false): void {
+function scheduleDisplayRefresh(force = false): void {
   if (!force && Date.now() < displayMetricsSuppressedUntil) return
-  if (preferNewPrimary) preferredPrimaryUntil = Date.now() + 5_000
   if (displayChangeTimer) clearTimeout(displayChangeTimer)
   displayChangeTimer = setTimeout(() => {
     displayChangeTimer = null
-    const primaryId = String(screen.getPrimaryDisplay().id)
-    const primaryChanged = lastPrimaryDisplayId !== null && primaryId !== lastPrimaryDisplayId
-    if (primaryChanged && Date.now() < preferredPrimaryUntil && screen.getAllDisplays().length > 1) {
-      store.update((draft) => {
-        draft.settings.displayId = primaryId
-        draft.settings.edge = 'left'
-      })
-      preferredPrimaryUntil = 0
-    }
-    lastPrimaryDisplayId = primaryId
     rebuildTrayMenu()
     void releaseDock().then(dockWindow).then(publishState)
   }, 350)
@@ -570,7 +625,7 @@ async function bootstrap(): Promise<void> {
   store = new StateStore()
   store.onSaveStatus = notifySaveStatus
   await store.load()
-  lastPrimaryDisplayId = String(screen.getPrimaryDisplay().id)
+  nativeTheme.themeSource = store.get().settings.appearance
   await syncThemesFromDirectory()
   bridge = new NativeBridge()
   bridge.on('lost', handleBridgeLost)
@@ -582,7 +637,6 @@ async function bootstrap(): Promise<void> {
     if (payload.fullscreen === fullscreenSuppressed) return
     fullscreenSuppressed = payload.fullscreen
     if (payload.fullscreen) {
-      settingsWindow?.close()
       void releaseDock().then(() => mainWindow?.hide())
     } else if (userVisible) {
       mainWindow?.showInactive()
@@ -603,11 +657,18 @@ async function bootstrap(): Promise<void> {
   publishMedia(lastMedia)
   publishAudio(lastAudio)
   publishState()
-  await refreshPeripheralBatteries()
-  peripheralBatteryTimer = setInterval(() => void refreshPeripheralBatteries(), 60_000)
-  screen.on('display-added', () => scheduleDisplayRefresh(true, true))
+  screen.on('display-added', () => scheduleDisplayRefresh(true))
   screen.on('display-removed', () => scheduleDisplayRefresh(true))
-  screen.on('display-metrics-changed', () => scheduleDisplayRefresh(false))
+  screen.on('display-metrics-changed', () => {
+    fitPageWindows()
+    checkBounds()
+    scheduleDisplayRefresh(false)
+  })
+  nativeTheme.on('updated', updatePageBackgrounds)
+  if (!store.get().settings.welcomeDone) openPage('welcome')
+  // Last, because reading the levels can take a few seconds.
+  peripheralBatteryTimer = setInterval(() => void refreshPeripheralBatteries(), 60_000)
+  await refreshPeripheralBatteries()
 }
 
 const hasLock = app.requestSingleInstanceLock()

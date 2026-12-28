@@ -4,6 +4,8 @@ export type MediaCommand = 'previous' | 'toggle' | 'next'
 /** What the panel shows for a song that has lyrics. */
 export type PanelView = 'lyrics' | 'scenes'
 export type ThemePreset = 'midnight' | 'custom'
+/** Light or dark look, used while no imported theme is active. */
+export type Appearance = 'system' | 'light' | 'dark'
 
 export interface ThemeColors {
   background: string
@@ -48,11 +50,16 @@ export interface Settings {
   globalHotkey: string | null
   cardOrder: CardId[]
   collapsedCards: CardId[]
+  hiddenCards: CardId[]
+  showBatteries: boolean
   themePreset: ThemePreset
+  appearance: Appearance
   customTheme: ThemeDefinition | null
   themeLibrary: ThemeDefinition[]
   hiddenAudioApps: HiddenAudioApp[]
   panelView: PanelView
+  /** False only in a new installation, until the first screen is closed. */
+  welcomeDone: boolean
 }
 
 export interface PersistedState {
@@ -155,6 +162,9 @@ export interface MusbApi {
   getState(): Promise<AppSnapshot>
   updateSettings(patch: Partial<Settings>): Promise<AppSnapshot>
   hideSidebar(): Promise<void>
+  openSettings(): Promise<void>
+  /** Turns the global shortcut off while a new one is being recorded. */
+  pauseHotkey(paused: boolean): Promise<void>
   mediaControl(sessionId: string | null, command: MediaCommand): Promise<boolean>
   mediaSeek(sessionId: string, positionSeconds: number): Promise<boolean>
   getLyrics(track: LyricsTrack): Promise<LyricsResult>
@@ -170,5 +180,4 @@ export interface MusbApi {
   onMedia(callback: (snapshot: MediaSnapshot) => void): () => void
   onAudio(callback: (snapshot: AudioSnapshot) => void): () => void
   onPeripheralBatteries(callback: (snapshot: PeripheralBatterySnapshot) => void): () => void
-  onNavigate(callback: (section: string) => void): () => void
 }

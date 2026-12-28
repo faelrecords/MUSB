@@ -1,41 +1,294 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>MUSB Theme Studio</title>
-  <style>
-    :root{font-family:"Segoe UI Variable","Segoe UI",sans-serif;color-scheme:dark;--bg:#090909;--soft:#121212;--card:#181818;--control:#242424;--text:#ffffff;--muted:#b3b3b3;--accent:#1ed760;--bright:#4be17a;--danger:#f15e6c;--border:#333333;--scrollbar:#1ed760;--notification:#173d25;--notification-text:#ecfff3;--popup:#202020;--input:#121212;--hover:#303030;--overlay:#050505;--accent-text:#07150c;--placeholder:#777777}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#f8f5f3;background:#0b0c10}button,input{font:inherit}button{cursor:pointer}.shell{max-width:1160px;margin:auto;padding:28px}.top{display:flex;align-items:center;gap:14px;margin-bottom:24px}.mark{width:44px;height:44px}.top h1{margin:0;font-size:22px}.top p{margin:4px 0 0;color:#969ba8;font-size:13px}.layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(320px,1fr);gap:20px}.panel{padding:18px;border:1px solid #292c35;border-radius:16px;background:#15171d}.panel h2{margin:0 0 14px;font-size:14px}.name{width:100%;height:40px;padding:0 11px;margin-bottom:13px;border:1px solid #343742;border-radius:9px;color:white;background:#0f1116}.colors{display:grid;grid-template-columns:1fr 1fr;gap:9px}.color{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:center;padding:7px;border:1px solid #292c35;border-radius:10px;background:#101217}.color input{width:38px;height:32px;padding:0;border:0;background:transparent}.color span{font-size:11px;color:#c0c3cc}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.actions button,.library button{min-height:36px;padding:0 12px;border:0;border-radius:9px;color:#e3e4e8;background:#282b34}.actions .primary{color:#25120a;background:#ff8b3d;font-weight:700}.actions .danger{color:#ff9b94;background:#321a1d}.import-label{min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:9px;color:#e3e4e8;background:#282b34;cursor:pointer}.import-label input{display:none}.preview-wrap{display:flex;justify-content:center;padding:20px;border-radius:14px;background:var(--overlay)}.sidebar{width:320px;height:680px;overflow:hidden;display:flex;flex-direction:column;border-radius:20px;background:var(--bg);color:var(--text);box-shadow:0 20px 60px #0008}.header,.footer{height:52px;padding:0 14px;display:flex;align-items:center;border-bottom:1px solid var(--border)}.dot{width:10px;height:10px;border-radius:50%;background:var(--danger);margin-right:10px}.header strong{font-size:16px}.header small{margin-left:7px;color:var(--muted)}.content{padding:12px;overflow:hidden}.card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--card)}.heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700}.heading b{color:var(--accent)}.track{display:flex;align-items:center;gap:12px}.cover{width:66px;height:66px;display:grid;place-items:center;border-radius:50%;background:var(--control);color:var(--accent);font-size:26px;font-style:normal}.line{height:4px;margin:13px 0;border-radius:5px;background:linear-gradient(90deg,var(--accent) 42%,var(--border) 42%)}.controls{display:flex;justify-content:center;gap:14px}.controls i{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--control);font-style:normal}.controls .play{width:42px;height:42px;color:var(--accent-text);background:var(--accent)}.mixer{margin-top:14px;padding-top:13px;border-top:1px solid var(--border)}.row{display:grid;grid-template-columns:36px 1fr 20px;gap:8px;align-items:center;margin-top:8px;padding:7px;border-radius:10px;background:var(--control)}.row:hover{background:var(--hover)}.thumb{height:36px;border-radius:7px;background:var(--accent)}.copy strong,.copy small{display:block}.copy small{margin-top:4px;color:var(--muted)}.preview-input{margin-top:10px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;color:var(--placeholder);background:var(--input);font-size:10px}.footer{margin-top:auto;border-top:1px solid var(--border);border-bottom:0;background:var(--soft)}.footer svg{width:24px;height:24px;margin-right:8px}.library{margin-top:18px}.library-list{display:flex;flex-wrap:wrap;gap:8px}.library button.selected{outline:2px solid #ff8b3d}.hint{margin:12px 0 0;color:#969ba8;font-size:11px;line-height:1.45}@media(max-width:780px){.shell{padding:16px}.layout{grid-template-columns:1fr}.colors{grid-template-columns:1fr}.preview-wrap{padding:8px}}
-    .sidebar{scrollbar-color:var(--scrollbar) transparent}.preview-toast,.preview-popup{margin-top:10px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;font-size:11px}.preview-toast{color:var(--notification-text);background:var(--notification)}.preview-popup{color:var(--text);background:var(--popup)}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor de temas da MUSB</title>
+<style>
+/* The page itself. It follows the light and dark of the browser and never uses the colours being edited. */
+:root { color-scheme: light dark; --ui-bg: #f5f6f7; --ui-panel: #fff; --ui-control: #eceff1; --ui-hover: #dfe4e7; --ui-line: #e3e7ea; --ui-text: #0b0f12; --ui-muted: #5b6770; --ui-accent: #12803c; --ui-accent-hover: #0f6b33; --ui-on-accent: #fff; --ui-danger: #b42318; }
+@media (prefers-color-scheme: dark) { :root { --ui-bg: #0e1113; --ui-panel: #171b1e; --ui-control: #22282c; --ui-hover: #2c3439; --ui-line: #2a3136; --ui-text: #eef2f4; --ui-muted: #9ba7ae; --ui-accent: #1ed760; --ui-accent-hover: #4be17a; --ui-on-accent: #07150c; --ui-danger: #ff8a80; } }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ui-text); background: var(--ui-bg); font: 400 14px/1.45 Poppins, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+h2 { font-size: 14px; font-weight: 600; }
+strong { font-weight: 600; }
+button, input { font: inherit; }
+button { padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.shell { max-width: 1180px; margin: auto; padding: 28px 24px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 22px; }
+.top > div:first-of-type { flex: 1 1 260px; }
+.top p, .hint { color: var(--ui-muted); }
+.hint { font-size: 12px; }
+.layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+.box { padding: 18px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-panel); }
+.box > * + * { margin-top: 16px; }
+.field { display: block; }
+.field span { display: block; margin-bottom: 6px; }
+#name { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--ui-line); border-radius: 10px; color: inherit; background: var(--ui-bg); }
+.segmented { margin-top: 6px; padding: 3px; display: flex; gap: 2px; border-radius: 10px; background: var(--ui-control); }
+.segmented button { flex: 1; min-height: 32px; border-radius: 7px; color: var(--ui-muted); font-weight: 500; }
+.segmented button:hover { color: var(--ui-text); }
+.segmented button[aria-pressed='true'] { color: var(--ui-text); background: var(--ui-panel); box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+.colors { margin: 0; padding: 0; border: 0; }
+.colors + .colors { margin-top: 18px; }
+.colors legend { margin-bottom: 4px; padding: 0; color: var(--ui-muted); font-size: 12px; font-weight: 500; }
+.color { min-height: 40px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--ui-line); cursor: pointer; }
+.color:last-child { border: 0; }
+.color span { flex: 1; }
+.color code { color: var(--ui-muted); font-size: 12px; }
+.color input { width: 34px; height: 24px; padding: 0; border: 1px solid var(--ui-line); border-radius: 7px; background: none; cursor: pointer; }
+.color input::-webkit-color-swatch-wrapper { padding: 0; }
+.color input::-webkit-color-swatch { border: 0; border-radius: 6px; }
+.color input::-moz-color-swatch { border: 0; border-radius: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { min-height: 36px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 10px; font-weight: 500; background: var(--ui-control); cursor: pointer; }
+.btn:hover { background: var(--ui-hover); }
+.btn.primary { color: var(--ui-on-accent); background: var(--ui-accent); font-weight: 600; }
+.btn.primary:hover { background: var(--ui-accent-hover); }
+.btn.danger { color: var(--ui-danger); }
+.btn[aria-pressed='true'] { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.btn:focus-within { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+#library { display: flex; flex-wrap: wrap; gap: 8px; }
+#library:empty::before { content: 'Nenhum tema guardado.'; color: var(--ui-muted); font-size: 12px; }
+#status { position: fixed; z-index: 1; left: 50%; bottom: 24px; translate: -50% 0; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; color: var(--ui-bg); background: var(--ui-text); }
+#status:empty { padding: 0; }
+
+/* The preview, with the measures of MUSB. Only here the colours of the theme are used. */
+.preview { position: sticky; top: 20px; }
+.stage { display: flex; flex-wrap: wrap; gap: 20px; }
+.stage h3 { margin: 0 0 8px; color: var(--ui-muted); font-size: 12px; font-weight: 500; }
+.parts { flex: 1 1 300px; display: grid; gap: 18px; align-content: start; }
+.theme { color: var(--text); font-size: 13px; }
+.theme svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme p, .theme small { color: var(--muted); font-size: 12px; }
+.icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
+.icon:hover { color: var(--text); background: var(--hover); }
+.sidebar { flex: none; width: 320px; height: 706px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+.sidebar header { height: 56px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 2px; }
+.sidebar header strong { font-size: 17px; }
+.sidebar header span { flex: 1; margin-left: 8px; color: var(--muted); }
+.cards { flex: 1; min-height: 0; padding: 0 6px 0 12px; display: grid; gap: 10px; align-content: start; overflow-y: scroll; }
+.cards::-webkit-scrollbar { width: 6px; }
+.cards::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--scrollbar); }
+@supports not selector(::-webkit-scrollbar) { .cards { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; } }
+.card { padding: 10px 14px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.card > strong { min-height: 32px; margin-bottom: 8px; display: flex; align-items: center; }
+.song { display: flex; align-items: center; gap: 12px; }
+.song strong { display: block; font-size: 15px; }
+.song span { color: var(--muted); }
+.cover { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 12px; color: var(--muted); background: var(--control); }
+.track { height: 4px; margin: 18px 0 6px; border-radius: 2px; background: linear-gradient(90deg, var(--fill, var(--accent)) var(--at), var(--border) var(--at)); }
+.times { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.play { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--accent-text); background: var(--accent); }
+.play:hover { background: var(--accent-bright); }
+.app { display: flex; align-items: center; gap: 10px; }
+.app + .app { margin-top: 10px; }
+.app > i { width: 24px; height: 24px; border-radius: 6px; background: var(--control); }
+.app > div { flex: 1; }
+.app > div > span { display: flex; justify-content: space-between; }
+.app .track { margin: 6px 0; }
+.app.muted { --fill: var(--muted); }
+.app.muted svg { color: var(--danger); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; font-size: 12px; }
+.days > * { width: 30px; height: 30px; display: grid; place-items: center; }
+.days b { height: 22px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.days .today { border-radius: 50%; color: var(--accent-text); background: var(--accent); font-weight: 600; }
+.sidebar footer { padding: 8px 12px; display: flex; align-items: center; gap: 2px; border-top: 1px solid var(--border); background: var(--soft); }
+.selected { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.bar { padding: 16px; display: grid; gap: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--soft); }
+.lyrics { padding: 14px 18px; border-radius: 14px; font-size: 15px; font-weight: 600; background: var(--control); }
+.lyrics p { font-size: inherit; line-height: 30px; }
+.lyrics p:first-child { color: var(--text); }
+.under { padding: 22px 16px; border-radius: 14px; background: linear-gradient(color-mix(in srgb, var(--overlay) 45%, transparent) 0 0), var(--bg); }
+.window { padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--popup); box-shadow: var(--shadow); }
+.window > strong { font-size: 17px; }
+.window div { margin-top: 12px; display: flex; gap: 8px; }
+.window button { min-height: 32px; padding: 0 14px; border-radius: 10px; font-weight: 500; background: var(--control); }
+.window button:hover { background: var(--hover); }
+.window .main { color: var(--accent-text); background: var(--accent); }
+.window .main:hover { background: var(--accent-bright); }
+.window .alert { color: var(--danger); }
+.toast { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; color: var(--notification-text); background: var(--notification); box-shadow: var(--shadow); }
+@media (max-width: 1100px) { .layout { grid-template-columns: 320px minmax(0, 1fr); } }
+@media (max-width: 760px) { .shell { padding: 16px; } .layout { grid-template-columns: 1fr; } .preview { position: static; } }
+</style>
 </head>
 <body>
 <main class="shell">
-  <header class="top"><svg class="mark" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="#220c0e" stroke="#ffffff22"/><path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5z" fill="#ff8b3d"/><path d="M26 5.5h2.8v21H26z" fill="#ffad69"/></svg><div><h1>MUSB Theme Studio</h1><p>Crie, visualize e guarde temas localmente.</p></div></header>
+  <header class="top">
+    <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0e1113"/><path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5zM26 5.5h2.8v21H26z" fill="#1ed760"/></svg>
+    <div><h1>Editor de temas da MUSB</h1><p>Escolha as cores e baixe o arquivo. Na MUSB, abra <strong>Configurações → Aparência</strong> e clique em <strong>Importar</strong>.</p></div>
+    <div class="actions"><label class="btn">Abrir arquivo<input id="import" type="file" accept=".json,.musb-theme,application/json"></label><button type="button" id="download" class="btn primary">Baixar tema</button></div>
+  </header>
   <div class="layout">
-    <section class="panel"><h2>Cores do tema</h2><input id="name" class="name" maxlength="60" value="Meu tema" aria-label="Nome do tema"><div id="colors" class="colors"></div><div class="actions"><button id="save" class="primary">Salvar na biblioteca</button><button id="download">Baixar para MUSB</button><label class="import-label">Abrir tema<input id="import" type="file" accept=".json,.musb-theme,application/json"></label><button id="remove" class="danger">Excluir</button></div><p class="hint">A biblioteca fica somente neste navegador. O arquivo baixado pode ser importado em Configurações → Tema.</p><div class="library"><h2>Minha biblioteca</h2><div id="library" class="library-list"></div></div></section>
-    <section class="panel"><h2>Prévia em tempo real</h2><div class="preview-wrap"><div class="sidebar"><div class="header"><i class="dot"></i><strong>09:42</strong><small>Sex, 11 de Set</small></div><div class="content"><div class="card"><div class="heading"><span><b>♫</b> AGORA TOCANDO</span></div><div class="track"><i class="cover">♪</i><div class="copy"><strong>Música de exemplo</strong><small>Artista</small></div></div><div class="line"></div><div class="controls"><i>⏮</i><i class="play">▶</i><i>⏭</i></div><div class="mixer"><div class="heading"><span><b>♪</b> MIXER DE VOLUME</span><small>1 app</small></div><div class="row"><i class="thumb"></i><div class="copy"><strong>Spotify</strong><small>Volume em 64%</small></div><b>◖</b></div></div><div class="preview-input">Campo de texto / placeholder</div><div class="preview-toast">Tema aplicado com sucesso.</div><div class="preview-popup"><strong>Popup de exemplo</strong><br><small>Esta superfície tem sua própria cor.</small></div></div></div><div class="footer"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--control)"/><path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5zM26 5.5h2.8v21H26z" fill="var(--accent)"/></svg><strong>MUSB</strong></div></div></div></section>
+    <section class="box" aria-label="Cores">
+      <label class="field"><span>Nome do tema</span><input id="name" maxlength="60" value="Meu tema"></label>
+      <div><span id="start">Começar do</span><div class="segmented" role="group" aria-labelledby="start"><button type="button" data-base="light">Claro</button><button type="button" data-base="dark">Escuro</button></div></div>
+      <div id="colors"></div>
+      <h2>Meus temas</h2>
+      <div id="library"></div>
+      <div class="actions"><button type="button" id="save" class="btn">Guardar este</button><button type="button" id="remove" class="btn danger" hidden>Excluir</button></div>
+      <p class="hint">Ficam só neste navegador. Nada é enviado pela internet.</p>
+    </section>
+    <section class="box preview" aria-label="Prévia">
+      <h2>Prévia</h2>
+      <div class="stage">
+        <div class="theme sidebar" inert>
+          <header><strong>14:46</strong><span id="date"></span><i class="icon"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></i><i class="icon"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></i></header>
+          <div class="cards">
+            <div class="card"><strong>Agora tocando</strong>
+              <div class="song"><i class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></i><div><strong>Maré de Vidro</strong><span>Farol Norte</span></div></div>
+              <div class="track" style="--at:32%"></div><div class="times"><span>1:08</span><span>3:32</span></div>
+              <div class="controls"><i class="icon" style="color:var(--text)"><svg viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14"/></svg></i><i class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></i><i class="icon" style="color:var(--text)"><svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg></i></div>
+            </div>
+            <div class="card"><strong>Mixer de volume</strong>
+              <div class="app"><i></i><div><span>Música <small>64%</small></span><div class="track" style="--at:64%"></div></div><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></div>
+              <div class="app muted"><i></i><div><span>Navegador <small>Mudo</small></span><div class="track" style="--at:38%"></div></div><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/></svg></div>
+            </div>
+            <div class="card"><strong id="month"></strong><div id="days" class="days"></div></div>
+          </div>
+          <footer><i class="icon selected"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i><i class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i></footer>
+        </div>
+        <div class="parts">
+          <div><h3>Em cima e embaixo</h3><div class="theme bar"><div class="song"><i class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></i><div><strong>Jardim Elétrico</strong><span>Nina Aurora</span></div></div><div class="lyrics"><p>A linha de agora</p><p>A linha seguinte</p></div></div></div>
+          <div><h3>Janela</h3><div class="theme under"><div class="window"><strong>Título da janela</strong><p>Um texto secundário.</p><div><button type="button" class="main">Principal</button><button type="button">Outro</button><button type="button" class="alert">Sair</button></div></div></div></div>
+          <div><h3>Aviso</h3><div class="theme toast">Tema importado.</div></div>
+        </div>
+      </div>
+    </section>
   </div>
+  <p id="status" role="status"></p>
 </main>
 <script>
-const fields={background:'Fundo',backgroundSoft:'Fundo secundário',card:'Cards',control:'Controles',text:'Texto',muted:'Texto secundário',accent:'Destaque',accentBright:'Destaque claro',danger:'Perigo',border:'Bordas',scrollbar:'Barra de rolagem',notification:'Notificação',notificationText:'Texto da notificação',popup:'Fundo dos popups',input:'Campos e seletores',hover:'Hover',overlay:'Fundo atrás do popup',accentText:'Texto sobre destaque',placeholder:'Placeholder'};
-const defaults={background:'#090909',backgroundSoft:'#121212',card:'#181818',control:'#242424',text:'#ffffff',muted:'#b3b3b3',accent:'#1ed760',accentBright:'#4be17a',danger:'#f15e6c',border:'#333333',scrollbar:'#1ed760',notification:'#173d25',notificationText:'#ecfff3',popup:'#202020',input:'#121212',hover:'#303030',overlay:'#050505',accentText:'#07150c',placeholder:'#777777'};
-const css={background:'--bg',backgroundSoft:'--soft',card:'--card',control:'--control',text:'--text',muted:'--muted',accent:'--accent',accentBright:'--bright',danger:'--danger',border:'--border',scrollbar:'--scrollbar',notification:'--notification',notificationText:'--notification-text',popup:'--popup',input:'--input',hover:'--hover',overlay:'--overlay',accentText:'--accent-text',placeholder:'--placeholder'};
-const colors=document.querySelector('#colors'),nameInput=document.querySelector('#name');let selected=null;
-for(const [key,label] of Object.entries(fields)){const wrap=document.createElement('label');wrap.className='color';wrap.innerHTML=`<input type="color" data-key="${key}" value="${defaults[key]}"><span>${label}<br><code>${defaults[key]}</code></span>`;colors.append(wrap)}
-const values=()=>Object.fromEntries([...document.querySelectorAll('[data-key]')].map(input=>[input.dataset.key,input.value.toLowerCase()]));
-const theme=()=>({schema:'musb-theme/v1',name:nameInput.value.trim()||'Tema sem nome',colors:values()});
-function apply(data){if(!data||data.schema!=='musb-theme/v1'||!data.colors)return;nameInput.value=String(data.name||'Tema').slice(0,60);for(const input of document.querySelectorAll('[data-key]'))if(/^#[0-9a-f]{6}$/i.test(data.colors[input.dataset.key]||''))input.value=data.colors[input.dataset.key];refresh()}
-function refresh(){for(const input of document.querySelectorAll('[data-key]')){document.documentElement.style.setProperty(css[input.dataset.key],input.value);input.nextElementSibling.querySelector('code').textContent=input.value}renderLibrary()}
-function loadLibrary(){try{return JSON.parse(localStorage.getItem('musb-theme-library')||'[]')}catch{return[]}}
-function storeLibrary(items){localStorage.setItem('musb-theme-library',JSON.stringify(items))}
-function renderLibrary(){const root=document.querySelector('#library'),items=loadLibrary();root.innerHTML='';for(const item of items){const button=document.createElement('button');button.textContent=item.name;button.className=item.name===selected?'selected':'';button.onclick=()=>{selected=item.name;apply(item)};root.append(button)}if(!items.length)root.innerHTML='<span class="hint">Nenhum tema salvo.</span>'}
-document.addEventListener('input',event=>{if(event.target.matches('[data-key]'))refresh()});
-document.querySelector('#save').onclick=()=>{const current=theme(),items=loadLibrary(),index=items.findIndex(item=>item.name.toLocaleLowerCase()===current.name.toLocaleLowerCase());if(index>=0)items[index]=current;else items.push(current);selected=current.name;storeLibrary(items);renderLibrary()};
-document.querySelector('#download').onclick=()=>{const current=theme(),blob=new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=current.name.replace(/[^a-z0-9á-ú_-]+/gi,'-').replace(/^-|-$/g,'')+'.musb-theme.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)};
-document.querySelector('#remove').onclick=()=>{if(!selected)return;storeLibrary(loadLibrary().filter(item=>item.name!==selected));selected=null;renderLibrary()};
-document.querySelector('#import').onchange=async event=>{const file=event.target.files[0];if(!file)return;try{apply(JSON.parse(await file.text()));selected=null}catch{alert('O arquivo não é um tema MUSB válido.')}event.target.value=''};
-refresh();
+// The two looks that come with MUSB, the same as in src/shared/themes.ts. A test compares them.
+const palettes = {
+  light: { background: '#f5f6f7', backgroundSoft: '#ffffff', card: '#ffffff', control: '#eceff1', text: '#0b0f12', muted: '#5b6770', accent: '#12803c', accentBright: '#0f6b33', danger: '#b42318', border: '#e3e7ea', scrollbar: '#c3cbd0', notification: '#ffffff', notificationText: '#0b0f12', popup: '#ffffff', input: '#ffffff', hover: '#dfe4e7', overlay: '#0b0f12', accentText: '#ffffff', placeholder: '#6b7780' },
+  dark: { background: '#0e1113', backgroundSoft: '#171b1e', card: '#171b1e', control: '#22282c', text: '#eef2f4', muted: '#9ba7ae', accent: '#1ed760', accentBright: '#4be17a', danger: '#ff8a80', border: '#2a3136', scrollbar: '#3a4349', notification: '#22282c', notificationText: '#eef2f4', popup: '#171b1e', input: '#0e1113', hover: '#2c3439', overlay: '#000000', accentText: '#07150c', placeholder: '#828e95' }
+}
+// What MUSB uses for the colours that a file may leave out.
+const optional = { border: '#333333', scrollbar: '#1ed760', notification: '#173d25', notificationText: '#ecfff3', popup: '#202020', input: '#121212', hover: '#303030', overlay: '#050505', accentText: '#07150c', placeholder: '#777777' }
+// `input` and `placeholder` are part of the format, but nothing on screen uses them, so they only go along in the file.
+const groups = {
+  'Superfícies': { background: 'Fundo', backgroundSoft: 'Rodapé e painel', card: 'Cards', border: 'Linhas', scrollbar: 'Barra de rolagem' },
+  'Texto': { text: 'Texto', muted: 'Texto secundário' },
+  'Botões': { control: 'Botões', hover: 'Botões, sob o mouse', accent: 'Destaque', accentBright: 'Destaque, sob o mouse', accentText: 'Texto sobre o destaque', danger: 'Alerta' },
+  'Janelas e avisos': { popup: 'Janelas', overlay: 'Fundo atrás das janelas', notification: 'Avisos', notificationText: 'Texto dos avisos' }
+}
+const variables = { background: 'bg', backgroundSoft: 'soft', accentBright: 'accent-bright', accentText: 'accent-text', notificationText: 'notification-text' }
+
+const $ = selector => document.querySelector(selector)
+const same = (a, b) => Object.keys(palettes.dark).every(key => a[key] === b[key])
+let colors, saved, selected = null
+
+for (const [title, fields] of Object.entries(groups)) {
+  const group = document.createElement('fieldset')
+  group.className = 'colors'
+  group.innerHTML = `<legend>${title}</legend>` + Object.entries(fields).map(([key, label]) => `<label class="color"><span>${label}</span><code></code><input type="color" data-key="${key}"></label>`).join('')
+  $('#colors').append(group)
+}
+
+function readTheme(data) {
+  if (data?.schema !== 'musb-theme/v1' || typeof data.colors !== 'object') throw new Error('theme')
+  const read = Object.fromEntries(Object.keys(palettes.dark).map(key => [key, String(data.colors[key] ?? optional[key]).toLowerCase()]))
+  if (!Object.values(read).every(color => /^#[0-9a-f]{6}$/.test(color))) throw new Error('theme')
+  return { name: String(data.name || 'Meu tema').slice(0, 60), colors: read }
+}
+
+function show(next, name) {
+  colors = { ...next }
+  saved = { ...next }
+  if (name) $('#name').value = name
+  refresh()
+}
+
+function refresh() {
+  const [r, g, b] = colors.background.slice(1).match(/../g).map(value => parseInt(value, 16))
+  const light = (r * 299 + g * 587 + b * 114) / 1000 > 160
+  const { style } = $('.stage')
+  style.colorScheme = light ? 'light' : 'dark'
+  style.setProperty('--shadow', light ? '0 12px 32px rgba(11,15,18,.14), 0 1px 3px rgba(11,15,18,.08)' : '0 12px 32px rgba(0,0,0,.5)')
+  for (const [key, color] of Object.entries(colors)) style.setProperty(`--${variables[key] ?? key}`, color)
+  for (const input of document.querySelectorAll('[data-key]')) {
+    input.value = colors[input.dataset.key]
+    input.previousElementSibling.textContent = input.value
+  }
+  for (const button of document.querySelectorAll('[data-base]')) button.setAttribute('aria-pressed', same(colors, palettes[button.dataset.base]))
+  $('#library').replaceChildren(...library().map(item => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'btn'
+    button.textContent = item.name
+    button.setAttribute('aria-pressed', item.name === selected)
+    button.onclick = () => {
+      if (!keepsWork()) return
+      try { const theme = readTheme(item); selected = item.name; show(theme.colors, theme.name) }
+      catch { say('Este tema guardado não pôde ser lido.') }
+    }
+    return button
+  }))
+  $('#remove').hidden = !selected
+}
+
+let hide
+const say = text => { $('#status').textContent = text; clearTimeout(hide); hide = setTimeout(() => { $('#status').textContent = '' }, 5000) }
+const keepsWork = () => same(colors, saved) || confirm('As cores que você mudou ainda não foram guardadas. Trocar mesmo assim?')
+const current = () => ({ schema: 'musb-theme/v1', name: $('#name').value.trim() || 'Meu tema', colors: { ...colors } })
+
+function library() {
+  try { const items = JSON.parse(localStorage.getItem('musb-theme-library') || '[]'); return Array.isArray(items) ? items : [] }
+  catch { return [] }
+}
+function keep(items, message) {
+  try { localStorage.setItem('musb-theme-library', JSON.stringify(items)); say(message) }
+  catch { say('Este navegador não deixou guardar o tema. Baixe o arquivo para não perder.') }
+}
+
+$('#colors').addEventListener('input', event => { colors[event.target.dataset.key] = event.target.value; refresh() })
+for (const button of document.querySelectorAll('[data-base]')) button.onclick = () => { if (keepsWork()) { selected = null; show(palettes[button.dataset.base]) } }
+$('#save').onclick = () => {
+  const theme = current(), sameName = item => item.name.toLocaleLowerCase('pt-BR') === theme.name.toLocaleLowerCase('pt-BR')
+  selected = theme.name
+  saved = { ...colors }
+  keep([...library().filter(item => !sameName(item)), theme], `“${theme.name}” guardado.`)
+  refresh()
+}
+$('#remove').onclick = () => {
+  const name = selected
+  selected = null
+  keep(library().filter(item => item.name !== name), `“${name}” excluído.`)
+  refresh()
+}
+$('#download').onclick = () => {
+  const theme = current(), link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(theme, null, 2)], { type: 'application/json' }))
+  link.download = `${theme.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'tema'}.musb-theme.json`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  saved = { ...colors }
+  say('Arquivo baixado.')
+}
+$('#import').onchange = async event => {
+  const [file] = event.target.files
+  if (!file) return
+  try {
+    const theme = readTheme(JSON.parse(await file.text()))
+    if (keepsWork()) { selected = null; show(theme.colors, theme.name); say(`“${theme.name}” aberto.`) }
+  } catch { say('Este arquivo não é um tema da MUSB.') }
+  event.target.value = ''
+}
+
+const now = new Date(), firstDay = new Date(now.getFullYear(), now.getMonth(), 1).getDay(), dayCount = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+const capital = text => text.charAt(0).toLocaleUpperCase('pt-BR') + text.slice(1)
+$('#date').textContent = capital(now.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replaceAll('.', ''))
+$('#month').textContent = capital(now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }))
+$('#days').innerHTML = [...'DSTQQSS'].map(day => `<b>${day}</b>`).join('') + '<span></span>'.repeat(firstDay) + Array.from({ length: dayCount }, (_, index) => `<span${index + 1 === now.getDate() ? ' class="today"' : ''}>${index + 1}</span>`).join('')
+
+show(palettes[window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'])
 </script>
 </body>
 </html>

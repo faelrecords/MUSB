@@ -1,0 +1,48 @@
+/* Panel at the top or at the bottom of the screen: song, controls, lyrics, batteries and position */
+.horizontal-bar { width: 100%; height: 100%; padding: 0 max(20px, calc((100% - 1720px) / 2)); display: grid; grid-template-columns: minmax(130px, 1.5fr) minmax(180px, 1.5fr) minmax(160px, 2.2fr) auto; align-items: center; gap: 28px; background: var(--bg-soft); }
+.horizontal-bar.edge-top { border-bottom: 1px solid var(--border); }
+.horizontal-bar.edge-bottom { border-top: 1px solid var(--border); }
+
+.panel-track { min-width: 0; display: flex; align-items: center; gap: 14px; }
+.panel-track .album-cover { width: 84px; height: 84px; border-radius: var(--radius-card); }
+.panel-track .media-copy strong { display: -webkit-box; white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.panel-player { min-width: 0; }
+.panel-player .media-controls { margin-bottom: 8px; gap: 20px; }
+.panel-timeline-empty { height: 4px; margin: 6px 0 24px; border-radius: 2px; background: var(--border); }
+
+/* The colour of the cover, set by the component, is always dark. Without a cover the theme decides. */
+.lyrics-panel { --ink: var(--text); position: relative; min-width: 0; height: 134px; overflow: hidden; border-radius: var(--radius-card); background: var(--control); transition: background-color 600ms ease; }
+.lyrics-panel.tinted { --ink: #fff; }
+.lyrics-panel p { overflow-wrap: anywhere; color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: var(--text-song); font-weight: 600; line-height: 22px; transition: color 220ms ease; }
+.lyrics-lines { position: absolute; inset: 36px 48px auto 22px; transition: transform 320ms ease; }
+.lyrics-lines p { padding-bottom: 10px; }
+.lyrics-lines p.active { color: var(--ink); }
+.lyrics-lines p.past { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.lyrics-plain { height: 100%; padding: 16px 48px 16px 22px; overflow-y: auto; }
+.lyrics-plain::-webkit-scrollbar { width: 0; }
+.lyrics-panel .lyrics-message { height: 100%; padding: 0 22px; display: grid; place-items: center; font-size: var(--text-body); font-weight: 400; text-align: center; }
+.lyrics-panel.can-switch { cursor: pointer; }
+.lyrics-switch { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-small); color: #fff; background: rgba(0,0,0,.45); opacity: .7; transition: opacity 150ms ease; }
+.lyrics-panel:hover .lyrics-switch, .lyrics-switch:focus-visible { opacity: 1; }
+.pixel-scene { position: absolute; left: 0; bottom: 0; display: block; image-rendering: pixelated; animation: appear 500ms ease; }
+
+.panel-side { display: flex; align-items: center; gap: 12px; }
+.panel-side .peripheral-batteries { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 6px; }
+.panel-switch { display: flex; align-items: center; gap: 12px; }
+.panel-positions { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; }
+.panel-monitors { max-height: 140px; display: flex; flex-flow: column wrap; gap: 4px; }
+.panel-actions { padding-left: 12px; display: grid; gap: 4px; border-left: 1px solid var(--border); }
+.horizontal-bar + .toast { left: 50%; right: auto; width: max-content; max-width: min(520px, calc(100% - 40px)); translate: -50% 0; }
+
+@media (max-width: 1200px) {
+  .horizontal-bar { gap: 20px; }
+  .panel-track .album-cover { width: 64px; height: 64px; }
+}
+@media (max-width: 1000px) {
+  .horizontal-bar { padding: 0 12px; gap: 14px; grid-template-columns: minmax(90px, 1.1fr) minmax(124px, 1.4fr) minmax(130px, 2fr) auto; }
+  .panel-track { gap: 10px; }
+  .panel-track .album-cover { width: 48px; height: 48px; border-radius: var(--radius); }
+  .panel-player .media-controls { gap: 8px; }
+  .panel-side, .panel-switch { gap: 8px; }
+  .panel-actions { padding-left: 8px; }
+}

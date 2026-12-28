@@ -5,12 +5,20 @@ describe('peripheral battery', () => {
   it('classifica os periféricos e valida os níveis recebidos do Windows', () => {
     expect(classifyPeripheral('MX Master 4', 'Input.Mouse')).toBe('mouse')
     expect(classifyPeripheral('Pebble K380s', 'Input.Keyboard')).toBe('keyboard')
-    expect(classifyPeripheral('soundcore Space Q45', 'Communication.Headset.Bluetooth')).toBe('headset')
-    expect(classifyPeripheral('soundcore Space Q45 Hands-Free AG', '')).toBe('headset')
+    expect(classifyPeripheral('Aurora 500', 'Communication.Headset.Bluetooth')).toBe('headset')
+    expect(classifyPeripheral('Aurora 500 Hands-Free AG', '')).toBe('headset')
+    for (const name of ['Fone da sala', 'Aurora Buds', 'Wireless Headphones', 'Aurora Earbuds 2']) expect(classifyPeripheral(name, '')).toBe('headset')
+    for (const name of ['Aurora 500', 'Telefone da Ana', 'Controle']) expect(classifyPeripheral(name, '')).toBe('other')
     expect(parsePeripheralOutput(JSON.stringify([
       { id: 'mouse', name: 'MX_Master_4', category: 'Input.Mouse', batteryLevel: 73 },
       { id: 'invalid', name: 'Falho', category: '', batteryLevel: 140 }
     ]))).toEqual([{ id: 'mouse', name: 'MX Master 4', kind: 'mouse', batteryLevel: 73 }])
+  })
+
+  it('reconhece o fone pelo serviço de chamadas, sem depender do nome nem da ordem das linhas', () => {
+    const calls = { id: 'fone', name: 'Aurora 500', category: '', batteryLevel: 80, handsFree: true }
+    const other = { id: 'fone', name: 'Aurora 500', category: '', batteryLevel: 80, handsFree: false }
+    for (const rows of [[calls], [calls, other], [other, calls]]) expect(parsePeripheralOutput(JSON.stringify(rows))).toEqual([{ id: 'fone', name: 'Aurora 500', kind: 'headset', batteryLevel: 80 }])
   })
 })
 

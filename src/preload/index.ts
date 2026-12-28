@@ -19,6 +19,8 @@ const api: MusbApi = {
   getState: () => ipcRenderer.invoke('state:get'),
   updateSettings: (patch: Partial<Settings>) => ipcRenderer.invoke('settings:update', patch),
   hideSidebar: () => ipcRenderer.invoke('sidebar:hide'),
+  openSettings: () => ipcRenderer.invoke('settings:open'),
+  pauseHotkey: (paused: boolean) => ipcRenderer.invoke('hotkey:pause', paused),
   importTheme: () => ipcRenderer.invoke('theme:import'),
   loadThemeFolder: () => ipcRenderer.invoke('theme:load-folder'),
   openThemeFolder: () => ipcRenderer.invoke('theme:open-folder'),
@@ -34,7 +36,6 @@ const api: MusbApi = {
   onMedia: (callback: (snapshot: MediaSnapshot) => void) => listener('media:changed', callback),
   onAudio: (callback: (snapshot: AudioSnapshot) => void) => listener('audio:changed', callback),
   onPeripheralBatteries: (callback: (snapshot: PeripheralBatterySnapshot) => void) => listener('peripheral-battery:changed', callback),
-  onNavigate: (callback: (section: string) => void) => listener('sidebar:navigate', callback),
 }
 
 contextBridge.exposeInMainWorld('musb', api)

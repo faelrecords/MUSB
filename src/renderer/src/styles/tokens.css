@@ -1,0 +1,20 @@
+/* Sizes and shapes. The colours come from src/shared/themes.ts, because imported themes change them. */
+:root {
+  color-scheme: var(--color-scheme, light dark);
+
+  --font: 'Poppins', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --text-small: 11px;
+  --text-note: 12px;
+  --text-body: 13px;
+  --text-song: 15px;
+  --text-title: 17px;
+
+  --radius-small: 8px;
+  --radius: 10px;
+  --radius-card: 14px;
+  --radius-window: 18px;
+
+  /* Buttons that only have an icon. */
+  --target: 32px;
+  --selected: color-mix(in srgb, var(--accent) 14%, transparent);
+}

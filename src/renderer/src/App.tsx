@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { isSpotify } from '../../shared/media'
 import { themeCssVariables } from '../../shared/themes'
@@ -7,7 +7,9 @@ import { QuickDisplaySwitch } from './components/DisplaySwitch'
 import { ExpandedView } from './components/ExpandedView'
 import { HorizontalPanel } from './components/HorizontalPanel'
 import { PeripheralBatteryStrip } from './components/Peripherals'
-import { SettingsModal } from './components/Settings'
+import { SettingsWindow } from './components/SettingsWindow'
+import { Welcome } from './components/Welcome'
+import { useSystemDark } from './lib/systemTheme'
 
 const emptyMedia: MediaSnapshot = { available: false, currentSessionId: null, sessions: [] }
 const emptyAudio: AudioSnapshot = { available: false, sessions: [] }
@@ -20,8 +22,8 @@ export function App() {
   const [peripheralBatteries, setPeripheralBatteries] = useState<PeripheralBatterySnapshot>(emptyPeripheralBatteries)
   const [now, setNow] = useState(Date.now())
   const [toast, setToast] = useState<string | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsButton = useRef<HTMLButtonElement>(null)
+  const systemDark = useSystemDark()
+  const settings = state?.settings
 
   useEffect(() => {
     void window.musb.getState().then(setState)
@@ -30,8 +32,7 @@ export function App() {
       window.musb.onState(setState),
       window.musb.onMedia(setMedia),
       window.musb.onAudio(setAudio),
-      window.musb.onPeripheralBatteries(setPeripheralBatteries),
-      window.musb.onNavigate((section) => { if (section === 'settings') setSettingsOpen(true) })
+      window.musb.onPeripheralBatteries(setPeripheralBatteries)
     ]
     // The interface only shows hours and minutes, so it is redrawn when the minute changes.
     const timer = window.setInterval(() => setNow(current => Math.floor(Date.now() / 60_000) === Math.floor(current / 60_000) ? current : Date.now()), 1_000)
@@ -47,50 +48,45 @@ export function App() {
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  useEffect(() => {
-    if (!state) return
-    for (const [name, value] of Object.entries(themeCssVariables(state.settings))) {
-      if (typeof value === 'string' || typeof value === 'number') document.documentElement.style.setProperty(name, String(value))
-    }
-  }, [state?.settings])
+  // Before the first paint, so the window never shows the wrong colours. Popups live outside the main element and use them too.
+  useLayoutEffect(() => {
+    if (!settings) return
+    for (const [name, value] of Object.entries(themeCssVariables(settings, systemDark))) document.documentElement.style.setProperty(name, value)
+  }, [settings, systemDark])
 
   if (!state) return <div className="loading" aria-label="Carregando MUSB"><span /></div>
 
-  const toastButton = toast && <button className="toast" onClick={() => setToast(null)} aria-label="Fechar aviso">{toast}<X size={14} /></button>
-  // Settings opened from the tray while the panel is at the top or at the bottom.
-  if (window.location.hash === '#settings') return <div className="popup-shell" style={themeCssVariables(state.settings)}>
-    <SettingsModal state={state} onState={setState} onToast={setToast} onClose={() => window.close()} />
+  const toastButton = toast && <button className="toast" onClick={() => setToast(null)} aria-label="Fechar aviso">{toast}<X size={16} /></button>
+  // The settings and the first screen have windows of their own, which load this same page.
+  const Page = { '#settings': SettingsWindow, '#welcome': Welcome }[window.location.hash]
+  if (Page) return <>
+    <Page state={state} onState={setState} onToast={setToast} />
     {toastButton}
-  </div>
+  </>
 
+  const batteries = state.settings.showBatteries ? peripheralBatteries : emptyPeripheralBatteries
   const sessions = media.sessions.filter(session => isSpotify(session.source))
   const session = sessions.find(item => item.id === media.currentSessionId) || sessions.find(item => item.playbackStatus === 'playing') || sessions[0] || null
   if (state.settings.edge === 'top' || state.settings.edge === 'bottom') return <>
-    <HorizontalPanel state={state} session={session} peripherals={peripheralBatteries} onState={setState} onToast={setToast} />
+    <HorizontalPanel state={state} session={session} peripherals={batteries} onState={setState} onToast={setToast} />
     {toastButton}
   </>
 
   return (
-    <aside className={`sidebar expanded edge-${state.settings.edge}`} style={themeCssVariables(state.settings)}>
-      <div className="surface">
-        <ExpandedView
-          state={state}
-          audio={audio}
-          session={session}
-          now={now}
-          onState={setState}
-          onToast={setToast}
-          onHide={() => void window.musb.hideSidebar()}
-          onOpenSettings={() => setSettingsOpen(true)}
-          settingsButtonRef={settingsButton}
-        />
-        <footer className={`app-footer${state.settings.quickDisplaySwitch ? ' quick-display-enabled' : ''}`}>
-          {state.settings.quickDisplaySwitch && <QuickDisplaySwitch state={state} onState={setState} onToast={setToast} />}
-          <PeripheralBatteryStrip snapshot={peripheralBatteries} />
-        </footer>
-        {settingsOpen && <SettingsModal state={state} onState={setState} onToast={setToast} onClose={() => { setSettingsOpen(false); requestAnimationFrame(() => settingsButton.current?.focus()) }} />}
-        {toastButton}
-      </div>
+    <aside className={`sidebar edge-${state.settings.edge}`}>
+      <ExpandedView
+        state={state}
+        audio={audio}
+        session={session}
+        now={now}
+        onState={setState}
+        onToast={setToast}
+      />
+      {(state.settings.quickDisplaySwitch || batteries.devices.length > 0) && <footer className="app-footer">
+        {state.settings.quickDisplaySwitch && <QuickDisplaySwitch state={state} onState={setState} onToast={setToast} />}
+        <PeripheralBatteryStrip snapshot={batteries} />
+      </footer>}
+      {toastButton}
     </aside>
   )
 }

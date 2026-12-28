@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 export function CalendarCard({ now }: { now: number }) {
   const [cursor, setCursor] = useState(() => new Date(now).setDate(1))
@@ -12,8 +12,8 @@ export function CalendarCard({ now }: { now: number }) {
   return (
     <section className="card" id="calendar">
       <div className="section-heading calendar-heading">
-        <span><CalendarDays size={16} /> {date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</span>
-        <div><button aria-label="Mês anterior" onClick={() => setCursor(new Date(year, month - 1, 1).getTime())}><ChevronLeft size={15} /></button><button aria-label="Próximo mês" onClick={() => setCursor(new Date(year, month + 1, 1).getTime())}><ChevronRight size={15} /></button></div>
+        <span>{date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, letter => letter.toLocaleUpperCase('pt-BR'))}</span>
+        <div><button className="ibtn" aria-label="Mês anterior" onClick={() => setCursor(new Date(year, month - 1, 1).getTime())}><ChevronLeft size={16} /></button><button className="ibtn" aria-label="Próximo mês" onClick={() => setCursor(new Date(year, month + 1, 1).getTime())}><ChevronRight size={16} /></button></div>
       </div>
       <div className="calendar-grid">{['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((day, index) => <b key={`${day}-${index}`}>{day}</b>)}{Array.from({ length: firstWeekday }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: days }, (_, index) => {
         const day = index + 1

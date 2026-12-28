@@ -41,14 +41,20 @@ export const settingsSchema = z.object({
   globalHotkey: z.string().trim().min(1).max(80).nullable(),
   cardOrder: z.array(cardSchema).length(cardSchema.options.length).refine((items) => new Set(items).size === items.length, 'A ordem não pode conter repetições.').default(cardSchema.options),
   collapsedCards: z.array(cardSchema).max(cardSchema.options.length).default([]),
+  hiddenCards: z.array(cardSchema).max(cardSchema.options.length).default([]),
+  showBatteries: z.boolean().default(true),
+  // Older versions refuse a file with a preset they do not know, so new looks go in keys of their own.
   themePreset: z.enum(['midnight', 'custom']).default('midnight'),
+  appearance: z.enum(['system', 'light', 'dark']).default('system'),
   customTheme: themeDefinitionSchema.nullable().default(null),
   themeLibrary: z.array(themeDefinitionSchema).max(50).default([]),
   hiddenAudioApps: z.array(z.object({
     id: z.string().trim().min(1).max(2048),
     name: z.string().trim().min(1).max(120)
   }).strict()).max(100).default([]),
-  panelView: z.enum(['lyrics', 'scenes']).default('lyrics')
+  panelView: z.enum(['lyrics', 'scenes']).default('lyrics'),
+  // Files saved before this key existed belong to people who already use MUSB.
+  welcomeDone: z.boolean().default(true)
 })
 
 export const persistedStateSchema = z.object({

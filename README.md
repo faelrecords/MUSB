@@ -6,9 +6,9 @@
 
 **Most Useful Sidebar** · a música, a letra, o volume e as baterias sempre à vista no Windows.
 
-[![Versão](https://img.shields.io/github/v/release/faelrecords/MUSB?label=vers%C3%A3o&color=1ed760&labelColor=181818)](https://github.com/faelrecords/MUSB/releases/latest)
-![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1ed760?labelColor=181818)
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20Commons%20Clause-1ed760?labelColor=181818)](LICENSE)
+[![Versão](https://img.shields.io/github/v/release/faelrecords/MUSB?label=vers%C3%A3o&color=1ed760&labelColor=0e1113)](https://github.com/faelrecords/MUSB/releases/latest)
+![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1ed760?labelColor=0e1113)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20Commons%20Clause-1ed760?labelColor=0e1113)](LICENSE)
 
 ### [⬇️ Baixar para Windows](https://github.com/faelrecords/MUSB/releases/latest)
 
@@ -16,7 +16,10 @@ Portátil: é só baixar e abrir, sem instalar nada.
 
 <br>
 
-<img src="docs/painel.gif" width="100%" alt="Painel da MUSB com o disco girando, os controles, a letra acompanhando a música e as baterias. O fundo da letra muda de cor junto com a capa.">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/painel-claro.gif">
+  <img src="docs/painel.gif" width="100%" alt="Painel da MUSB com a capa, os controles, a letra acompanhando a música, as baterias e as posições. O fundo da letra muda de cor junto com a capa.">
+</picture>
 
 A letra acompanha a música, e o fundo pega a cor da capa.
 
@@ -35,6 +38,7 @@ A letra acompanha a música, e o fundo pega a cor da capa.
   <tr><td nowrap>📅 <b>Calendário</b></td><td>O mês sempre aberto, na lateral.</td></tr>
   <tr><td nowrap>🔋 <b>Baterias</b></td><td>Mouse, teclado e fone Bluetooth, com cor por nível.</td></tr>
   <tr><td nowrap>🖥️ <b>Vários monitores</b></td><td>Um clique troca a posição ou a tela.</td></tr>
+  <tr><td nowrap>🌗 <b>Claro e escuro</b></td><td>Acompanha o Windows, ou fica sempre do jeito que você escolher.</td></tr>
 </table>
 
 ## Cenas lo-fi
@@ -57,9 +61,9 @@ Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da cap
     <td width="50%"><img src="docs/posicao-lateral.png" alt="Lateral direita com música, mixer de volume e calendário"><br><div align="center"><b>Na lateral</b>, à esquerda ou à direita</div></td>
     <td width="50%">
       <b>Como trocar</b><br><br>
-      • No painel, use os ícones depois das baterias.<br><br>
-      • Em qualquer posição, clique com o botão direito no ícone da MUSB, perto do relógio.<br><br>
-      Os ícones de monitor só aparecem com duas telas ou mais.
+      • Em cima ou embaixo, use os ícones depois das baterias.<br><br>
+      • Em qualquer posição, abra <b>Configurações → Posição</b> ou clique com o botão direito no ícone da MUSB, perto do relógio.<br><br>
+      • Para trocar com um clique também na lateral, ligue a <b>Troca rápida</b> nessa mesma tela.
     </td>
   </tr>
 </table>
@@ -68,7 +72,9 @@ Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da cap
 
 1. Baixe o `.exe` na [página da última versão](https://github.com/faelrecords/MUSB/releases/latest) e abra.
 2. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**. O aviso aparece porque o programa não tem assinatura digital.
-3. Clique com o botão direito no ícone da MUSB, perto do relógio, para escolher a posição e o monitor, abrir as configurações, ocultar ou sair.
+3. Na primeira vez, escolha onde a barra fica e se ela abre com o Windows, e clique em **Começar**.
+
+Para mudar depois, clique na engrenagem da barra. Com o botão direito no ícone da MUSB, perto do relógio, você também troca a posição, oculta a barra ou sai.
 
 Funciona no Windows 10 (1809 ou mais recente) e no Windows 11, 64 bits.
 
@@ -76,10 +82,14 @@ Para atualizar, feche a MUSB pelo ícone perto do relógio e abra o arquivo novo
 
 ## Crie o seu tema
 
-A MUSB vem com o tema **Meia-noite**, preto e verde. Para usar outras cores, abra o editor em **Configurações → Tema → Abrir editor**, ajuste com prévia ao vivo e baixe o arquivo. Depois, use **Importar tema** nas configurações da MUSB.
+A MUSB vem clara e escura, com verde, e acompanha o Windows. Para usar outras cores:
+
+1. Em **Configurações → Aparência**, clique em **Abrir editor**. Ele abre no navegador.
+2. Comece do claro ou do escuro, ajuste as cores olhando a prévia e clique em **Baixar tema**.
+3. De volta à MUSB, clique em **Importar** e escolha o arquivo.
 
 <div align="center">
-<img src="docs/editor.png" width="560" alt="Editor de temas da MUSB, com as cores à esquerda e a prévia ao vivo à direita">
+<img src="docs/editor.png" width="560" alt="Editor de temas da MUSB, com as cores à esquerda e a prévia da barra à direita">
 </div>
 
 O formato do arquivo está explicado em [design.md](design.md).
@@ -117,7 +127,14 @@ Só aparecem os aparelhos Bluetooth que informam a bateria ao Windows. A cor é 
 <summary><b>Como organizo a lateral?</b></summary>
 <br>
 
-As configurações abrem pela engrenagem da lateral ou pelo ícone perto do relógio. Na aba **Organização**, você muda a ordem dos cards e escolhe quais ficam recolhidos. O botão vermelho no topo oculta a barra.
+Em **Configurações → Conteúdo**, você muda a ordem dos cards e escolhe quais aparecem. Na própria lateral, a seta de cada card recolhe ou abre.
+</details>
+
+<details>
+<summary><b>Como escondo a barra e trago de volta?</b></summary>
+<br>
+
+Use o botão **Ocultar**, ao lado da engrenagem. Para trazer de volta, clique no ícone da MUSB perto do relógio ou use o atalho, que você grava em **Configurações → Geral**.
 </details>
 
 ## Para desenvolver
@@ -132,7 +149,7 @@ npm run typecheck        # confere os tipos
 npm run build:portable   # gera o portátil na pasta release
 ```
 
-Os testes cobrem cópia de segurança, preferências, temas, letras, cenas, cor da capa, mixer, troca de posição e foco das configurações. O encaixe na borda da tela, com diferentes escalas e monitores, precisa ser conferido no Windows.
+Os testes cobrem cópia de segurança, preferências, primeira abertura, configurações, atalho, temas e o editor, letras, cenas, cor da capa, mixer, baterias e troca de posição e de monitor. O encaixe na borda da tela, com diferentes escalas e monitores, precisa ser conferido no Windows.
 
 ## Licença
 

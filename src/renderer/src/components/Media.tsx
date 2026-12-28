@@ -3,43 +3,39 @@ import { Music2, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { extrapolatedPosition } from '../../../shared/media'
 import type { MediaCommand, MediaSession } from '../../../shared/types'
 import { formatSeconds } from '../lib/format'
-import { SpotifyGlyph } from './Common'
 
 export function MediaCard({ session, onToast }: { session: MediaSession | null; onToast(message: string): void }) {
   return (
     <section className="card" id="media">
-      <div className="section-heading"><span><Music2 size={16} /> Agora tocando</span></div>
+      <div className="section-heading"><span>Agora tocando</span></div>
       {session ? (
         <>
           <div className="media-main">
-            <AlbumDisc session={session} />
+            <AlbumCover session={session} />
             <div className="media-copy"><strong title={session.title}>{session.title || 'Mídia sem título'}</strong><span title={session.artist}>{session.artist || 'Spotify'}</span></div>
           </div>
           <MediaTimeline session={session} onToast={onToast} />
           <MediaControls session={session} onToast={onToast} />
         </>
       ) : (
-        <div className="empty-state"><SpotifyGlyph /><strong>Spotify não está tocando</strong><span>Inicie uma música no Spotify para controlá-la aqui.</span></div>
+        <div className="empty-state"><Music2 size={24} /><strong>Spotify não está tocando</strong><span>Inicie uma música no Spotify para controlá-la aqui.</span></div>
       )}
     </section>
   )
 }
 
-export function AlbumDisc({ session }: { session: MediaSession | null }) {
+export function AlbumCover({ session }: { session: MediaSession | null }) {
   const cover = session?.artworkDataUrl
-  return <div className={`album-disc ${session?.playbackStatus === 'playing' ? 'spinning' : ''}`} style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
-    {!cover && <SpotifyGlyph />}
-    <i />
-  </div>
+  return <div className="album-cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>{!cover && <Music2 size={24} aria-hidden="true" />}</div>
 }
 
 export function MediaControls({ session, onToast }: { session: MediaSession | null; onToast(message: string): void }) {
   const run = (command: MediaCommand) => void window.musb.mediaControl(session?.id || null, command).catch(error => onToast(String(error)))
   const playing = session?.playbackStatus === 'playing'
   return <div className="media-controls">
-    <button onClick={() => run('previous')} disabled={!session?.capabilities.previous} aria-label="Anterior"><SkipBack size={19} /></button>
-    <button className="play-button" onClick={() => run('toggle')} disabled={!session?.capabilities.toggle} aria-label={playing ? 'Pausar' : 'Reproduzir'}>{playing ? <Pause size={21} /> : <Play size={21} />}</button>
-    <button onClick={() => run('next')} disabled={!session?.capabilities.next} aria-label="Próxima"><SkipForward size={19} /></button>
+    <button className="ibtn" onClick={() => run('previous')} disabled={!session?.capabilities.previous} aria-label="Anterior"><SkipBack size={18} /></button>
+    <button className="play-button" onClick={() => run('toggle')} disabled={!session?.capabilities.toggle} aria-label={playing ? 'Pausar' : 'Reproduzir'}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
+    <button className="ibtn" onClick={() => run('next')} disabled={!session?.capabilities.next} aria-label="Próxima"><SkipForward size={18} /></button>
   </div>
 }
 

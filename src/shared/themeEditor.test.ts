@@ -1,0 +1,88 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { vi } from 'vitest'
+import { themeDefinitionSchema } from './schemas'
+import { builtInPalettes } from './themes'
+
+const page = readFileSync(join(process.cwd(), 'theme-editor.html'), 'utf8')
+const button = (label: string) => [...document.querySelectorAll('button')].find(item => item.textContent === label)!
+
+describe('editor de temas', () => {
+  let file: Blob | null
+  /** Theme that MUSB reads from the downloaded file. */
+  const download = async () => {
+    button('Baixar tema').click()
+    const reader = new FileReader()
+    const read = new Promise(resolve => { reader.onload = resolve })
+    reader.readAsText(file!)
+    await read
+    return themeDefinitionSchema.parse(JSON.parse(reader.result as string))
+  }
+  const open = async (data: unknown) => {
+    const input = document.querySelector<HTMLInputElement>('#import')!
+    Object.defineProperty(input, 'files', { configurable: true, value: [{ text: async () => JSON.stringify(data) }] })
+    input.dispatchEvent(new Event('change'))
+    await vi.waitFor(() => expect(document.querySelector('#status')!.textContent).not.toBe(''))
+  }
+
+  beforeEach(() => {
+    file = null
+    localStorage.clear()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    URL.createObjectURL = blob => { file = blob as Blob; return 'blob:tema' }
+    URL.revokeObjectURL = () => undefined
+    document.body.innerHTML = page.slice(page.indexOf('<main'), page.indexOf('<script>'))
+    new Function(page.slice(page.indexOf('<script>') + 8, page.lastIndexOf('</script>')))()
+  })
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it.each([['Claro', 'light'], ['Escuro', 'dark']] as const)('começa do %s com as mesmas cores da MUSB', async (label, palette) => {
+    button(label).click()
+    const { mediaBackground: _, ...colors } = builtInPalettes[palette]
+    expect((await download()).colors).toMatchObject(colors)
+    expect(button(label).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('leva a cor escolhida para a prévia e para o arquivo', async () => {
+    const input = document.querySelector<HTMLInputElement>('[data-key=accent]')!
+    input.value = '#ff00aa'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(document.querySelector<HTMLElement>('.stage')!.style.getPropertyValue('--accent')).toBe('#ff00aa')
+    expect((await download()).colors.accent).toBe('#ff00aa')
+  })
+
+  it('completa um arquivo antigo com as mesmas cores que a MUSB usaria', async () => {
+    const { background, backgroundSoft, card, control, text, muted, accent, accentBright, danger } = builtInPalettes.dark
+    const old = { schema: 'musb-theme/v1', name: 'Antigo', colors: { background, backgroundSoft, card, control, text, muted, accent, accentBright, danger } }
+    await open(old)
+    expect(await download()).toEqual(themeDefinitionSchema.parse(old))
+  })
+
+  it('recusa o que não é tema, sem mexer nas cores', async () => {
+    button('Claro').click()
+    for (const data of [{ nome: 'x' }, { schema: 'musb-theme/v1', name: 'x', colors: { background: 'red' } }]) {
+      document.querySelector('#status')!.textContent = ''
+      await open(data)
+      expect(document.querySelector('#status')).toHaveTextContent('Este arquivo não é um tema da MUSB.')
+    }
+    expect((await download()).colors.background).toBe(builtInPalettes.light.background)
+  })
+
+  it('guarda, abre e exclui um tema neste navegador, e pergunta antes de perder mudanças', () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    button('Escuro').click()
+    button('Guardar este').click()
+    expect(JSON.parse(localStorage.getItem('musb-theme-library')!)).toHaveLength(1)
+    const input = document.querySelector<HTMLInputElement>('[data-key=card]')!
+    input.value = '#123456'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    button('Claro').click()
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(input.value).toBe('#123456')
+    ask.mockReturnValue(true)
+    button('Meu tema').click()
+    expect(input.value).toBe(builtInPalettes.dark.card)
+    button('Excluir').click()
+    expect(JSON.parse(localStorage.getItem('musb-theme-library')!)).toEqual([])
+  })
+})

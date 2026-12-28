@@ -11,11 +11,15 @@ export const defaultSettings: Settings = {
   globalHotkey: null,
   cardOrder: ['media', 'audio', 'calendar'],
   collapsedCards: [],
+  hiddenCards: [],
+  showBatteries: true,
   themePreset: 'midnight',
+  appearance: 'system',
   customTheme: null,
   themeLibrary: [],
   hiddenAudioApps: [],
-  panelView: 'lyrics'
+  panelView: 'lyrics',
+  welcomeDone: false
 }
 
 export function createDefaultState(): PersistedState {

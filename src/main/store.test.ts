@@ -39,6 +39,22 @@ describe('dados salvos', () => {
     expect((await readdir(directory)).filter(name => name.startsWith('state.antigo-'))).toHaveLength(1)
   })
 
+  it('mostra as boas-vindas só em instalação nova, até serem fechadas', async () => {
+    const store = new StateStore(directory)
+    expect((await store.load()).settings.welcomeDone).toBe(false)
+    // Turned off before the first screen was closed.
+    expect((await new StateStore(directory).load()).settings.welcomeDone).toBe(false)
+    store.update(state => { state.settings.welcomeDone = true })
+    await store.flush()
+    expect((await new StateStore(directory).load()).settings.welcomeDone).toBe(true)
+  })
+
+  it.each([1, 2, 3])('não mostra as boas-vindas a quem já tinha um arquivo da versão %i', async version => {
+    const { welcomeDone: _, ...settings } = createDefaultState().settings
+    await writeFile(join(directory, 'state.json'), JSON.stringify({ version, settings, shortcuts: [] }))
+    expect((await new StateStore(directory).load()).settings.welcomeDone).toBe(true)
+  })
+
   it('persiste preferências e recupera o backup quando o arquivo principal está corrompido', async () => {
     const store = new StateStore(directory)
     await store.load()
@@ -106,6 +122,7 @@ describe('dados salvos', () => {
 
   it('abre um arquivo da versão 1 sem preferências', async () => {
     await writeFile(join(directory, 'state.json'), JSON.stringify({ version: 1, settings: {}, shortcuts: [], focusLinks: [] }))
-    expect(await new StateStore(directory).load()).toEqual(createDefaultState())
+    const initial = createDefaultState()
+    expect(await new StateStore(directory).load()).toEqual({ ...initial, settings: { ...initial.settings, welcomeDone: true } })
   })
 })

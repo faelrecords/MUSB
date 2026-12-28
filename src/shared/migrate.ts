@@ -29,11 +29,12 @@ export function migrateState(raw: Record<string, unknown>): unknown {
   return {
     version: 3,
     settings: {
-      ...(raw.version === 3 ? {} : defaultSettings),
+      ...(raw.version === 3 ? {} : { ...defaultSettings, welcomeDone: true }),
       ...settings,
       ...currentThemes(settings),
       cardOrder: [...order, ...cards.filter(card => !order.includes(card))],
-      collapsedCards: knownCards(settings.collapsedCards)
+      collapsedCards: knownCards(settings.collapsedCards),
+      hiddenCards: knownCards(settings.hiddenCards)
     }
   }
 }

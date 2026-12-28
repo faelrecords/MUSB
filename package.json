@@ -1,6 +1,6 @@
 {
   "name": "musb",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Most Useful Sidebar — uma barra lateral produtiva para Windows.",
   "main": "./out/main/index.js",
   "author": "MUSB",
@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/sora": "^5.3.0",
+    "@fontsource/poppins": "^5.3.1",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

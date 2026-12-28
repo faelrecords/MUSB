@@ -20,6 +20,7 @@ foreach ($service in $services) {
     name = $name
     category = (@($props['DEVPKEY_DeviceContainer_Category']) -join ',')
     batteryLevel = [int]$level
+    handsFree = $service.InstanceId -like 'BTHENUM\{0000111E-*'
   }
 }
 @($items) | ConvertTo-Json -Compress
@@ -30,6 +31,7 @@ interface RawPeripheral {
   name?: unknown
   category?: unknown
   batteryLevel?: unknown
+  handsFree?: unknown
 }
 
 export interface ConnectedBluetoothDevice { id?: unknown; name?: unknown }
@@ -45,11 +47,12 @@ function normalizedDeviceId(value: unknown): string {
   return String(value || '').toLocaleLowerCase('pt-BR').replace(/[{}]/g, '').trim()
 }
 
-export function classifyPeripheral(name: string, category: string): PeripheralKind {
+/** `handsFree` means that the level came from the Bluetooth service for calls, which only headsets and speakers offer. */
+export function classifyPeripheral(name: string, category: string, handsFree = false): PeripheralKind {
   const value = `${category} ${name}`.toLocaleLowerCase('pt-BR')
   if (/mouse|trackball/.test(value)) return 'mouse'
   if (/keyboard|teclado|keypad|keydial/.test(value)) return 'keyboard'
-  if (/headset|headphone|fone|earbud|audio|soundcore|space\s*q45/.test(value)) return 'headset'
+  if (handsFree || /headset|headphone|earphone|earbud|\bbuds\b|\bfones?\b|[aá]udio|hands[- ]?free/.test(value)) return 'headset'
   return 'other'
 }
 
@@ -63,7 +66,9 @@ export function parsePeripheralOutput(output: string): PeripheralBatteryDevice[]
     const name = String(row.name || '').replaceAll('_', ' ').trim()
     const id = String(row.id || name).trim()
     if (!id || !name || !Number.isFinite(level) || level < 0 || level > 100) continue
-    devices.set(id, { id, name, kind: classifyPeripheral(name, String(row.category || '')), batteryLevel: level })
+    const kind = classifyPeripheral(name, String(row.category || ''), row.handsFree === true)
+    // One device can come in two rows, and only one of them may tell what it is.
+    devices.set(id, { id, name, kind: kind === 'other' ? devices.get(id)?.kind ?? kind : kind, batteryLevel: level })
   }
   return [...devices.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, 'pt-BR'))
 }

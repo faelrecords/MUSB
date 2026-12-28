@@ -32,10 +32,10 @@ export function LyricsPanel({ session, view, onState, onToast }: { session: Medi
     catch (error) { onToast(error instanceof Error ? error.message : String(error)) }
   }
   const switchLabel = view === 'scenes' ? 'Mostrar a letra' : 'Mostrar cena lo-fi'
-  return <section className={`lyrics-panel${canSwitch ? ' can-switch' : ''}`} aria-label="Letra da música" style={background ? { backgroundColor: background } : undefined} onClick={canSwitch ? () => void switchView() : undefined}>
+  return <section className={`lyrics-panel${background || scenes ? ' tinted' : ''}${canSwitch ? ' can-switch' : ''}`} aria-label="Letra da música" style={background ? { backgroundColor: background } : undefined} onClick={canSwitch ? () => void switchView() : undefined}>
     {content}
     {/* The click reaches the panel, so the button only has to exist for the keyboard and to show what the click does. */}
-    {canSwitch && <button className="lyrics-switch" type="button" aria-label={switchLabel} title={switchLabel}>{view === 'scenes' ? <MicVocal size={13} /> : <Image size={13} />}</button>}
+    {canSwitch && <button className="lyrics-switch" type="button" aria-label={switchLabel} title={switchLabel}>{view === 'scenes' ? <MicVocal size={16} /> : <Image size={16} />}</button>}
   </section>
 }
 
