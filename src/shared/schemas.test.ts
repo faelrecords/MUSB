@@ -12,8 +12,15 @@ describe('schemas persistidos', () => {
     expect(settingsPatchSchema.safeParse({ edge: 'bottom' }).success).toBe(true)
     expect(settingsPatchSchema.safeParse({ edge: 'centro' }).success).toBe(false)
     expect(settingsPatchSchema.safeParse({ videoVolume: 50 }).success).toBe(false)
+    expect(settingsPatchSchema.parse({ panelView: 'scenes' })).toEqual({ panelView: 'scenes' })
+    expect(settingsPatchSchema.safeParse({ panelView: 'capa' }).success).toBe(false)
     expect(settingsPatchSchema.safeParse({ cardOrder: ['media', 'market', 'calendar'] }).success).toBe(false)
     expect(settingsPatchSchema.safeParse({ cardOrder: ['media', 'media', 'calendar'] }).success).toBe(false)
+  })
+
+  it('mostra a letra em arquivos salvos antes de existir a escolha', () => {
+    const { panelView: _, ...settings } = createDefaultState().settings
+    expect(persistedStateSchema.parse(migrateState({ version: 3, settings })).settings.panelView).toBe('lyrics')
   })
 
   it('abre um arquivo da 0.15 mantendo as preferências e a ordem dos cards que ficaram', () => {

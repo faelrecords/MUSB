@@ -1,6 +1,6 @@
 {
   "name": "musb",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Most Useful Sidebar — uma barra lateral produtiva para Windows.",
   "main": "./out/main/index.js",
   "author": "MUSB",

@@ -14,6 +14,11 @@
 .lyrics-lines p.past { color: rgba(255,255,255,.4); }
 .lyrics-plain { height: 100%; padding: 14px 0; overflow-y: auto; scrollbar-width: none; }
 .lyrics-panel .lyrics-message { height: 100%; display: grid; place-items: center; color: rgba(255,255,255,.72); font-size: 12px; font-weight: 500; line-height: 1.45; text-align: center; }
+.lyrics-panel.can-switch { cursor: pointer; }
+.pixel-scene { position: absolute; left: 0; bottom: 0; display: block; image-rendering: pixelated; animation: scene-in 500ms ease; }
+.lyrics-switch { position: absolute; top: 7px; right: 7px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; color: #fff; background: rgba(0,0,0,.5); opacity: 0; transition: opacity 140ms ease; }
+.lyrics-panel:hover .lyrics-switch, .lyrics-switch:focus-visible { opacity: 1; }
+@keyframes scene-in { from { opacity: 0; } }
 .panel-side { display: flex; align-items: center; gap: 12px; }
 .panel-side .peripheral-batteries { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 9px 6px; }
 .panel-side .peripheral-battery { min-width: 70px; height: 30px; }

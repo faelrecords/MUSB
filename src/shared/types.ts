@@ -1,6 +1,8 @@
 export type SidebarEdge = 'left' | 'right' | 'top' | 'bottom'
 export type CardId = 'media' | 'audio' | 'calendar'
 export type MediaCommand = 'previous' | 'toggle' | 'next'
+/** What the panel shows for a song that has lyrics. */
+export type PanelView = 'lyrics' | 'scenes'
 export type ThemePreset = 'midnight' | 'custom'
 
 export interface ThemeColors {
@@ -50,6 +52,7 @@ export interface Settings {
   customTheme: ThemeDefinition | null
   themeLibrary: ThemeDefinition[]
   hiddenAudioApps: HiddenAudioApp[]
+  panelView: PanelView
 }
 
 export interface PersistedState {

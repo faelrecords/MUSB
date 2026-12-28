@@ -47,7 +47,8 @@ export const settingsSchema = z.object({
   hiddenAudioApps: z.array(z.object({
     id: z.string().trim().min(1).max(2048),
     name: z.string().trim().min(1).max(120)
-  }).strict()).max(100).default([])
+  }).strict()).max(100).default([]),
+  panelView: z.enum(['lyrics', 'scenes']).default('lyrics')
 })
 
 export const persistedStateSchema = z.object({

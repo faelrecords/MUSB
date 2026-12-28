@@ -17,7 +17,7 @@ export function HorizontalPanel({ state, session, peripherals, onState, onToast 
         <MediaControls session={session} onToast={onToast} />
         {session ? <MediaTimeline session={session} onToast={onToast} /> : <div className="panel-timeline-empty" aria-hidden="true" />}
       </div>
-      <LyricsPanel session={session} />
+      <LyricsPanel session={session} view={state.settings.panelView} onState={onState} onToast={onToast} />
       <div className="panel-side">
         <PeripheralBatteryStrip snapshot={peripherals} />
         <PanelPositionSwitch state={state} onState={onState} onToast={onToast} />

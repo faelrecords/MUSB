@@ -5,7 +5,7 @@ import type { AppSnapshot, AudioSnapshot, MediaSnapshot, MusbApi } from '../../s
 import { App } from './App'
 
 function fixture(): AppSnapshot {
-  return { ...createDefaultState(), appVersion: '0.17.0', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false }
+  return { ...createDefaultState(), appVersion: '0.18.0', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false }
 }
 function mockApi(initial = fixture()): MusbApi & { emitMedia(snapshot: MediaSnapshot): void; emitAudio(snapshot: AudioSnapshot): void } {
   let state = initial
@@ -32,7 +32,9 @@ function spotifyMedia(status: 'playing' | 'paused' = 'playing'): MediaSnapshot {
     capabilities: { previous: false, toggle: true, next: false, seek: true }
   }] }
 }
-afterEach(cleanup)
+// jsdom has no canvas. The drawing has its own tests.
+beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) })
+afterEach(() => { cleanup(); localStorage.clear() })
 
 describe('MUSB', () => {
   it('mostra só música, mixer e calendário; Escape restaura foco na engrenagem', async () => {
@@ -202,6 +204,61 @@ describe('MUSB', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it.each([['instrumental', 'Música instrumental.'], ['missing', 'Não encontrei a letra desta música.']] as const)('mostra uma cena quando a letra é %s, sem nada para trocar no clique', async (status, reason) => {
+    const state = fixture()
+    state.settings.edge = 'top'
+    const api = mockApi(state)
+    vi.mocked(api.getLyrics).mockResolvedValue({ status, lines: [] })
+    render(<App />)
+    await screen.findByText('A letra aparece aqui quando uma música tocar.')
+    act(() => api.emitMedia(spotifyMedia()))
+    expect(screen.getByText('Buscando a letra…')).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: `${reason} Cena lo-fi em pixel art.` }, { timeout: 3000 })).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Letra da música'))
+    expect(api.updateSettings).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('Mostrar a letra')).not.toBeInTheDocument()
+  })
+
+  it('sem conexão, avisa em vez de mostrar a cena sozinho', async () => {
+    const state = fixture()
+    state.settings.edge = 'top'
+    const api = mockApi(state)
+    vi.mocked(api.getLyrics).mockResolvedValue({ status: 'error', lines: [] })
+    render(<App />)
+    await screen.findByText('A letra aparece aqui quando uma música tocar.')
+    act(() => api.emitMedia(spotifyMedia()))
+    expect(await screen.findByText('Sem conexão com o serviço de letras.', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /pixel art/ })).not.toBeInTheDocument()
+  })
+
+  it('clicar na letra troca pela cena, vale para a próxima música e clicar de novo traz a letra', async () => {
+    const state = fixture()
+    state.settings.edge = 'top'
+    const api = mockApi(state)
+    vi.mocked(api.getLyrics).mockResolvedValue({ status: 'synced', lines: [{ at: 10, text: 'linha atual' }] })
+    render(<App />)
+    await screen.findByText('A letra aparece aqui quando uma música tocar.')
+    act(() => api.emitMedia(spotifyMedia('paused')))
+    fireEvent.click(await screen.findByText('linha atual', {}, { timeout: 3000 }))
+    const scene = await screen.findByRole('img', { name: 'Letra escondida. Cena lo-fi em pixel art.' })
+    expect(api.updateSettings).toHaveBeenLastCalledWith({ panelView: 'scenes' })
+    expect(screen.queryByText('linha atual')).not.toBeInTheDocument()
+    const next = spotifyMedia('paused')
+    next.sessions[0]!.title = 'Outra música'
+    act(() => api.emitMedia(next))
+    // The scene stays while the next one is prepared, without going back to the messages.
+    expect(screen.getByRole('img', { name: /pixel art/ })).toBe(scene)
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('musb:scenes')!)).toHaveLength(2), { timeout: 3000 })
+    expect(screen.getByRole('img', { name: /pixel art/ })).toBe(scene)
+    // The button is there for the keyboard: one press, one change.
+    vi.mocked(api.updateSettings).mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar a letra' }))
+    expect(await screen.findByText('linha atual', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(api.updateSettings).toHaveBeenCalledTimes(1)
+    expect(api.updateSettings).toHaveBeenCalledWith({ panelView: 'lyrics' })
+    expect(screen.queryByRole('img', { name: /pixel art/ })).not.toBeInTheDocument()
   })
 
   it('não busca letras na lateral', async () => {

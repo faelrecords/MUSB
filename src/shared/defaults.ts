@@ -14,7 +14,8 @@ export const defaultSettings: Settings = {
   themePreset: 'midnight',
   customTheme: null,
   themeLibrary: [],
-  hiddenAudioApps: []
+  hiddenAudioApps: [],
+  panelView: 'lyrics'
 }
 
 export function createDefaultState(): PersistedState {

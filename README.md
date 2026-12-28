@@ -29,12 +29,22 @@ A letra acompanha a música, e o fundo pega a cor da capa.
 <table>
   <tr><td nowrap>🎵 <b>Controle do Spotify</b></td><td>Pausar, trocar de faixa e avançar, sem abrir a janela do Spotify.</td></tr>
   <tr><td nowrap>🎤 <b>Letra sincronizada</b></td><td>A linha certa na hora certa, no painel em cima ou embaixo da tela.</td></tr>
+  <tr><td nowrap>🌙 <b>Cenas lo-fi</b></td><td>Pixel art animada que combina com a música, quando não há letra ou com um clique nela.</td></tr>
   <tr><td nowrap>🎨 <b>Cor da capa</b></td><td>O fundo da letra muda conforme o álbum e mantém o texto legível.</td></tr>
   <tr><td nowrap>🔊 <b>Mixer de volume</b></td><td>O volume de cada aplicativo separado, na lateral.</td></tr>
   <tr><td nowrap>📅 <b>Calendário</b></td><td>O mês sempre aberto, na lateral.</td></tr>
   <tr><td nowrap>🔋 <b>Baterias</b></td><td>Mouse, teclado e fone Bluetooth, com cor por nível.</td></tr>
   <tr><td nowrap>🖥️ <b>Vários monitores</b></td><td>Um clique troca a posição ou a tela.</td></tr>
 </table>
+
+## Cenas lo-fi
+
+<img src="docs/cenas.png" width="100%" alt="Oito cenas em pixel art: quarto com chuva na janela, cerejeira, mar ao pôr do sol, trem na neve, rua à noite, acampamento, espaço e cabana no inverno.">
+
+Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da capa escolhem o lugar, a hora e o clima: uma música sobre neve ganha neve, e uma sobre o mar começa no mar.
+
+- Cada música tem as próprias cenas, que mudam a cada 40 segundos. Se ela tocar de novo, as cenas dela voltam.
+- Clique na letra para trocar pelas cenas, e clique nas cenas para voltar à letra. A escolha vale para as próximas músicas.
 
 ## Escolha a posição
 
@@ -78,7 +88,7 @@ O formato do arquivo está explicado em [design.md](design.md).
 
 - As configurações ficam só no seu computador, em `%APPDATA%\MUSB\state.json`, com uma cópia de segurança automática.
 - As letras vêm do [LRCLIB](https://lrclib.net). Somente com o painel visível, em cima ou embaixo, a MUSB envia a esse site o título, o artista, o álbum e a duração da música. As letras ficam só na memória.
-- A cor da capa é calculada no próprio computador.
+- A cor da capa e as cenas são feitas no próprio computador. Para não repetir cenas, a MUSB guarda códigos numéricos das últimas 400 músicas, sem o nome delas.
 
 ## Perguntas comuns
 
@@ -93,7 +103,7 @@ Não. A MUSB controla só o Spotify, pelo controle de mídia do próprio Windows
 <summary><b>Por que uma música aparece sem letra?</b></summary>
 <br>
 
-Nem toda música tem letra no LRCLIB. Algumas têm só o texto, sem o tempo de cada linha.
+Nem toda música tem letra no LRCLIB. Algumas têm só o texto, sem o tempo de cada linha. Quando não há letra, o painel mostra uma cena lo-fi.
 </details>
 
 <details>
@@ -122,7 +132,7 @@ npm run typecheck        # confere os tipos
 npm run build:portable   # gera o portátil na pasta release
 ```
 
-Os testes cobrem cópia de segurança, preferências, temas, letras, cor da capa, mixer, troca de posição e foco das configurações. O encaixe na borda da tela, com diferentes escalas e monitores, precisa ser conferido no Windows.
+Os testes cobrem cópia de segurança, preferências, temas, letras, cenas, cor da capa, mixer, troca de posição e foco das configurações. O encaixe na borda da tela, com diferentes escalas e monitores, precisa ser conferido no Windows.
 
 ## Licença
 
