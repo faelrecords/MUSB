@@ -129,13 +129,29 @@ export class MusbLocalServer {
 
   async start(): Promise<number> {
     if (this.server && this.port) return this.port
-    this.server = createServer((request, response) => void this.handle(request, response))
-    await new Promise<void>((resolve, reject) => {
-      this.server?.once('error', reject)
-      this.server?.listen(this.desiredPort, '127.0.0.1', () => resolve())
-    })
+    try {
+      this.server = await this.listen(this.desiredPort)
+    } catch (error) {
+      // Another program may hold the port (EADDRINUSE) or Windows may have reserved it (EACCES).
+      const code = (error as NodeJS.ErrnoException).code
+      if (code !== 'EADDRINUSE' && code !== 'EACCES') throw error
+      console.warn(`Porta ${this.desiredPort} indisponível (${code}); usando outra porta livre.`)
+      this.server = await this.listen(0)
+    }
     this.port = (this.server.address() as AddressInfo).port
     return this.port
+  }
+
+  private listen(port: number): Promise<Server> {
+    const server = createServer((request, response) => void this.handle(request, response))
+    return new Promise((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(port, '127.0.0.1', () => {
+        server.off('error', reject)
+        server.on('error', (error) => console.error('Falha no servidor local:', error))
+        resolve(server)
+      })
+    })
   }
 
   async stop(): Promise<void> {

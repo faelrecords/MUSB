@@ -6,14 +6,23 @@ import { createDefaultState } from '../shared/defaults'
 import { persistedStateSchema } from '../shared/schemas'
 import type { PersistedState } from '../shared/types'
 
+const SAVE_RETRY_DELAYS_MS = [1_000, 3_000, 10_000, 30_000]
+
 export class StateStore {
   private state: PersistedState = createDefaultState()
   private saveTimer: NodeJS.Timeout | null = null
-  private saveChain = Promise.resolve()
+  private saveChain: Promise<void> = Promise.resolve()
+  private saveFailures = 0
+  // Stays false when the local files are unreadable, so quitting never replaces them with defaults.
+  private loaded = false
+  // The main file must not be copied over the backup it was just recovered from.
+  private mainFileUntrusted = false
   readonly filePath: string
   readonly backupPath: string
+  /** Called with the error when saving starts to fail and with null once it works again. */
+  onSaveStatus: ((error: Error | null) => void) | null = null
 
-  constructor(directory = app.getPath('userData')) {
+  constructor(directory = app.getPath('userData'), private readonly retryDelaysMs = SAVE_RETRY_DELAYS_MS) {
     this.filePath = join(directory, 'state.json')
     this.backupPath = join(directory, 'state.backup.json')
   }
@@ -41,11 +50,14 @@ export class StateStore {
         await writeFile(archive, source, { flag: 'wx' })
       }
       this.state = parsed.data
-      if (raw.version !== 3 || candidate !== this.filePath) await this.flush(candidate !== this.filePath)
+      this.loaded = true
+      this.mainFileUntrusted = candidate !== this.filePath
+      if (raw.version !== 3 || this.mainFileUntrusted) await this.flush()
       return this.get()
     }
     if (existingData) throw new Error('Os dados locais não puderam ser validados. Os arquivos originais foram preservados; recupere um backup antes de continuar.')
     this.state = createDefaultState()
+    this.loaded = true
     await this.flush()
     return this.get()
   }
@@ -66,26 +78,50 @@ export class StateStore {
     if (this.saveTimer) clearTimeout(this.saveTimer)
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null
-      void this.flush()
+      this.flush().then(() => {
+        if (this.saveFailures) this.onSaveStatus?.(null)
+        this.saveFailures = 0
+      }, (error: Error) => {
+        this.saveFailures += 1
+        if (this.saveFailures === 1) this.onSaveStatus?.(error)
+        this.queueSave(this.retryDelaysMs[Math.min(this.saveFailures, this.retryDelaysMs.length) - 1])
+      })
     }, delay)
   }
 
-  async flush(recovering = false): Promise<void> {
+  async flush(): Promise<void> {
+    if (!this.loaded) return
     if (this.saveTimer) {
       clearTimeout(this.saveTimer)
       this.saveTimer = null
     }
-    const snapshot = JSON.stringify(this.state, null, 2)
-    this.saveChain = this.saveChain.then(async () => {
-      const temporary = `${this.filePath}.tmp`
-      try {
-        if (!recovering) await copyFile(this.filePath, this.backupPath)
-      } catch {
-        // There may be no previous state on first launch.
+    const write = this.saveChain.then(() => this.write())
+    // The caller still sees the failure, but it must not block every later save.
+    this.saveChain = write.catch(() => undefined)
+    await write
+  }
+
+  /** Last save before quitting: insists for about a second if the file is briefly locked. */
+  async close(): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      try { return await this.flush() }
+      catch (error) {
+        if (attempt === 5) throw error
+        await new Promise(resolve => setTimeout(resolve, 250))
       }
-      await writeFile(temporary, snapshot, 'utf8')
-      await rename(temporary, this.filePath)
-    })
-    await this.saveChain
+    }
+  }
+
+  private async write(): Promise<void> {
+    const temporary = `${this.filePath}.tmp`
+    try {
+      if (!this.mainFileUntrusted) await copyFile(this.filePath, this.backupPath)
+    } catch {
+      // There may be no previous state on first launch.
+    }
+    // Read the state only now, so a delayed save never writes an older version.
+    await writeFile(temporary, JSON.stringify(this.state, null, 2), 'utf8')
+    await rename(temporary, this.filePath)
+    this.mainFileUntrusted = false
   }
 }

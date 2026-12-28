@@ -1,4 +1,4 @@
-# MUSB 0.14.1 — Most Useful Sidebar
+# MUSB 0.14.5 — Most Useful Sidebar
 
 Barra portátil para Windows 10/11: lateral de 320 DIP ou horizontal de 56 DIP. Reúne Spotify, vídeos do YouTube salvos, playlists, atalhos, Mercadinho e calendário mensal. Somente o Spotify é capturado pelo controle de mídia do Windows; os vídeos e playlists pertencem à MUSB.
 
@@ -18,7 +18,7 @@ Barra portátil para Windows 10/11: lateral de 320 DIP ou horizontal de 56 DIP. 
 
 ## Dados e atualização
 
-Após gerar o portátil com `npm run build:portable`, feche a versão anterior pela bandeja antes de executar `release/MUSB-Portable-0.14.1-x64.exe`. A atualização é manual.
+Após gerar o portátil com `npm run build:portable`, feche a versão anterior pela bandeja antes de executar `release/MUSB-Portable-0.14.5-x64.exe`. A atualização é manual.
 
 Configurações, atalhos e playlists permanecem em `%APPDATA%\MUSB\state.json`. O Mercadinho usa o banco SQLite `%APPDATA%\MUSB\mercadinho.sqlite3`. Na primeira abertura, a migração cria um arquivo separado `state.pre-v3-<data>.json` com o conteúdo original completo, incluindo notas e registros removidos da interface. Depois migra para o formato 3 e mantém o backup rotativo. Não apague o arquivo de migração se quiser recuperar esses registros. Se nenhum arquivo local for válido, o aplicativo preserva os originais e informa o erro.
 
@@ -26,7 +26,7 @@ A extensão Chrome existente continua compatível: mesmas rotas autenticadas, pl
 
 ## Desenvolvimento e validação
 
-Windows 10 1809+ x64, Node.js 22+ e PowerShell 5.1+.
+Windows 10 1809+ x64, Node.js 22.4+ e PowerShell 5.1+.
 
 ```powershell
 npm install

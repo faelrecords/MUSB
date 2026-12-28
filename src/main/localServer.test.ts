@@ -1,3 +1,4 @@
+import { createServer, type AddressInfo } from 'node:net'
 import { vi } from 'vitest'
 import { MusbLocalServer } from './localServer'
 
@@ -20,6 +21,22 @@ describe('integração local da extensão', () => {
       expect(html).toContain('onApiChange: suppressCaptions')
     } finally {
       await server.stop()
+    }
+  })
+
+  it('usa outra porta quando a preferida já está ocupada', async () => {
+    const other = createServer()
+    await new Promise<void>(resolve => other.listen(0, '127.0.0.1', resolve))
+    const busyPort = (other.address() as AddressInfo).port
+    const server = new MusbLocalServer('segredo', () => [], vi.fn(), busyPort)
+    try {
+      const port = await server.start()
+      expect(port).not.toBe(busyPort)
+      expect(server.port).toBe(port)
+      expect((await fetch(`http://127.0.0.1:${port}/player.html`)).status).toBe(200)
+    } finally {
+      await server.stop()
+      await new Promise(resolve => other.close(resolve))
     }
   })
 

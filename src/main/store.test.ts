@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, readFile, writeFile, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile, readdir, rm, rmdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { vi } from 'vitest'
@@ -47,6 +47,60 @@ describe('migração 0.8 e persistência', () => {
     await store.flush()
     await writeFile(store.filePath, '{broken')
     expect((await new StateStore(directory).load()).settings.videoVolume).toBe(37)
+  })
+
+  // A folder in place of the temporary file makes every save fail until it is removed.
+  const savedVolume = async (store: StateStore) => JSON.parse(await readFile(store.filePath, 'utf8')).settings.videoVolume
+  const setVolume = (store: StateStore, volume: number) => store.update(state => { state.settings.videoVolume = volume })
+
+  it('volta a salvar sozinho após uma falha temporária e avisa uma vez', async () => {
+    const store = new StateStore(directory, [20])
+    const status = vi.fn()
+    store.onSaveStatus = status
+    await store.load()
+    await mkdir(store.filePath + '.tmp')
+    setVolume(store, 41)
+    await vi.waitFor(() => expect(status).toHaveBeenCalledWith(expect.any(Error)))
+    await new Promise(resolve => setTimeout(resolve, 80))
+    expect(status).toHaveBeenCalledTimes(1)
+    await rmdir(store.filePath + '.tmp')
+    await vi.waitFor(async () => expect(await savedVolume(store)).toBe(41))
+    await vi.waitFor(() => expect(status).toHaveBeenLastCalledWith(null))
+    expect(status).toHaveBeenCalledTimes(2)
+  })
+
+  it('uma gravação que falhou não impede as seguintes', async () => {
+    const store = new StateStore(directory)
+    await store.load()
+    await mkdir(store.filePath + '.tmp')
+    setVolume(store, 42)
+    await expect(store.flush()).rejects.toThrow()
+    await rmdir(store.filePath + '.tmp')
+    setVolume(store, 43)
+    await store.flush()
+    expect(await savedVolume(store)).toBe(43)
+  })
+
+  it('ao encerrar, insiste enquanto o arquivo está bloqueado', async () => {
+    const store = new StateStore(directory)
+    await store.load()
+    await mkdir(store.filePath + '.tmp')
+    setVolume(store, 44)
+    const closing = store.close()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    await rmdir(store.filePath + '.tmp')
+    await closing
+    expect(await savedVolume(store)).toBe(44)
+  })
+
+  it('não substitui arquivos ilegíveis por dados vazios ao encerrar', async () => {
+    await writeFile(join(directory, 'state.json'), '{principal quebrado')
+    await writeFile(join(directory, 'state.backup.json'), '{backup quebrado')
+    const store = new StateStore(directory)
+    await expect(store.load()).rejects.toThrow('Os dados locais não puderam ser validados')
+    await store.close()
+    expect(await readFile(store.filePath, 'utf8')).toBe('{principal quebrado')
+    expect(await readFile(store.backupPath, 'utf8')).toBe('{backup quebrado')
   })
 
   it('migra categorias da versão 1 para playlists nomeadas', async () => {

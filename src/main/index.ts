@@ -208,6 +208,34 @@ function publishAudio(audio: AudioSnapshot): void {
   for (const win of [mainWindow, popupWindow, floatingVideoWindow]) if (win && !win.isDestroyed()) win.webContents.send('audio:changed', audio)
 }
 
+function handleBridgeLost(attempt: number): void {
+  console.error(`[native] auxiliar encerrado; tentativa ${attempt} de reinício.`)
+  // Only the helper reports leaving fullscreen, so without it the bar would stay hidden.
+  if (fullscreenSuppressed) {
+    fullscreenSuppressed = false
+    if (userVisible) mainWindow?.showInactive()
+    floatingVideoWindow?.showInactive()
+  }
+  publishMedia({ available: false, currentSessionId: null, sessions: [] })
+  publishAudio({ available: false, sessions: [] })
+  publishState()
+  if (attempt === 3) tray?.displayBalloon({ iconType: 'warning', title: 'MUSB', content: 'O auxiliar do Windows parou. Spotify, mixer e encaixe na tela ficam indisponíveis enquanto a MUSB tenta reiniciá-lo.' })
+}
+
+async function handleBridgeRestored(): Promise<void> {
+  console.log('[native] auxiliar reiniciado.')
+  await dockWindow()
+  publishState()
+  await refreshPeripheralBatteries()
+}
+
+function notifySaveStatus(error: Error | null): void {
+  if (error) console.error('Falha ao salvar os dados:', error)
+  tray?.displayBalloon(error
+    ? { iconType: 'warning', title: 'A MUSB não conseguiu salvar', content: 'Suas últimas alterações ainda não estão no disco. A MUSB vai continuar tentando; evite encerrá-la agora.' }
+    : { iconType: 'info', title: 'MUSB', content: 'Alterações salvas novamente.' })
+}
+
 function publishPeripheralBatteries(snapshot: PeripheralBatterySnapshot): void {
   lastPeripheralBatteries = snapshot
   mainWindow?.webContents.send('peripheral-battery:changed', snapshot)
@@ -1079,6 +1107,7 @@ function scheduleDisplayRefresh(force = false, preferNewPrimary = false): void {
 async function bootstrap(): Promise<void> {
   app.setAppUserModelId('com.musb.sidebar')
   store = new StateStore()
+  store.onSaveStatus = notifySaveStatus
   await store.load()
   lastPrimaryDisplayId = String(screen.getPrimaryDisplay().id)
   marketStore = new MarketStore()
@@ -1092,8 +1121,14 @@ async function bootstrap(): Promise<void> {
     },
     (draft) => saveVideoFromExtension(draft)
   )
-  localServerPort = await localServer.start()
+  // Without the local server only the videos and the Chrome extension stop working.
+  localServerPort = await localServer.start().catch((error) => {
+    console.error('Falha ao iniciar o servidor local:', error)
+    return null
+  })
   bridge = new NativeBridge()
+  bridge.on('lost', handleBridgeLost)
+  bridge.on('restored', () => void handleBridgeRestored())
   bridge.on('media', (media: MediaSnapshot) => publishMedia(media))
   bridge.on('audio', (audio: AudioSnapshot) => publishAudio(audio))
   bridge.on('fullscreen', (payload: FullscreenPayload) => {
@@ -1150,11 +1185,13 @@ app.on('before-quit', (event) => {
   event.preventDefault()
   globalShortcut.unregisterAll()
   if (peripheralBatteryTimer) clearInterval(peripheralBatteryTimer)
-  void releaseDock()
-    .then(() => bridge?.stop())
-    .then(() => localServer?.stop())
-    .then(() => store?.flush())
-    .finally(() => app.exit(0))
+  void (async () => {
+    // Each step runs even if an earlier one fails, so the data is always saved.
+    for (const step of [releaseDock, () => bridge?.stop(), () => localServer?.stop(), () => store?.close()]) {
+      try { await step() } catch (error) { console.error('Falha ao encerrar:', error) }
+    }
+    app.exit(0)
+  })()
 })
 
 app.on('quit', () => marketStore?.close())
