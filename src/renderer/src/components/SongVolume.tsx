@@ -1,21 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { isSpotify } from '../../../shared/media'
 import type { AudioSnapshot } from '../../../shared/types'
 import { audioApps, setAppMuted, setAppVolume, type AudioApp } from '../lib/audioApps'
 import { useTexts } from '../lib/texts'
 
-/** Volume of Spotify in the panel. Its space stays reserved while Spotify has no sound, so that nothing jumps. */
-export function SongVolume({ snapshot }: { snapshot: AudioSnapshot }) {
+/** Volume of Spotify in the panel. Its space stays reserved while Spotify has no sound, so that nothing jumps. `children` goes at the end of the line. */
+export function SongVolume({ snapshot, children }: { snapshot: AudioSnapshot; children?: ReactNode }) {
   const app = audioApps(snapshot.sessions.filter(session => isSpotify(session.processName)))[0]
-  return <div className={`song-volume${app?.muted ? ' muted' : ''}`}>{app && <SpotifyVolume app={app} />}</div>
+  return <div className={`song-volume${app?.muted ? ' muted' : ''}`}>{app && <SpotifyVolume app={app} />}{children}</div>
 }
 
 function SpotifyVolume({ app }: { app: AudioApp }) {
   const { mixer } = useTexts()
   const [volume, setVolume] = useAppVolume(app)
   return <>
-    <button onClick={() => setAppMuted(app, !app.muted)} aria-label={app.muted ? mixer.unmuteSpotify : mixer.muteSpotify} title={app.muted ? mixer.unmute : mixer.mute}>{app.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
+    <button className="song-mute" onClick={() => setAppMuted(app, !app.muted)} aria-label={app.muted ? mixer.unmuteSpotify : mixer.muteSpotify} title={app.muted ? mixer.unmute : mixer.mute}>{app.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
     <VolumeSlider volume={volume} label={mixer.volumeSpotify} onChange={setVolume} />
   </>
 }

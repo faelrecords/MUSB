@@ -6,7 +6,8 @@
 .settings-button { position: relative; }
 .settings-button .news-dot { position: absolute; top: 5px; right: 5px; }
 .btn { flex: none; min-height: 32px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius); font-size: var(--text-body); font-weight: 500; color: var(--text); background: var(--control); transition: background 150ms ease; }
-.btn:hover { background: var(--hover); }
+.btn:hover:not(:disabled) { background: var(--hover); }
+.btn:disabled { opacity: .5; }
 .btn.danger { color: var(--danger); }
 .btn.primary { min-height: 36px; padding: 0 22px; color: var(--accent-text); background: var(--accent); font-weight: 600; }
 .btn.primary:hover { background: var(--accent-bright); }
@@ -60,6 +61,10 @@
 .timeline-label { margin-top: 2px; display: flex; justify-content: space-between; color: var(--muted); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
 .media-controls { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .media-controls .ibtn { color: var(--text); }
+/* On, they have the colour of the app and a dot, for who does not see the difference in colour. */
+.media-controls .media-order { position: relative; color: var(--muted); }
+.media-controls .media-order[aria-pressed=true] { color: var(--accent-ink); }
+.media-order[aria-pressed=true]::after { content: ''; position: absolute; left: calc(50% - 2px); bottom: 2px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 .play-button { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--accent-text); background: var(--accent); transition: background 150ms ease; }
 .play-button:hover:not(:disabled) { background: var(--accent-bright); }
 .play-button:disabled { color: var(--muted); background: var(--control); }
@@ -73,10 +78,7 @@
 .warning .peripheral-level-icon { color: var(--battery-warning); }
 .critical .peripheral-level-icon, .critical strong { color: var(--battery-critical); }
 
-/* Window over the bar, and short notices */
-.modal-backdrop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 12px; background: color-mix(in srgb, var(--overlay) 45%, transparent); animation: appear 150ms ease; }
-.modal { width: 100%; max-height: 100%; overflow-y: auto; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-window); background: var(--popup); box-shadow: var(--shadow); }
-.modal > .section-heading { margin: -4px -4px 10px 0; font-size: var(--text-title); }
+/* Short notices */
 .toast { position: absolute; z-index: 50; left: 12px; right: 12px; bottom: 12px; min-height: 44px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--notification-text); background: var(--notification); box-shadow: var(--shadow); text-align: left; animation: toast-in 180ms ease; }
 .loading { width: 100%; height: 100%; display: grid; place-items: center; }
 .loading span { width: 18px; height: 18px; border: 2px solid rgba(128,128,128,.35); border-top-color: #808080; border-radius: 50%; animation: spin 700ms linear infinite; }

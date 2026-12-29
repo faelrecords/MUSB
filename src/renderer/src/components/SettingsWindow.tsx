@@ -1,12 +1,14 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowDown, ArrowUp, Info, LayoutList, Monitor, Palette, SlidersHorizontal, Trash2, X } from 'lucide-react'
-import { builtInPalettes, THEME_TOO_BIG } from '../../../shared/themes'
+import { Check, Info, LayoutList, Monitor, Palette, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { CARDS } from '../../../shared/defaults'
+import { accentColors, activeLook, palette, THEME_TOO_BIG } from '../../../shared/themes'
 import type { CardId, Settings, ThemeColors } from '../../../shared/types'
+import { useSystemDark } from '../lib/systemTheme'
 import { useTexts } from '../lib/texts'
 import { HiddenAudioAppsList } from './AudioMixer'
 import { BrandMark, Toggle } from './Common'
 import { HotkeyField } from './HotkeyField'
-import { Choice, EdgeGroup, Group, MonitorGroup, Row, Segmented, settingsUpdater, useCloseOnEscape, type PageProps } from './SettingsParts'
+import { Choice, DragGroup, EdgeGroup, Group, MonitorGroup, Row, Segmented, settingsUpdater, useCloseOnEscape, type PageProps } from './SettingsParts'
 
 interface SectionProps extends PageProps {
   update(patch: Partial<Settings>): Promise<void>
@@ -74,6 +76,7 @@ function GeneralSection({ state, update }: SectionProps) {
 function PositionSection({ state, update }: SectionProps) {
   return <>
     <EdgeGroup settings={state.settings} update={update} />
+    <DragGroup settings={state.settings} update={update} />
     <MonitorGroup state={state} update={update} />
   </>
 }
@@ -81,26 +84,20 @@ function PositionSection({ state, update }: SectionProps) {
 function ContentSection({ state, update }: SectionProps) {
   const { bar: { cards }, common, mixer, settings: t } = useTexts()
   const { settings } = state
-  const move = (index: number, step: number) => {
-    const cardOrder = [...settings.cardOrder]
-    ;[cardOrder[index], cardOrder[index + step]] = [cardOrder[index + step]!, cardOrder[index]!]
-    void update({ cardOrder })
-  }
   const show = (card: CardId, visible: boolean) => void update({ hiddenCards: visible ? settings.hiddenCards.filter(item => item !== card) : [...settings.hiddenCards, card] })
   return <>
-    <Group title={t.cards} note={t.cardsNote}>
-      {settings.cardOrder.map((card, index) => <div className="row" key={card}>
-        <button className="ibtn" disabled={!index} aria-label={t.up(cards[card])} onClick={() => move(index, -1)}><ArrowUp size={16} /></button>
-        <button className="ibtn" disabled={index === settings.cardOrder.length - 1} aria-label={t.down(cards[card])} onClick={() => move(index, 1)}><ArrowDown size={16} /></button>
-        <Toggle label={cards[card]} checked={!settings.hiddenCards.includes(card)} onChange={visible => show(card, visible)} />
-      </div>)}
+    <Group title={t.cards}>
+      {CARDS.map(card => <Toggle key={card} label={cards[card]} checked={!settings.hiddenCards.includes(card)} onChange={visible => show(card, visible)} />)}
     </Group>
     <Group title={t.inBar}>
       <Toggle label={t.batteries} note={t.batteriesNote} checked={settings.showBatteries} onChange={showBatteries => void update({ showBatteries })} />
-      <Toggle label={common.sidebarLyrics} note={`${t.lyricsAlways} ${common.lyricsPrivacy}`} checked={settings.sidebarLyrics} onChange={sidebarLyrics => void update({ sidebarLyrics })} />
-      <Row title={t.panelView} note={t.panelViewNote}>
+    </Group>
+    <Group title={common.lyricsTitle} note={common.lyricsPrivacy}>
+      <Toggle label={t.panelLyrics} note={t.panelLyricsNote} checked={settings.panelLyrics} onChange={panelLyrics => void update({ panelLyrics })} />
+      <Toggle label={common.sidebarLyrics} checked={settings.sidebarLyrics} onChange={sidebarLyrics => void update({ sidebarLyrics })} />
+      {(settings.panelLyrics || settings.sidebarLyrics) && <Row title={t.panelView} note={t.panelViewNote}>
         <Segmented label={t.panelView} options={[['lyrics', t.lyrics], ['scenes', t.scenes]]} value={settings.panelView} onChange={panelView => void update({ panelView })} />
-      </Row>
+      </Row>}
     </Group>
     <Group title={mixer.hiddenTitle}>
       <HiddenAudioAppsList items={settings.hiddenAudioApps} onRestore={id => void update({ hiddenAudioApps: settings.hiddenAudioApps.filter(hidden => hidden.id !== id) })} />
@@ -112,6 +109,7 @@ function AppearanceSection({ state, onState, onToast, update }: SectionProps) {
   const { look: t, settings: { sections: { look: title }, system } } = useTexts()
   const { settings } = state
   const custom = settings.themePreset === 'custom' ? settings.customTheme?.name : undefined
+  const look = activeLook(settings, useSystemDark())
   const importTheme = async () => {
     try {
       const next = await window.sidehum.importTheme()
@@ -127,8 +125,18 @@ function AppearanceSection({ state, onState, onToast, update }: SectionProps) {
     <Group note={t.note}>
       <div className="tiles" role="group" aria-label={title}>
         {([['system', system], ['light', t.light], ['dark', t.dark]] as const).map(([appearance, label]) => <button key={appearance} className="tile" aria-pressed={!custom && settings.appearance === appearance} onClick={() => void update({ themePreset: 'midnight', appearance })}>
-          <span className="mini-look">{appearance !== 'dark' && <MiniLook colors={builtInPalettes.light} />}{appearance !== 'light' && <MiniLook colors={builtInPalettes.dark} />}</span>{label}
+          <span className="mini-look">{appearance !== 'dark' && <MiniLook colors={palette('light', settings.accentColor)} />}{appearance !== 'light' && <MiniLook colors={palette('dark', settings.accentColor)} />}</span>{label}
         </button>)}
+      </div>
+    </Group>
+    <Group title={t.color} note={custom ? t.colorLeaves : t.colorNote}>
+      <div className="tiles" role="group" aria-label={t.color}>
+        {accentColors.map(color => {
+          const { accent, accentText } = palette(look, color), chosen = !custom && settings.accentColor === color
+          return <button key={color} className="tile" aria-pressed={chosen} onClick={() => void update({ themePreset: 'midnight', accentColor: color })}>
+            <span className="color-dot" style={{ color: accentText, background: accent }}>{chosen && <Check size={16} />}</span>{t.colors[color]}
+          </button>
+        })}
       </div>
     </Group>
     <Group title={t.imported}>

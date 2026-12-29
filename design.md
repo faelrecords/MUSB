@@ -1,6 +1,6 @@
 # Temas da Sidehum
 
-A Sidehum vem com dois visuais, **Claro** e **Escuro**, e aceita temas em arquivo.
+A Sidehum vem com dois visuais, **Claro** e **Escuro**, em cinco cores: verde, azul, laranja, roxo e rosa. Para usar outras, ela aceita temas em arquivo.
 
 O jeito mais simples de criar um é o editor, que abre no navegador por **Configurações → Aparência → Abrir editor**. Ele é o arquivo `theme-editor.html`, funciona sem internet e tem português e inglês. Comece do Claro ou do Escuro, ajuste as cores e clique em **Baixar tema**.
 
@@ -8,7 +8,7 @@ Para usar o arquivo na Sidehum, clique em **Importar**, na mesma tela. O tema j�
 
 ## Formato
 
-Os temas usam JSON, com a extensão `.sidehum-theme.json`. Este é o visual Escuro da Sidehum:
+Os temas usam JSON, com a extensão `.sidehum-theme.json`. Este é o visual Escuro da Sidehum, em verde:
 
 ```json
 {
@@ -30,7 +30,6 @@ Os temas usam JSON, com a extensão `.sidehum-theme.json`. Este é o visual Escu
     "notificationText": "#eef2f4",
     "popup": "#171b1e",
     "hover": "#2c3439",
-    "overlay": "#000000",
     "accentText": "#07150c"
   }
 }
@@ -45,18 +44,17 @@ As cores são sempre no formato `#rrggbb`.
 | `card` | Cards da lateral e grupos das configurações |
 | `control` | Botões, e fundo da letra quando a música não tem capa |
 | `text`, `muted` | Texto principal e texto secundário |
-| `accent` | Tocar, ligado e selecionado |
+| `accent` | Tocar, ligado e selecionado. Também é cor de texto, então precisa ser fácil de ler sobre `card` e `backgroundSoft` |
 | `accentBright` | O destaque com o mouse em cima |
 | `danger` | Mudo, sair e excluir |
 | `border` | Linhas e trilho das barras de progresso e volume |
 | `scrollbar` | Barra de rolagem |
 | `notification`, `notificationText` | Avisos rápidos |
-| `popup` | Janelas sobre a barra |
+| `popup` | A opção escolhida entre duas ou três, como Letra e Cenas |
 | `hover` | Botões com o mouse em cima |
-| `overlay` | Escurecimento atrás das janelas sobre a barra |
 | `accentText` | Texto e ícones sobre o destaque |
 
-Os campos de `border` em diante são opcionais. O que faltar usa uma cor padrão, pensada para temas escuros, então em um tema claro preencha todos. O editor já faz isso. Os campos `input`, `placeholder` e `mediaBackground` também são aceitos, mas nenhuma parte da tela os usa.
+Os campos de `border` em diante são opcionais. O que faltar usa uma cor padrão, pensada para temas escuros, então em um tema claro preencha todos. O editor já faz isso. Os campos `input`, `placeholder`, `overlay` e `mediaBackground` também são aceitos, mas nenhuma parte da tela os usa.
 
 A sombra e as cores das baterias se ajustam sozinhas, conforme o fundo seja claro ou escuro.
 

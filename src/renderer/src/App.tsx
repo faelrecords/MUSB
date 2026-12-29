@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { activeLanguage, texts } from '../../shared/i18n'
 import { isSpotify } from '../../shared/media'
+import { isHorizontal } from '../../shared/defaults'
 import { themeCssVariables } from '../../shared/themes'
 import type { AppSnapshot, AudioSnapshot, MediaSnapshot, PeripheralBatterySnapshot } from '../../shared/types'
+import { BarFrame } from './components/BarFrame'
 import { ExpandedView } from './components/ExpandedView'
 import { HorizontalPanel } from './components/HorizontalPanel'
 import { PeripheralBatteryStrip } from './components/Peripherals'
@@ -81,24 +83,15 @@ export function App() {
   const batteries = state.settings.showBatteries ? peripheralBatteries : emptyPeripheralBatteries
   const sessions = media.sessions.filter(session => isSpotify(session.source))
   const session = sessions.find(item => item.id === media.currentSessionId) || sessions.find(item => item.playbackStatus === 'playing') || sessions[0] || null
-  if (state.settings.edge === 'top' || state.settings.edge === 'bottom') return <TextsContext value={t}>
-    <HorizontalPanel state={state} audio={audio} session={session} peripherals={batteries} onState={setState} onToast={setToast} />
-    {toastButton}
-  </TextsContext>
-
   return <TextsContext value={t}>
-    <aside className={`sidebar edge-${state.settings.edge}`}>
-      <ExpandedView
-        state={state}
-        audio={audio}
-        heard={heard}
-        session={session}
-        now={now}
-        onState={setState}
-        onToast={setToast}
-      />
-      {batteries.devices.length > 0 && <footer className="app-footer"><PeripheralBatteryStrip snapshot={batteries} /></footer>}
+    <BarFrame settings={state.settings} onToast={setToast}>{size => <>
+      {isHorizontal(state.settings.edge)
+        ? <HorizontalPanel height={size} state={state} audio={audio} heard={heard} session={session} peripherals={batteries} now={now} onState={setState} onToast={setToast} />
+        : <aside className={`sidebar edge-${state.settings.edge}`}>
+          <ExpandedView state={state} audio={audio} heard={heard} session={session} now={now} onState={setState} onToast={setToast} />
+          {batteries.devices.length > 0 && <footer className="app-footer"><PeripheralBatteryStrip snapshot={batteries} /></footer>}
+        </aside>}
       {toastButton}
-    </aside>
+    </>}</BarFrame>
   </TextsContext>
 }

@@ -6,7 +6,7 @@
 <title>Sidehum</title>
 <style>
 /* The page itself. It follows the light and dark of the browser and never uses the colours being edited. */
-:root { color-scheme: light dark; --ui-bg: #f5f6f7; --ui-panel: #fff; --ui-control: #eceff1; --ui-hover: #dfe4e7; --ui-line: #e3e7ea; --ui-text: #0b0f12; --ui-muted: #5b6770; --ui-accent: #12803c; --ui-accent-hover: #0f6b33; --ui-on-accent: #fff; --ui-danger: #b42318; }
+:root { color-scheme: light dark; --ui-bg: #f5f6f7; --ui-panel: #fff; --ui-control: #eceff1; --ui-hover: #dfe4e7; --ui-line: #e3e7ea; --ui-text: #0b0f12; --ui-muted: #5b6770; --ui-accent: #107737; --ui-accent-hover: #0d612d; --ui-on-accent: #fff; --ui-danger: #b42318; }
 @media (prefers-color-scheme: dark) { :root { --ui-bg: #0e1113; --ui-panel: #171b1e; --ui-control: #22282c; --ui-hover: #2c3439; --ui-line: #2a3136; --ui-text: #eef2f4; --ui-muted: #9ba7ae; --ui-accent: #1ed760; --ui-accent-hover: #4be17a; --ui-on-accent: #07150c; --ui-danger: #ff8a80; } }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ui-text); background: var(--ui-bg); font: 400 14px/1.45 Poppins, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
@@ -55,7 +55,7 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 .btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .btn:focus-within { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 #library { display: flex; flex-wrap: wrap; gap: 8px; }
-#library:empty::before { content: 'Nenhum tema guardado.'; color: var(--ui-muted); font-size: 12px; }
+#library:empty::before { content: attr(data-empty); color: var(--ui-muted); font-size: 12px; }
 #status { position: fixed; z-index: 1; left: 50%; bottom: 24px; translate: -50% 0; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; color: var(--ui-bg); background: var(--ui-text); }
 #status:empty { padding: 0; }
 
@@ -103,8 +103,7 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 .lyrics { padding: 14px 18px; border-radius: 14px; font-size: 15px; font-weight: 600; background: var(--control); }
 .lyrics p { font-size: inherit; line-height: 30px; }
 .lyrics p:first-child { color: var(--text); }
-.under { padding: 22px 16px; border-radius: 14px; background: linear-gradient(color-mix(in srgb, var(--overlay) 45%, transparent) 0 0), var(--bg); }
-.window { padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--popup); box-shadow: var(--shadow); }
+.window { padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg); box-shadow: var(--shadow); }
 .window > strong { font-size: 17px; }
 .window div { margin-top: 12px; display: flex; gap: 8px; }
 .window button { min-height: 32px; padding: 0 14px; border-radius: 10px; font-weight: 500; background: var(--control); }
@@ -112,6 +111,9 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 .window .main { color: var(--accent-text); background: var(--accent); }
 .window .main:hover { background: var(--accent-bright); }
 .window .alert { color: var(--danger); }
+.window .options { padding: 3px; gap: 2px; border-radius: 10px; background: var(--control); }
+.window .options span { flex: 1; padding: 5px 10px; border-radius: 7px; color: var(--muted); font-weight: 500; text-align: center; }
+.window .options .on { color: var(--text); background: var(--popup); box-shadow: 0 1px 3px rgba(0,0,0,.16); }
 .toast { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; color: var(--notification-text); background: var(--notification); box-shadow: var(--shadow); }
 @media (max-width: 1100px) { .layout { grid-template-columns: 320px minmax(0, 1fr); } }
 @media (max-width: 760px) { .shell { padding: 16px; } .layout { grid-template-columns: 1fr; } .preview { position: static; } }
@@ -155,7 +157,7 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
         </div>
         <div class="parts">
           <div><h3 data-t="panel"></h3><div class="theme bar"><div class="song"><i class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></i><div><strong>Flor de Neon</strong><span>Nina Aurora</span></div></div><div class="lyrics"><p data-t="line"></p><p data-t="nextLine"></p></div></div></div>
-          <div><h3 data-t="window"></h3><div class="theme under"><div class="window"><strong data-t="windowTitle"></strong><p data-t="secondary"></p><div><button type="button" class="main" data-t="main"></button><button type="button" data-t="other"></button><button type="button" class="alert" data-t="quit"></button></div></div></div></div>
+          <div><h3 data-t="window"></h3><div class="theme window"><strong data-t="windowTitle"></strong><p data-t="secondary"></p><div><button type="button" class="main" data-t="main"></button><button type="button" data-t="other"></button><button type="button" class="alert" data-t="quit"></button></div><div class="options"><span class="on" data-t="chosen"></span><span data-t="notChosen"></span></div></div></div>
           <div><h3 data-t="notice"></h3><div class="theme toast" data-t="imported"></div></div>
         </div>
       </div>
@@ -166,39 +168,39 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 <script>
 // The two looks that come with Sidehum, the same as in src/shared/themes.ts. A test compares them.
 const palettes = {
-  light: { background: '#f5f6f7', backgroundSoft: '#ffffff', card: '#ffffff', control: '#eceff1', text: '#0b0f12', muted: '#5b6770', accent: '#12803c', accentBright: '#0f6b33', danger: '#b42318', border: '#e3e7ea', scrollbar: '#c3cbd0', notification: '#ffffff', notificationText: '#0b0f12', popup: '#ffffff', input: '#ffffff', hover: '#dfe4e7', overlay: '#0b0f12', accentText: '#ffffff', placeholder: '#6b7780' },
+  light: { background: '#f5f6f7', backgroundSoft: '#ffffff', card: '#ffffff', control: '#eceff1', text: '#0b0f12', muted: '#5b6770', accent: '#107737', accentBright: '#0d612d', danger: '#b42318', border: '#e3e7ea', scrollbar: '#c3cbd0', notification: '#ffffff', notificationText: '#0b0f12', popup: '#ffffff', input: '#ffffff', hover: '#dfe4e7', overlay: '#0b0f12', accentText: '#ffffff', placeholder: '#6b7780' },
   dark: { background: '#0e1113', backgroundSoft: '#171b1e', card: '#171b1e', control: '#22282c', text: '#eef2f4', muted: '#9ba7ae', accent: '#1ed760', accentBright: '#4be17a', danger: '#ff8a80', border: '#2a3136', scrollbar: '#3a4349', notification: '#22282c', notificationText: '#eef2f4', popup: '#171b1e', input: '#0e1113', hover: '#2c3439', overlay: '#000000', accentText: '#07150c', placeholder: '#828e95' }
 }
 // What Sidehum uses for the colours that a file may leave out.
 const optional = { border: '#333333', scrollbar: '#1ed760', notification: '#173d25', notificationText: '#ecfff3', popup: '#202020', input: '#121212', hover: '#303030', overlay: '#050505', accentText: '#07150c', placeholder: '#777777' }
-// `input` and `placeholder` are part of the format, but nothing on screen uses them, so they only go along in the file.
+// `input`, `placeholder` and `overlay` are part of the format, but nothing on screen uses them, so they only go along in the file.
 const groups = {
   surfaces: ['background', 'backgroundSoft', 'card', 'border', 'scrollbar'],
   texts: ['text', 'muted'],
-  buttons: ['control', 'hover', 'accent', 'accentBright', 'accentText', 'danger'],
-  windows: ['popup', 'overlay', 'notification', 'notificationText']
+  buttons: ['control', 'hover', 'popup', 'accent', 'accentBright', 'accentText', 'danger'],
+  notices: ['notification', 'notificationText']
 }
 // Both languages must have the same keys. A test checks it, and also that the names of the buttons in Sidehum are the right ones.
 const texts = {
   pt: {
     title: 'Editor de temas da Sidehum', how: 'Escolha as cores e baixe o arquivo. Na Sidehum, abra <strong>Configurações → Aparência</strong> e clique em <strong>Importar</strong>.',
     language: 'Idioma', open: 'Abrir arquivo', download: 'Baixar tema', colors: 'Cores', name: 'Nome do tema', myTheme: 'Meu tema', startFrom: 'Começar do', light: 'Claro', dark: 'Escuro',
-    myThemes: 'Meus temas', keep: 'Guardar este', remove: 'Excluir', privacy: 'Ficam só neste navegador. Nada é enviado pela internet.',
+    myThemes: 'Meus temas', keep: 'Guardar este', remove: 'Excluir', noThemes: 'Nenhum tema guardado.', privacy: 'Ficam só neste navegador. Nada é enviado pela internet.',
     preview: 'Prévia', nowPlaying: 'Agora tocando', mixer: 'Mixer de volume', music: 'Música', browser: 'Navegador', muted: 'Mudo', panel: 'Em cima e embaixo', line: 'A linha de agora', nextLine: 'A linha seguinte',
-    window: 'Janela', windowTitle: 'Título da janela', secondary: 'Um texto secundário.', main: 'Principal', other: 'Outro', quit: 'Sair', notice: 'Aviso', imported: 'Tema importado.',
-    surfaces: 'Superfícies', texts: 'Texto', buttons: 'Botões', windows: 'Janelas e avisos',
-    color: { background: 'Fundo', backgroundSoft: 'Rodapé e painel', card: 'Cards', border: 'Linhas', scrollbar: 'Barra de rolagem', text: 'Texto', muted: 'Texto secundário', control: 'Botões', hover: 'Botões, sob o mouse', accent: 'Destaque', accentBright: 'Destaque, sob o mouse', accentText: 'Texto sobre o destaque', danger: 'Alerta', popup: 'Janelas', overlay: 'Fundo atrás das janelas', notification: 'Avisos', notificationText: 'Texto dos avisos' },
+    window: 'Janela', windowTitle: 'Título da janela', secondary: 'Um texto secundário.', main: 'Principal', other: 'Outro', quit: 'Sair', chosen: 'Escolhida', notChosen: 'Outra opção', notice: 'Aviso', imported: 'Tema importado.',
+    surfaces: 'Superfícies', texts: 'Texto', buttons: 'Botões', notices: 'Avisos',
+    color: { background: 'Fundo', backgroundSoft: 'Rodapé e painel', card: 'Cards', border: 'Linhas', scrollbar: 'Barra de rolagem', text: 'Texto', muted: 'Texto secundário', control: 'Botões', hover: 'Botões, sob o mouse', accent: 'Destaque', accentBright: 'Destaque, sob o mouse', accentText: 'Texto sobre o destaque', danger: 'Alerta', popup: 'Opção escolhida', notification: 'Avisos', notificationText: 'Texto dos avisos' },
     file: 'tema', saved: 'Arquivo baixado.', notTheme: 'Este arquivo não é um tema da Sidehum.', unreadable: 'Este tema guardado não pôde ser lido.', notKept: 'Este navegador não deixou guardar o tema. Baixe o arquivo para não perder.',
     leave: 'As cores que você mudou ainda não foram guardadas. Trocar mesmo assim?', kept: name => `“${name}” guardado.`, removed: name => `“${name}” excluído.`, opened: name => `“${name}” aberto.`
   },
   en: {
     title: 'Sidehum theme editor', how: 'Pick the colors and download the file. In Sidehum, open <strong>Settings → Appearance</strong> and click <strong>Import</strong>.',
     language: 'Language', open: 'Open file', download: 'Download theme', colors: 'Colors', name: 'Theme name', myTheme: 'My theme', startFrom: 'Start from', light: 'Light', dark: 'Dark',
-    myThemes: 'My themes', keep: 'Save this one', remove: 'Delete', privacy: 'Kept only in this browser. Nothing is sent over the internet.',
+    myThemes: 'My themes', keep: 'Save this one', remove: 'Delete', noThemes: 'No saved themes.', privacy: 'Kept only in this browser. Nothing is sent over the internet.',
     preview: 'Preview', nowPlaying: 'Now playing', mixer: 'Volume mixer', music: 'Music', browser: 'Browser', muted: 'Muted', panel: 'Top and bottom', line: 'The line being sung', nextLine: 'The next line',
-    window: 'Window', windowTitle: 'Window title', secondary: 'Some secondary text.', main: 'Main', other: 'Other', quit: 'Quit', notice: 'Notice', imported: 'Theme imported.',
-    surfaces: 'Surfaces', texts: 'Text', buttons: 'Buttons', windows: 'Windows and notices',
-    color: { background: 'Background', backgroundSoft: 'Footer and panel', card: 'Cards', border: 'Lines', scrollbar: 'Scroll bar', text: 'Text', muted: 'Secondary text', control: 'Buttons', hover: 'Buttons, on hover', accent: 'Accent', accentBright: 'Accent, on hover', accentText: 'Text on the accent', danger: 'Alert', popup: 'Windows', overlay: 'Behind the windows', notification: 'Notices', notificationText: 'Notice text' },
+    window: 'Window', windowTitle: 'Window title', secondary: 'Some secondary text.', main: 'Main', other: 'Other', quit: 'Quit', chosen: 'Chosen', notChosen: 'Another option', notice: 'Notice', imported: 'Theme imported.',
+    surfaces: 'Surfaces', texts: 'Text', buttons: 'Buttons', notices: 'Notices',
+    color: { background: 'Background', backgroundSoft: 'Footer and panel', card: 'Cards', border: 'Lines', scrollbar: 'Scroll bar', text: 'Text', muted: 'Secondary text', control: 'Buttons', hover: 'Buttons, on hover', accent: 'Accent', accentBright: 'Accent, on hover', accentText: 'Text on the accent', danger: 'Alert', popup: 'Chosen option', notification: 'Notices', notificationText: 'Notice text' },
     file: 'theme', saved: 'File downloaded.', notTheme: 'This file is not a Sidehum theme.', unreadable: 'This saved theme could not be read.', notKept: 'This browser did not allow saving the theme. Download the file so you do not lose it.',
     leave: 'The colors you changed have not been saved yet. Switch anyway?', kept: name => `“${name}” saved.`, removed: name => `“${name}” deleted.`, opened: name => `“${name}” opened.`
   }
@@ -226,6 +228,7 @@ function translate(language) {
   document.title = t.title
   document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
   $('#status').textContent = ''
+  $('#library').dataset.empty = t.noThemes
   for (const item of document.querySelectorAll('[data-t]')) item.innerHTML = text(item.dataset.t)
   for (const item of document.querySelectorAll('[data-t-label]')) item.setAttribute('aria-label', text(item.dataset.tLabel))
   for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed', button.dataset.language === language)

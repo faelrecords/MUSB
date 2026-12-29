@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
+import { barSize, BAR_SIZES } from '../../../shared/defaults'
 import type { Texts } from '../../../shared/i18n'
 import type { AppSnapshot, Settings, SidebarEdge } from '../../../shared/types'
 import { useTexts } from '../lib/texts'
@@ -58,6 +59,17 @@ export function EdgeGroup({ settings, update }: { settings: Settings; update: Up
     <div className="tiles" role="group" aria-label={position.label}>
       {edges.map(edge => <button key={edge} className="tile" aria-pressed={settings.edge === edge} onClick={() => void update({ edge })}><span className={`mini-screen ${edge}`}><i /></span>{position.edges[edge]}</button>)}
     </div>
+  </Group>
+}
+
+/** Dragging with the mouse happens in the bar itself, so here it is only explained, locked and undone. */
+export function DragGroup({ settings, update }: { settings: Settings; update: Update }) {
+  const { bar, position } = useTexts()
+  const { panelHeight: { standard: panelHeight }, sidebarWidth: { standard: sidebarWidth } } = BAR_SIZES
+  const standard = barSize(settings, 'top') === panelHeight && barSize(settings, 'left') === sidebarWidth
+  return <Group title={position.drag} note={position.dragNote}>
+    <Toggle label={bar.lock} note={position.lockNote} checked={settings.barLocked} onChange={barLocked => void update({ barLocked })} />
+    <Row title={bar.size} note={position.sizeNote}><button className="btn" disabled={standard} onClick={() => void update({ panelHeight, sidebarWidth })}>{position.standardSize}</button></Row>
   </Group>
 }
 

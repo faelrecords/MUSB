@@ -10,12 +10,13 @@ import {
   screen,
   shell,
   Tray,
-  type Display
+  type Display,
+  type Rectangle
 } from 'electron'
 import { join } from 'node:path'
 import { readFile, stat } from 'node:fs/promises'
 import { z } from 'zod'
-import { EXPANDED_WIDTH, PANEL_HEIGHT } from '../shared/defaults'
+import { barSize, isHorizontal } from '../shared/defaults'
 import { activeLanguage, languageOfWindows, texts, type Texts } from '../shared/i18n'
 import { showsLyrics } from '../shared/lyrics'
 import { isSpotify } from '../shared/media'
@@ -30,19 +31,23 @@ import type {
   PeripheralBatterySnapshot,
   Settings
 } from '../shared/types'
+import { BarDrag, windowSize } from './barDrag'
 import { NativeBridge, type FullscreenPayload } from './nativeBridge'
-import { chooseDisplay, fitInside, inDeskOrder } from './windowBounds'
+import { chooseDisplay, fitInside, inDeskOrder, sameBounds } from './windowBounds'
 import { StateStore, UnreadableDataError } from './store'
+import { announce, givesPlaceTo, takePlace, withdraw } from './instance'
 import { LyricsService } from './lyrics'
 import { MediaClock } from './mediaClock'
 import { PeripheralBatteryReader } from './peripheralBattery'
 import { DOWNLOAD_PAGE, UpdateWatcher } from './updates'
 
 const APPBAR_CALLBACK = 0x8001
-const mediaCommandSchema = z.enum(['previous', 'toggle', 'next'])
+const barDragSchema = z.object({ step: z.enum(['size', 'place', 'move', 'nudge', 'drop', 'cancel']), by: z.number().int().min(-50).max(50).optional() }).strict()
+const mediaCommandSchema = z.enum(['previous', 'toggle', 'next', 'shuffle', 'repeat'])
 
 let mainWindow: BrowserWindow | null = null
 const pageWindows = new Map<keyof typeof PAGES, BrowserWindow>()
+let shadow: BrowserWindow | null = null
 let tray: Tray | null = null
 let store: StateStore
 let bridge: NativeBridge
@@ -80,14 +85,11 @@ function selectedDisplay(): Display {
   return chooseDisplay(screen.getAllDisplays(), screen.getPrimaryDisplay(), store.get().settings.displayId)
 }
 
-function horizontal(): boolean { return store.get().settings.edge === 'top' || store.get().settings.edge === 'bottom' }
-function barThickness(): number { return horizontal() ? PANEL_HEIGHT : EXPANDED_WIDTH }
-
 /** `inset` is the space already taken on that edge by the Windows taskbar. */
 function fallbackBounds(display = selectedDisplay(), inset = 0) {
   const { edge } = store.get().settings
-  const size = barThickness()
-  if (edge === 'top' || edge === 'bottom') return {
+  const size = windowSize(store.get().settings, barDrag.stretched)
+  if (isHorizontal(edge)) return {
     x: display.bounds.x,
     y: edge === 'top' ? display.bounds.y + inset : display.bounds.y + display.bounds.height - size - inset,
     width: display.bounds.width,
@@ -124,7 +126,7 @@ async function dockWindow(): Promise<void> {
         const placed = await bridge.request<{ inset?: number } | null>('appbar.register', {
           hwnd: nativeHandleString(mainWindow),
           edge: store.get().settings.edge,
-          widthDip: barThickness(),
+          widthDip: barSize(store.get().settings),
           callbackMessage: APPBAR_CALLBACK
         })
         taskbarInset = placed?.inset ?? 0
@@ -146,9 +148,48 @@ async function dockWindow(): Promise<void> {
 function checkBounds(): void {
   void enqueueDock(async () => {
     if (!mainWindow || mainWindow.isDestroyed() || fullscreenSuppressed || !userVisible) return
-    const bounds = mainWindow.getBounds(), next = fallbackBounds(selectedDisplay(), taskbarInset)
-    if (next.x !== bounds.x || next.y !== bounds.y || next.width !== bounds.width || next.height !== bounds.height) mainWindow.setBounds(next, false)
+    const next = fallbackBounds(selectedDisplay(), taskbarInset)
+    if (!sameBounds(mainWindow.getBounds(), next)) mainWindow.setBounds(next, false)
   })
+}
+
+const barDrag = new BarDrag({
+  settings: () => store.get().settings,
+  bar: () => ({ screen: selectedDisplay(), bounds: mainWindow!.getBounds() }),
+  cursor: () => screen.getCursorScreenPoint(),
+  screenAt: point => screen.getDisplayNearestPoint(point),
+  fit: checkBounds,
+  shadow: showShadow,
+  tell: drag => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('bar:drag', drag) },
+  save: updateSettings
+})
+
+/** Shows where the bar will be when it is dropped. It is a window without a page, only with the colour of the theme. */
+function showShadow(bounds: Rectangle | null): void {
+  if (!bounds) {
+    shadow?.destroy()
+    shadow = null
+    return
+  }
+  if (shadow && sameBounds(shadow.getBounds(), bounds)) return
+  shadow ??= new BrowserWindow({
+    ...bounds,
+    show: false,
+    frame: false,
+    backgroundColor: activeTheme(store.get().settings, nativeTheme.shouldUseDarkColors).accent,
+    opacity: 0.4,
+    hasShadow: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    focusable: false,
+    movable: false,
+    resizable: false
+  })
+  shadow.setIgnoreMouseEvents(true)
+  // In a monitor with another scale, Windows only accepts the size once the window is there.
+  shadow.setBounds(bounds)
+  shadow.setBounds(bounds)
+  if (!shadow.isVisible()) shadow.showInactive()
 }
 
 async function releaseDock(): Promise<void> {
@@ -171,6 +212,7 @@ async function showSidebar(): Promise<void> {
 }
 
 async function hideSidebar(): Promise<void> {
+  barDrag.cancel()
   userVisible = false
   await releaseDock()
   mainWindow?.hide()
@@ -312,6 +354,9 @@ async function updateSettings(patch: Partial<Settings>): Promise<void> {
     ...patch
   })
   const dockChanged = candidate.edge !== current.edge || candidate.displayId !== current.displayId
+  const resized = !dockChanged && barSize(candidate) !== barSize(current)
+  // Changed somewhere else while the bar is dragged, such as in the settings window.
+  if (dockChanged || resized || candidate.barLocked) barDrag.cancel()
   // Saved before anything is awaited, so that a second change made meanwhile starts from this one.
   store.update((draft) => {
     draft.settings = candidate
@@ -327,7 +372,9 @@ async function updateSettings(patch: Partial<Settings>): Promise<void> {
   applyUpdateChecks(candidate)
   if (candidate.showBatteries && !current.showBatteries) void refreshPeripheralBatteries()
   if (candidate.globalHotkey !== current.globalHotkey) registerHotkey(candidate.globalHotkey)
-  if (dockChanged) await dockWindow()
+  // The page first, so that the bar is already drawn with the new size when the window gets it.
+  if (resized) publishState()
+  if (dockChanged || resized) await dockWindow()
   publishState()
   rebuildTrayMenu()
 }
@@ -403,8 +450,7 @@ function createWindow(): BrowserWindow {
       preload: join(__dirname, '../preload/index.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: true,
-      spellcheck: true
+      sandbox: true
     }
   })
   win.setMovable(false)
@@ -424,6 +470,7 @@ function createWindow(): BrowserWindow {
     }
   })
   win.webContents.on('did-finish-load', () => {
+    barDrag.cancel()
     publishState()
     publishMedia(lastMedia)
     publishAudio(lastAudio)
@@ -458,7 +505,7 @@ function fitPageWindows(): void {
   for (const win of pageWindows.values()) {
     const bounds = win.getBounds()
     const next = fitInside(bounds, screen.getDisplayMatching(bounds).workArea)
-    if (next.x !== bounds.x || next.y !== bounds.y || next.width !== bounds.width || next.height !== bounds.height) win.setBounds(next)
+    if (!sameBounds(bounds, next)) win.setBounds(next)
   }
 }
 
@@ -528,6 +575,10 @@ function registerIpc(): void {
     return error ? { ok: false, error } : { ok: true }
   })
   ipcMain.handle('sidebar:hide', () => hideSidebar())
+  ipcMain.handle('bar:drag', (_event, raw) => {
+    const { step, by } = barDragSchema.parse(raw)
+    return barDrag.step(step, by)
+  })
   ipcMain.handle('settings:open', () => openPage('settings'))
   // The page already asks only while the lyrics are on the screen. What leaves the computer is decided here.
   ipcMain.handle('lyrics:get', (_event, raw): Promise<LyricsResult> | LyricsResult => showsLyrics(store.get().settings) ? lyrics.get(lyricsTrackSchema.parse(raw)) : { status: 'error', lines: [] })
@@ -575,6 +626,7 @@ function registerIpc(): void {
 
 function scheduleDisplayRefresh(force = false): void {
   if (!force && Date.now() < displayMetricsSuppressedUntil) return
+  barDrag.cancel()
   if (displayChangeTimer) clearTimeout(displayChangeTimer)
   displayChangeTimer = setTimeout(() => {
     displayChangeTimer = null
@@ -599,6 +651,7 @@ async function bootstrap(): Promise<void> {
     if (payload.fullscreen === fullscreenSuppressed) return
     fullscreenSuppressed = payload.fullscreen
     if (payload.fullscreen) {
+      barDrag.cancel()
       void releaseDock().then(() => mainWindow?.hide())
     } else if (userVisible) {
       mainWindow?.showInactive()
@@ -634,10 +687,17 @@ async function bootstrap(): Promise<void> {
   await refreshPeripheralBatteries()
 }
 
-const hasLock = app.requestSingleInstanceLock()
-if (!hasLock) app.quit()
-else {
-  app.on('second-instance', () => void showSidebar())
+const askForPlace = () => app.requestSingleInstanceLock({ version: app.getVersion() })
+
+/** The only Sidehum open, from here on. */
+function begin(): void {
+  announce(app.getPath('userData'), app.getVersion())
+  app.on('second-instance', (_event, _args, _directory, data) => {
+    if (quitting) return
+    if (!givesPlaceTo(data, app.getVersion())) return void showSidebar()
+    quitting = true
+    app.quit()
+  })
   app.whenReady().then(bootstrap).catch((error) => {
     // The settings may not have been read, so the language is the one of Windows.
     const { notices } = texts[systemLanguage()]
@@ -646,17 +706,34 @@ else {
   })
 }
 
+/** The language is the one of Windows, because the settings belong to the Sidehum that is open. */
+async function askToCloseOlder(): Promise<boolean> {
+  const { notices } = texts[systemLanguage()]
+  const { response } = await dialog.showMessageBox({
+    type: 'info', title: 'Sidehum', message: notices.olderOpen(app.getVersion()), detail: notices.olderOpenNote,
+    buttons: [notices.tryAgain, notices.cancel], defaultId: 0, cancelId: 1, noLink: true
+  })
+  return response === 0
+}
+
+if (askForPlace()) begin()
+else void app.whenReady()
+  .then(() => takePlace({ version: app.getVersion(), directory: app.getPath('userData'), lock: askForPlace, ask: askToCloseOlder }))
+  // Nothing was opened here, so there is nothing to put away.
+  .then(taken => taken ? begin() : app.exit(0), error => { console.error('Falha ao esperar a outra Sidehum:', error); app.exit(1) })
+
 app.on('before-quit', (event) => {
   if ((app as typeof app & { __cleanupStarted?: boolean }).__cleanupStarted) return
   ;(app as typeof app & { __cleanupStarted?: boolean }).__cleanupStarted = true
   quitting = true
   event.preventDefault()
+  showShadow(null)
   globalShortcut.unregisterAll()
   if (peripheralBatteryTimer) clearInterval(peripheralBatteryTimer)
   updates.stop()
   void (async () => {
     // Each step runs even if an earlier one fails, so the data is always saved.
-    for (const step of [releaseDock, () => bridge?.stop(), () => store?.insist()]) {
+    for (const step of [releaseDock, () => bridge?.stop(), () => store?.insist(), () => withdraw(app.getPath('userData'))]) {
       try { await step() } catch (error) { console.error('Falha ao encerrar:', error) }
     }
     app.exit(0)

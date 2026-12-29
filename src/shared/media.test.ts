@@ -3,8 +3,8 @@ import type { MediaSession } from './types'
 
 const session: MediaSession = {
   id: 'media', source: 'spotify', title: 'Faixa', artist: 'Artista', albumTitle: '', artworkDataUrl: null,
-  playbackStatus: 'playing', positionSeconds: 10, durationSeconds: 30, lastUpdatedAt: 1_000,
-  capabilities: { previous: true, toggle: true, next: true, seek: true }
+  playbackStatus: 'playing', positionSeconds: 10, durationSeconds: 30, lastUpdatedAt: 1_000, shuffle: false, repeat: 'none',
+  capabilities: { previous: true, toggle: true, next: true, seek: true, shuffle: true, repeat: true }
 }
 
 describe('timeline de mídia', () => {

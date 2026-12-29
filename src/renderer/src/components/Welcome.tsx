@@ -20,8 +20,8 @@ export function Welcome({ state, onState, onToast }: PageProps) {
       <Group>
         <Toggle label={common.startWithWindows} checked={state.settings.startWithWindows} onChange={startWithWindows => void update({ startWithWindows })} />
       </Group>
-      <Group title={welcome.lyrics} note={`${common.lyricsPrivacy} ${welcome.nothingSent}`}>
-        <Toggle label={common.sidebarLyrics} note={welcome.lyricsAlways} checked={state.settings.sidebarLyrics} onChange={sidebarLyrics => void update({ sidebarLyrics })} />
+      <Group title={common.lyricsTitle} note={`${common.lyricsPrivacy} ${welcome.nothingSent}`}>
+        <Toggle label={t.lyrics.showLyrics} note={welcome.everywhere} checked={state.settings.panelLyrics && state.settings.sidebarLyrics} onChange={show => void update({ panelLyrics: show, sidebarLyrics: show })} />
       </Group>
       <Group title={welcome.goodToKnow}>
         <Row title={welcome.hideAndShow} note={welcome.hideAndShowNote} />

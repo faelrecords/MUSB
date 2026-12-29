@@ -13,6 +13,8 @@ export function inDeskOrder<T extends { bounds: Rectangle }>(displays: T[]): T[]
   return [...displays].sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y)
 }
 
+export const sameBounds = (a: Rectangle, b: Rectangle) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+
 /** Moves a window into the free area of the screen, and only shrinks it when it does not fit. */
 export function fitInside(bounds: Rectangle, area: Rectangle): Rectangle {
   const width = Math.min(bounds.width, area.width), height = Math.min(bounds.height, area.height)

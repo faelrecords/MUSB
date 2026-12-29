@@ -2,7 +2,7 @@
 
 [Português](README.md) · **English**
 
-<img src="docs/sidehum.en.webp" width="100%" alt="Sidehum in motion: the bar of the logo becomes the sidebar, with the song, the lyrics and the volume of each app, moves to the top of the screen from the Position settings, follows the lyrics, takes the color of the cover, opens pixel art scenes and goes from light to dark.">
+<img src="docs/sidehum.en.webp" width="100%" alt="Sidehum in motion: the bar of the logo becomes the sidebar, with the song, the lyrics and the volume of each app, is dragged to the top of the screen, shrinks to a single line, follows the lyrics, takes the color of the cover, opens pixel art scenes and goes from light to dark.">
 
 # Sidehum
 
@@ -25,14 +25,15 @@ Like it? Leave a ⭐ at the top of the page. It helps more people find Sidehum.
 ## What it does
 
 <table>
-  <tr><td nowrap>🎵 <b>Spotify controls</b></td><td>Pause, skip, seek and change the volume without opening the Spotify window.</td></tr>
+  <tr><td nowrap>🎵 <b>Spotify controls</b></td><td>Pause, skip, seek, shuffle, repeat and change the volume without opening the Spotify window.</td></tr>
   <tr><td nowrap>🎤 <b>Synced lyrics</b></td><td>The right line at the right time, at the top, at the bottom or in the sidebar.</td></tr>
   <tr><td nowrap>🌙 <b>Lo-fi scenes</b></td><td>Animated pixel art that matches the song, when there are no lyrics or with a click on them.</td></tr>
   <tr><td nowrap>🎨 <b>Cover color</b></td><td>The background of the lyrics follows the album and keeps the text readable.</td></tr>
-  <tr><td nowrap>🔊 <b>Volume mixer</b></td><td>A separate volume for each app, in the sidebar. Spotify and what played recently come first.</td></tr>
+  <tr><td nowrap>🔊 <b>Volume mixer</b></td><td>A separate volume for each app. Spotify and what played recently come first.</td></tr>
   <tr><td nowrap>🔋 <b>Batteries</b></td><td>Bluetooth mouse, keyboard and headphones, colored by level.</td></tr>
+  <tr><td nowrap>🖐️ <b>Any size you like</b></td><td>Drag the bar to another side of the screen and pull its border to change the size. The content adapts.</td></tr>
   <tr><td nowrap>🖥️ <b>Multiple monitors</b></td><td>Pick the screen and the side, and the bar moves right away.</td></tr>
-  <tr><td nowrap>🌗 <b>Light and dark</b></td><td>Follows Windows, or stays the way you choose.</td></tr>
+  <tr><td nowrap>🌗 <b>Light or dark</b></td><td>Follows Windows, in green, blue, orange, purple or pink.</td></tr>
   <tr><td nowrap>🌐 <b>English and Portuguese</b></td><td>In the language of Windows, or in the one you choose.</td></tr>
 </table>
 
@@ -58,8 +59,10 @@ Without lyrics, the bar shows animated pixel art. The title, the album and the c
     <td width="50%"><img src="docs/posicao-lateral.en.png" alt="Right sidebar with the song, the lyrics, the volume mixer and the batteries"><br><div align="center"><b>Sidebar</b>, on the left or on the right</div></td>
     <td width="50%">
       <b>How to change it</b><br><br>
-      • Click the gear in the bar, open <b>Position</b> and pick the side and the monitor.<br><br>
-      • Or right-click the Sidehum icon near the clock.
+      • <b>Side:</b> drag the bar by the cover, the title or an empty space. A shadow shows where it will go.<br><br>
+      • <b>Size:</b> pull the inner border. Double-click it to go back to the standard size.<br><br>
+      • <b>Monitor:</b> click the gear and open <b>Position</b>.<br><br>
+      To keep everything in place, click the padlock next to the gear.
     </td>
   </tr>
 </table>
@@ -68,23 +71,25 @@ Without lyrics, the bar shows animated pixel art. The title, the album and the c
 
 1. Download the `.exe` from the [latest release](https://github.com/faelrecords/Sidehum/releases/latest) and open it.
 2. If Windows shows "Windows protected your PC", click **More info** and then **Run anyway**. The warning appears because the program has no digital signature.
-3. The first time, choose where the bar goes, whether it starts with Windows and whether the sidebar shows the lyrics. Then click **Start**.
+3. The first time, choose where the bar goes, whether it starts with Windows and whether it shows the lyrics. Then click **Start**.
 
 To change it later, click the gear in the bar. Right-clicking the Sidehum icon near the clock also lets you change the position, hide the bar or quit.
 
 Works on Windows 10 (1809 or later) and Windows 11, 64-bit.
 
-**To update:** when there is a new version, a dot appears on the gear. In **Settings → About**, click **Download**. Then quit Sidehum from the icon near the clock and open the new file. Your settings are kept.
+**To update:** when there is a new version, a dot appears on the gear. In **Settings → About**, click **Download** and open the new file. It takes the place of the open Sidehum. If a notice asks you to close the old one, right-click its icon near the clock, choose **Quit** and click **Try again**. Your settings are kept.
 
 ## Light, dark or your own way
 
 <div align="center">
-<img src="docs/tema.en.webp" width="828" alt="The Appearance settings in motion: with each click on a theme, the whole bar changes color. It goes from light to dark, blue, orange and purple, and back to light.">
+<img src="docs/tema.en.webp" width="828" alt="The Appearance settings in motion: with each click, the bar changes right away. It goes from light to dark, in green, blue and orange, back to light, in orange, purple and pink, and ends in green.">
 </div>
 
-Sidehum comes in light and dark, with green, and follows Windows. To use other colors:
+Sidehum comes in light and dark, and follows Windows. In **Settings → Appearance**, you also choose the color: green, blue, orange, purple or pink.
 
-1. In **Settings → Appearance**, click **Open editor**. It opens in the browser.
+To create a theme with your own colors:
+
+1. In the same place, click **Open editor**. It opens in the browser.
 2. Start from light or dark, adjust the colors while watching the preview and click **Download theme**.
 3. Back in Sidehum, click **Import** and pick the file.
 
@@ -97,7 +102,7 @@ The file format is explained in [design.md](design.md) (in Portuguese).
 ## Privacy
 
 - **Settings:** they stay only on your computer, in `%APPDATA%\Sidehum\state.json`, with an automatic backup copy.
-- **Lyrics:** they come from [LRCLIB](https://lrclib.net). While the lyrics or a scene are in the bar, Sidehum sends the title, artist, album and length of the song to that website. In the sidebar, you can turn this off in **Settings → Content**. The lyrics are kept only in memory.
+- **Lyrics:** they come from [LRCLIB](https://lrclib.net). With the lyrics on, while they or a scene are in the bar, Sidehum sends the title, artist, album and length of the song to that website. To turn them off, open **Settings → Content**. Without the lyrics, nothing is sent. The lyrics are kept only in memory.
 - **New version:** once a day, Sidehum asks GitHub for the latest version and just lets you know. Your songs and settings are not sent, and nothing is downloaded on its own. To turn it off, open **Settings → General**.
 - **Cover color and scenes:** they are made on your computer. To avoid repeating scenes, Sidehum stores number codes of the last 400 songs, without their names.
 
@@ -120,15 +125,17 @@ Not every song has lyrics on LRCLIB. Some have only the text, without the time o
 </details>
 
 <details>
-<summary><b>The sidebar does not show the lyrics. How do I turn them on?</b></summary>
+<summary><b>The lyrics do not show. How do I turn them on?</b></summary>
 <br>
 
-In **Settings → Content**, turn on **Lyrics in the sidebar**. At the top and at the bottom, they always show.
+In **Settings → Content**, turn on **Lyrics in the sidebar** or **Lyrics at the top and bottom**, depending on where the bar is.
 </details>
 
 <details>
-<summary><b>An app is missing from the mixer. Where is it?</b></summary>
+<summary><b>Where is the volume of each app?</b></summary>
 <br>
+
+In the sidebar, it is below the song. At the top and at the bottom, it opens with the button next to the Spotify volume. If the bar is low and the button is not there, pull the border to make it taller.
 
 The mixer shows Spotify and the apps that played in the last 5 minutes. Other apps with sound open are under **Show more**. To hide an app, point at its name and click the eye.
 </details>
@@ -141,10 +148,17 @@ Only Bluetooth devices that report their battery to Windows appear. The color is
 </details>
 
 <details>
+<summary><b>The bar does not move or change size. Why?</b></summary>
+<br>
+
+It is locked. Click the padlock next to the gear to unlock it.
+</details>
+
+<details>
 <summary><b>How do I organize the sidebar?</b></summary>
 <br>
 
-In **Settings → Content**, you change the order of the cards and choose which ones appear. In the sidebar itself, the arrow on each card collapses or expands it.
+In **Settings → Content**, you choose which cards appear and bring back the apps you hid from the mixer. In the sidebar itself, the arrow on each card collapses or expands it.
 </details>
 
 <details>
@@ -173,7 +187,7 @@ npm run typecheck        # checks the types
 npm run build:portable   # builds the portable program in the release folder
 ```
 
-The tests cover backups, preferences, the first run, settings, languages, the keyboard shortcut, themes and the editor, lyrics, scenes, the cover color, volume and the mixer, batteries, the notice of a new version, and changes of position and monitor. Docking to the edge of the screen, with different scales and monitors, has to be checked on Windows.
+The tests cover backups, preferences, the first run, settings, languages, the keyboard shortcut, themes and the editor, lyrics, scenes, the cover color, volume and the mixer, batteries, the notice of a new version and the switch to it, dragging and resizing the bar, and changes of position and monitor. Docking to the edge of the screen, with different scales and monitors, has to be checked on Windows.
 
 The texts are in [src/shared/i18n.ts](src/shared/i18n.ts), in both languages.
 

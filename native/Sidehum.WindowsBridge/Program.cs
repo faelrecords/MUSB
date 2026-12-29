@@ -12,6 +12,7 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Enumeration;
+using Windows.Media;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
@@ -311,36 +312,6 @@ namespace Sidehum.WindowsBridge
                     if (result == UIntPtr.Zero) throw new InvalidOperationException("O Windows recusou o registro da AppBar.");
                     Registered = true;
                 }
-                return QueryAndSet();
-            }
-        }
-
-        public static object Resize(string edge, int widthDip)
-        {
-            lock (Sync)
-            {
-                uint nextEdge = ParseEdge(edge);
-                if (Registered) RemoveInternal(false);
-                Edge = nextEdge;
-                WidthDip = Math.Max(48, Math.Min(640, widthDip));
-                if (HostWindow != IntPtr.Zero && ElectronWindow != IntPtr.Zero)
-                {
-                    APPBARDATA registration = NewData();
-                    registration.uCallbackMessage = CallbackMessage;
-                    if (NativeMethods.SHAppBarMessage(NativeMethods.ABM_NEW, ref registration) == UIntPtr.Zero)
-                        throw new InvalidOperationException("Não foi possível redimensionar a AppBar.");
-                    Registered = true;
-                }
-                if (!Registered) return null;
-                return QueryAndSet();
-            }
-        }
-
-        public static object Refresh()
-        {
-            lock (Sync)
-            {
-                if (!Registered) return null;
                 return QueryAndSet();
             }
         }
@@ -798,9 +769,30 @@ namespace Sidehum.WindowsBridge
             {
                 if (command == "previous") return session.TrySkipPreviousAsync().AsTask().GetAwaiter().GetResult();
                 if (command == "next") return session.TrySkipNextAsync().AsTask().GetAwaiter().GetResult();
-                return session.TryTogglePlayPauseAsync().AsTask().GetAwaiter().GetResult();
+                if (command == "toggle") return session.TryTogglePlayPauseAsync().AsTask().GetAwaiter().GetResult();
+                if (command == "shuffle" || command == "repeat") return ChangeOrder(session, command);
+                return false;
             }
             catch { return SendMediaKey(command); }
+        }
+
+        // The next state comes from the player at this moment, because what is on the screen can be one second old.
+        private static bool ChangeOrder(GlobalSystemMediaTransportControlsSession session, string command)
+        {
+            GlobalSystemMediaTransportControlsSessionPlaybackInfo playback = session.GetPlaybackInfo();
+            bool accepted;
+            if (command == "shuffle") accepted = session.TryChangeShuffleActiveAsync(!(playback.IsShuffleActive ?? false)).AsTask().GetAwaiter().GetResult();
+            else
+            {
+                MediaPlaybackAutoRepeatMode mode = playback.AutoRepeatMode ?? MediaPlaybackAutoRepeatMode.None;
+                MediaPlaybackAutoRepeatMode next = mode == MediaPlaybackAutoRepeatMode.None ? MediaPlaybackAutoRepeatMode.List
+                    : mode == MediaPlaybackAutoRepeatMode.List ? MediaPlaybackAutoRepeatMode.Track
+                    : MediaPlaybackAutoRepeatMode.None;
+                accepted = session.TryChangeAutoRepeatModeAsync(next).AsTask().GetAwaiter().GetResult();
+            }
+            // The button shows the answer of the player, so it is read again soon.
+            lock (Sync) { if (Timer != null) Timer.Change(250, 1000); }
+            return accepted;
         }
 
         public static bool Seek(string sessionId, double seconds)
@@ -814,6 +806,8 @@ namespace Sidehum.WindowsBridge
 
         public static bool SendMediaKey(string command)
         {
+            // The keyboard has no other media keys: any other command would play or pause.
+            if (command != "previous" && command != "next" && command != "toggle") return false;
             byte key = command == "previous" ? (byte)0xB1 : command == "next" ? (byte)0xB0 : (byte)0xB3;
             NativeMethods.keybd_event(key, 0, 0, UIntPtr.Zero);
             NativeMethods.keybd_event(key, 0, NativeMethods.KEYEVENTF_KEYUP, UIntPtr.Zero);
@@ -877,6 +871,8 @@ namespace Sidehum.WindowsBridge
             capabilities["toggle"] = controls.IsPlayPauseToggleEnabled || controls.IsPlayEnabled || controls.IsPauseEnabled;
             capabilities["next"] = controls.IsNextEnabled;
             capabilities["seek"] = controls.IsPlaybackPositionEnabled;
+            capabilities["shuffle"] = controls.IsShuffleEnabled;
+            capabilities["repeat"] = controls.IsRepeatEnabled;
             Dictionary<string, object> result = new Dictionary<string, object>();
             result["id"] = id;
             result["source"] = source;
@@ -885,6 +881,8 @@ namespace Sidehum.WindowsBridge
             result["albumTitle"] = properties == null ? "" : properties.AlbumTitle ?? "";
             result["artworkDataUrl"] = properties == null ? null : ArtworkFor(source, properties);
             result["playbackStatus"] = PlaybackStatus(playback.PlaybackStatus);
+            result["shuffle"] = playback.IsShuffleActive ?? false;
+            result["repeat"] = playback.AutoRepeatMode == MediaPlaybackAutoRepeatMode.List ? "list" : playback.AutoRepeatMode == MediaPlaybackAutoRepeatMode.Track ? "track" : "none";
             result["positionSeconds"] = Math.Max(0, timeline.Position.TotalSeconds);
             result["durationSeconds"] = Math.Max(0, (timeline.EndTime - timeline.StartTime).TotalSeconds);
             // When the player published this position. 0 when it did not say, or when it is not playing:
@@ -1022,8 +1020,6 @@ namespace Sidehum.WindowsBridge
                         ulong hwnd = UInt64.Parse(Text(values, "hwnd", "0"));
                         result = AppBarService.Register(hwnd, Text(values, "edge", "right"), Integer(values, "widthDip", 72), Convert.ToUInt32(values["callbackMessage"]));
                     }
-                    else if (method == "appbar.resize") result = AppBarService.Resize(Text(values, "edge", "right"), Integer(values, "widthDip", 72));
-                    else if (method == "appbar.refresh") result = AppBarService.Refresh();
                     else if (method == "appbar.remove") AppBarService.Remove();
                     else if (method == "shutdown")
                     {

@@ -23,8 +23,8 @@ export function activeLyricsLine(lines: LyricsLine[], positionSeconds: number): 
 }
 
 /** Whether the lyrics have a place on the screen. Only then may the song be sent to the lyrics service. */
-export function showsLyrics({ welcomeDone, edge, sidebarLyrics, hiddenCards, collapsedCards }: Settings): boolean {
+export function showsLyrics({ welcomeDone, edge, panelLyrics, sidebarLyrics, hiddenCards, collapsedCards }: Settings): boolean {
   if (!welcomeDone) return false
-  if (edge === 'top' || edge === 'bottom') return true
+  if (edge === 'top' || edge === 'bottom') return panelLyrics
   return sidebarLyrics && !hiddenCards.includes('media') && !collapsedCards.includes('media')
 }

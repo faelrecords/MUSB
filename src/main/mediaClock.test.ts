@@ -5,8 +5,8 @@ import { MediaClock } from './mediaClock'
 
 const session = (patch: Partial<MediaSession> = {}): MediaSession => ({
   id: 'spotify::0', source: 'Spotify.exe', title: 'Faixa', artist: 'Artista', albumTitle: '', artworkDataUrl: null,
-  playbackStatus: 'playing', positionSeconds: 60, durationSeconds: 200, lastUpdatedAt: 100_000,
-  capabilities: { previous: true, toggle: true, next: true, seek: true }, ...patch
+  playbackStatus: 'playing', positionSeconds: 60, durationSeconds: 200, lastUpdatedAt: 100_000, shuffle: false, repeat: 'none',
+  capabilities: { previous: true, toggle: true, next: true, seek: true, shuffle: true, repeat: true }, ...patch
 })
 const snapshot = (item: MediaSession): MediaSnapshot => ({ available: true, currentSessionId: item.id, sessions: [item] })
 const position = (clock: MediaClock, item: MediaSession, now: number) => extrapolatedPosition(clock.anchor(snapshot(item), now).sessions[0]!, now)

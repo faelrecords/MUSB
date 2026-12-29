@@ -30,10 +30,12 @@ describe('quando a letra pode ser buscada', () => {
     expect(allowed({ edge, sidebarLyrics: false })).toBe(false)
     expect(allowed({ edge, collapsedCards: ['media'] })).toBe(false)
     expect(allowed({ edge, hiddenCards: ['media'] })).toBe(false)
+    expect(allowed({ edge, panelLyrics: false })).toBe(true)
     expect(allowed({ edge, collapsedCards: ['audio'], hiddenCards: ['audio'] })).toBe(true)
   })
 
   it.each(['top', 'bottom'] as const)('em %s, as opções da lateral não valem', edge => {
     expect(allowed({ edge, sidebarLyrics: false, collapsedCards: ['media'], hiddenCards: ['media'] })).toBe(true)
+    expect(allowed({ edge, panelLyrics: false })).toBe(false)
   })
 })

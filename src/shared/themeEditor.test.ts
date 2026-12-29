@@ -133,6 +133,7 @@ describe('editor de temas', () => {
     button(label).click()
     for (const item of document.querySelectorAll('[data-t]')) expect(item.textContent, item.outerHTML).toMatch(/^(?!undefined).{2,}/)
     for (const item of document.querySelectorAll('[data-t-label]')) expect(item.getAttribute('aria-label')).toMatch(/^(?!undefined).{2,}/)
+    expect(document.querySelector('#library')).toHaveAttribute('data-empty', language === 'en' ? 'No saved themes.' : 'Nenhum tema guardado.')
     if (language === 'en') expect(document.querySelector('main')!.textContent!.replace(/Português|Maré de Vidro/g, '')).not.toMatch(/[À-ÿ]/)
     const { bar, common, look, mixer, settings } = texts[language]
     expect([...document.querySelectorAll('[data-t=how] strong')].map(item => item.textContent)).toEqual([`${common.settings} → ${settings.sections.look}`, look.import])

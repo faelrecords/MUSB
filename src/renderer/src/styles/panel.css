@@ -1,25 +1,38 @@
 /* Panel at the top or at the bottom of the screen: song, controls, lyrics, batteries and position */
-.horizontal-bar { width: 100%; height: 100%; padding: 0 max(20px, calc((100% - 1720px) / 2)); display: grid; grid-template-columns: minmax(130px, 1.5fr) minmax(180px, 1.5fr) minmax(160px, 2.2fr) auto; align-items: center; gap: 28px; background: var(--bg-soft); }
+.horizontal-bar { width: 100%; height: 100%; padding: 0 max(20px, calc((100% - 1720px) / 2)); display: grid; --cover: calc(var(--bar-size) * .565); grid-template: minmax(0, 1fr) / minmax(130px, 1.5fr) minmax(180px, 1.5fr) minmax(160px, 2.2fr) auto; align-items: center; gap: 28px; background: var(--bg-soft); }
 .horizontal-bar.edge-top { border-bottom: 1px solid var(--border); }
 .horizontal-bar.edge-bottom { border-top: 1px solid var(--border); }
 
 .panel-track { min-width: 0; display: flex; align-items: center; gap: 14px; }
-.panel-track .album-cover { width: 96px; height: 96px; }
+.panel-track .album-cover { width: var(--cover); height: var(--cover); }
 .panel-track .media-copy strong { display: -webkit-box; white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.panel-player { min-width: 0; }
-.panel-player .media-controls { margin-bottom: 8px; gap: 20px; }
+.panel-player { min-width: 0; container: player / inline-size; }
+.panel-player .media-controls { margin-bottom: 8px; gap: 12px; }
 .song-volume { --fill: var(--muted); height: 24px; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
 .song-volume button { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--radius-small); color: var(--muted); transition: background 150ms ease, color 150ms ease; }
 .song-volume button:hover { color: var(--text); background: var(--hover); }
-.song-volume.muted button { color: var(--danger); }
+.song-volume.muted .song-mute { color: var(--danger); }
+.song-volume .mixer-button { margin-left: auto; }
+.song-volume .mixer-button[aria-pressed=true] { color: var(--accent-ink); background: var(--selected); }
 .song-volume.muted .audio-volume-slider { opacity: .5; }
 .panel-timeline-empty { height: calc(18px + 1lh); font-size: var(--text-small); background: linear-gradient(var(--border), var(--border)) 0 6px / 100% 4px no-repeat; }
 
+/* The volume of each app, in the place of the lyrics. Its parts share one grid, so that "Show more" is one more cell. */
+.panel-mixer { min-width: 0; height: calc(100% - 35px); padding: 7px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-content: safe center; gap: 6px 24px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--bg); }
+.panel-mixer .audio-app-list { display: contents; }
+.panel-mixer .audio-more { align-self: center; margin-top: 0; }
+.panel-mixer .audio-empty { grid-column: 1 / -1; padding: 0; }
+.panel-mixer .audio-empty + .audio-more { grid-column: 1 / -1; }
+
 /* The colour of the cover, set by the component, is always dark. Without a cover the theme decides. */
-.lyrics-panel { --ink: var(--text); position: relative; min-width: 0; height: 134px; overflow: hidden; border-radius: var(--radius-card); background: var(--control); transition: background-color 600ms ease; }
+.lyrics-panel { --ink: var(--text); position: relative; min-width: 0; height: calc(100% - 35px); overflow: hidden; border-radius: var(--radius-card); background: var(--control); transition: background-color 600ms ease; }
 .lyrics-panel.tinted { --ink: #fff; }
 .lyrics-panel p { overflow-wrap: anywhere; color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: var(--text-song); font-weight: 600; line-height: 22px; transition: color 220ms ease; }
-.lyrics-lines { position: absolute; inset: 36px 48px auto 22px; transition: transform 320ms ease; }
+/* Lines that do not fit whole fade at the borders. */
+.lyrics-window { position: absolute; inset: 0; overflow: hidden; }
+.lyrics-window, .lyrics-plain { mask-image: linear-gradient(transparent, #000 8px calc(100% - 14px), transparent); }
+/* A taller bar shows more of the lines that were already sung. */
+.lyrics-lines { position: absolute; inset: max(36px, 50% - 44px) 48px auto 22px; transition: transform 320ms ease; }
 .lyrics-lines p { padding-bottom: 10px; }
 .lyrics-lines p.active { color: var(--ink); }
 .lyrics-lines p.past { color: color-mix(in srgb, var(--ink) 45%, transparent); }
@@ -38,12 +51,49 @@
 
 @media (max-width: 1200px) {
   .horizontal-bar { gap: 20px; }
-  .panel-track .album-cover { width: 76px; height: 76px; }
+  .horizontal-bar { --cover: max(40px, var(--bar-size) * .447); }
 }
 @media (max-width: 1000px) {
-  .horizontal-bar { padding: 0 12px; gap: 14px; grid-template-columns: minmax(90px, 1.1fr) minmax(124px, 1.4fr) minmax(130px, 2fr) auto; }
+  .horizontal-bar { --cover: max(40px, var(--bar-size) * .33); padding: 0 12px; gap: 14px; grid-template-columns: minmax(90px, 1.1fr) minmax(124px, 1.4fr) minmax(130px, 2fr) auto; }
   .panel-track { gap: 10px; }
-  .panel-track .album-cover { width: 56px; height: 56px; }
   .panel-player .media-controls { gap: 8px; }
   .panel-side { gap: 8px; }
 }
+/* Without room for five buttons, the ones used less give their place. */
+@container player (max-width: 199px) {
+  .media-order { display: none; }
+}
+
+/* Medium: the same parts, closer together, and two lines of the lyrics */
+.medium .panel-player .media-controls { margin-bottom: 0; }
+.medium .play-button { width: 34px; height: 34px; }
+.medium .song-volume { height: 22px; margin-top: 0; }
+.medium :is(.lyrics-panel, .panel-mixer) { height: calc(100% - 25px); }
+.medium .lyrics-lines { top: calc(50% - 27px); }
+.medium .lyrics-lines p:not(.here, .next) { opacity: 0; }
+.medium .panel-side .peripheral-battery { height: 26px; }
+.medium .panel-actions { gap: 0; }
+.medium .panel-actions .ibtn { width: 28px; height: 28px; }
+
+/* Low: one line. As the width ends, first go shuffle and repeat, then the volume slider, and then all batteries but the weakest. */
+.horizontal-bar.low { --cover: clamp(40px, var(--bar-size) * .565, 48px); grid-template-columns: minmax(130px, 1.4fr) auto minmax(160px, 1.9fr) auto; gap: 20px; }
+.low .panel-track .media-copy strong { -webkit-line-clamp: 1; }
+.low .media-copy.empty strong { -webkit-line-clamp: 2; }
+.low .media-copy.empty span { display: none; }
+.low .panel-player { container: none; display: flex; align-items: center; gap: 14px; }
+.low .panel-player .media-controls { margin: 0; gap: 6px; }
+.low .play-button { width: 36px; height: 36px; }
+.low .song-volume { margin: 0; }
+.low .audio-volume-slider { width: 90px; }
+.low .lyrics-panel { height: calc(100% - 15px); }
+.low .lyrics-lines { top: calc(50% - 11px); left: 16px; }
+.low .lyrics-lines p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.low .lyrics-lines p:not(.here) { opacity: 0; }
+.low .lyrics-plain { padding: 11px 48px 11px 16px; }
+.low .lyrics-switch { top: calc(50% - 14px); }
+.low .panel-side .peripheral-batteries { display: flex; flex-wrap: nowrap; }
+.low .panel-actions { display: flex; }
+.low + .toast { bottom: 8px; max-width: calc(100% - 40px); }
+@container bar (max-width: 1280px) { .low .media-order { display: none; } }
+@container bar (max-width: 1100px) { .low .audio-volume-slider { display: none; } }
+@container bar (max-width: 960px) { .low .peripheral-battery:not(.weakest) { display: none; } }

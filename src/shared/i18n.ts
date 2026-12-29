@@ -7,7 +7,6 @@ const pt = {
     openSettings: 'Abrir configurações',
     close: 'Fechar',
     closeNotice: 'Fechar aviso',
-    closeWindow: 'Fechar janela',
     newVersion: (version: string) => `Versão ${version} disponível`,
     hide: 'Ocultar Sidehum',
     hideHint: 'Ocultar. Para voltar, clique no ícone da Sidehum perto do relógio.',
@@ -17,6 +16,7 @@ const pt = {
     lyricsPrivacy: 'Para buscar a letra, a Sidehum envia ao site LRCLIB o título, o artista, o álbum e a duração da música.',
     startWithWindows: 'Abrir com o Windows',
     sidebarLyrics: 'Letra na lateral',
+    lyricsTitle: 'Letra das músicas',
     newVersions: 'Versão nova'
   },
   bar: {
@@ -24,7 +24,12 @@ const pt = {
     noCards: 'Nenhum card na lateral',
     noCardsHint: 'Escolha o que mostrar em Configurações, na seção Conteúdo.',
     expand: 'Expandir card',
-    collapse: 'Recolher card'
+    collapse: 'Recolher card',
+    size: 'Tamanho da barra',
+    sizeHint: 'Puxe para mudar o tamanho. Dois cliques voltam ao tamanho padrão.',
+    lock: 'Fixar a barra',
+    lockHint: 'Fixar: a barra não sai do lugar nem muda de tamanho com o mouse.',
+    unlockHint: 'Soltar a barra, para arrastar e mudar o tamanho com o mouse.'
   },
   media: {
     untitled: 'Música sem título',
@@ -37,7 +42,10 @@ const pt = {
     next: 'Próxima',
     position: 'Posição da música',
     failed: 'Não foi possível controlar o Spotify.',
-    seekRefused: 'O Spotify não aceitou a nova posição.'
+    seekRefused: 'O Spotify não aceitou a nova posição.',
+    shuffle: 'Ordem aleatória',
+    repeat: { none: 'Repetir: desligado', list: 'Repetir: tudo', track: 'Repetir: esta música' },
+    refused: 'O Spotify não aceitou a mudança.'
   },
   lyrics: {
     title: 'Letra da música',
@@ -46,6 +54,7 @@ const pt = {
     instrumental: 'Música instrumental.',
     error: 'Sem conexão com o serviço de letras.',
     idle: 'A letra aparece aqui quando uma música tocar.',
+    idleScene: 'Uma cena lo-fi aparece aqui quando uma música tocar.',
     afterWelcome: 'Feche as boas-vindas para ver a letra.',
     hidden: 'Letra escondida.',
     scene: 'Cena lo-fi em pixel art.',
@@ -56,14 +65,13 @@ const pt = {
     /** The Windows helper says "Aplicativo" when it cannot read the name of a program. */
     unknownApp: 'Aplicativo',
     hiddenTitle: 'Apps ocultos do mixer',
-    hiddenCount: (count: number) => `Apps ocultos: ${count}`,
-    seeHidden: 'Ver os apps ocultos',
     noHidden: 'Nenhum app oculto.',
     unavailable: 'Mixer de áudio indisponível.',
     quiet: 'Nenhum app tocando agora.',
-    allHidden: 'Os apps com som estão ocultos.',
+    allHidden: 'Os apps com som estão ocultos. Veja em Configurações → Conteúdo.',
     more: (count: number) => `Mostrar mais (${count})`,
     less: 'Mostrar menos',
+    ofEachApp: 'Volume de cada app',
     muted: 'Mudo',
     mute: 'Silenciar',
     unmute: 'Ativar som',
@@ -75,12 +83,10 @@ const pt = {
     volumeOf: (name: string) => `Volume de ${name}`,
     hide: 'Ocultar do mixer',
     hideApp: (name: string) => `Ocultar ${name} do mixer`,
-    hid: (name: string) => `${name} foi ocultado do mixer.`,
+    hid: (name: string) => `${name} saiu do mixer. Para trazer de volta, abra Configurações → Conteúdo.`,
     notHid: 'Não foi possível ocultar o aplicativo.',
     show: 'Mostrar',
-    showApp: (name: string) => `Restaurar ${name} no mixer`,
-    shown: (name: string) => `${name} voltou ao mixer.`,
-    notShown: 'Não foi possível restaurar o aplicativo.'
+    showApp: (name: string) => `Restaurar ${name} no mixer`
   },
   hotkey: {
     title: 'Atalho do teclado',
@@ -98,9 +104,14 @@ const pt = {
   },
   position: {
     title: 'Onde a Sidehum fica',
-    note: 'Dos lados, a barra também mostra o volume de cada app.',
+    note: 'Dos lados, o volume de cada app fica à vista. Em cima e embaixo, ele abre no botão ao lado do volume.',
     label: 'Posição da barra',
     edges: { left: 'Esquerda', right: 'Direita', top: 'Em cima', bottom: 'Embaixo' },
+    drag: 'Com o mouse',
+    dragNote: 'Arraste a barra pela capa, pelo título ou por um espaço vazio para mudar de lado ou de monitor. Puxe a borda de dentro para mudar o tamanho.',
+    lockNote: 'O mouse não muda o lugar nem o tamanho dela.',
+    sizeNote: 'Um tamanho para em cima e embaixo, outro para os lados.',
+    standardSize: 'Voltar ao tamanho padrão',
     monitor: 'Monitor',
     monitorLabel: 'Monitor da barra',
     monitorOff: 'O monitor escolhido está desligado. A Sidehum volta para ele quando for ligado de novo.',
@@ -122,13 +133,11 @@ const pt = {
     quitNote: 'Fecha a barra e o ícone perto do relógio.',
     quitButton: 'Sair',
     cards: 'Cards da lateral',
-    cardsNote: 'A ordem aqui é a ordem na barra.',
-    up: (card: string) => `Subir ${card}`,
-    down: (card: string) => `Descer ${card}`,
     inBar: 'Na barra',
     batteries: 'Baterias',
     batteriesNote: 'Mouse, teclado e fone Bluetooth.',
-    lyricsAlways: 'Em cima e embaixo, ela aparece sempre.',
+    panelLyrics: 'Letra em cima e embaixo',
+    panelLyricsNote: 'Desligada, só as cenas aparecem, e nada é enviado.',
     panelView: 'No espaço da letra, mostrar',
     panelViewNote: 'Sem letra disponível, a cena aparece sozinha.',
     lyrics: 'Letra',
@@ -138,6 +147,10 @@ const pt = {
     note: 'Sistema acompanha o claro e o escuro do Windows.',
     light: 'Claro',
     dark: 'Escuro',
+    color: 'Cor',
+    colorNote: 'Vale no claro e no escuro.',
+    colorLeaves: 'Escolher uma cor sai do tema importado, que continua na lista.',
+    colors: { green: 'Verde', blue: 'Azul', orange: 'Laranja', purple: 'Roxo', pink: 'Rosa' },
     imported: 'Temas importados',
     remove: 'Excluir',
     removeTheme: (name: string) => `Excluir tema ${name}`,
@@ -159,7 +172,7 @@ const pt = {
     privacy: 'Privacidade',
     settingsNote: 'Ficam só neste computador.',
     lyrics: 'Letras',
-    lyricsNote: 'Enquanto a letra ou uma cena está na barra, a Sidehum envia ao site LRCLIB o título, o artista, o álbum e a duração de cada música. As letras não são guardadas.',
+    lyricsNote: 'Com a letra ligada, enquanto ela ou uma cena está na barra, a Sidehum envia ao site LRCLIB o título, o artista, o álbum e a duração de cada música. As letras não são guardadas. Dá para desligar em Conteúdo.',
     scenes: 'Cor da capa e cenas',
     scenesNote: 'São feitas neste computador. Para não repetir cenas, ficam guardados códigos das últimas 400 músicas, sem os nomes.',
     versionNote: 'Uma vez por dia, a Sidehum pergunta ao GitHub qual é a última versão. Suas músicas e configurações não são enviadas. Dá para desligar em Geral.'
@@ -168,9 +181,8 @@ const pt = {
     title: 'Boas-vindas à Sidehum',
     subtitle: 'Sua música do Spotify, com letra e volume, sempre à vista.',
     close: 'Fechar boas-vindas',
-    lyrics: 'Letra das músicas',
     nothingSent: 'Nada é enviado antes de você fechar esta janela.',
-    lyricsAlways: 'Em cima e embaixo, a letra aparece sempre.',
+    everywhere: 'Vale para todas as posições da barra.',
     goodToKnow: 'Bom saber',
     hideAndShow: 'Para ocultar e trazer de volta',
     hideAndShowNote: 'Oculte no botão – da barra. Para voltar, clique no ícone da Sidehum perto do relógio. Se ele não aparecer, abra a setinha ao lado do relógio.',
@@ -189,7 +201,11 @@ const pt = {
     notSavingNote: 'Suas últimas alterações ainda não estão no disco. A Sidehum vai continuar tentando; evite encerrá-la agora.',
     savedAgain: 'Alterações salvas novamente.',
     cannotStart: 'Não foi possível iniciar a Sidehum',
-    unreadableData: 'As configurações salvas não puderam ser lidas. Os arquivos originais foram preservados; recupere um backup antes de continuar.'
+    unreadableData: 'As configurações salvas não puderam ser lidas. Os arquivos originais foram preservados; recupere um backup antes de continuar.',
+    olderOpen: (version: string) => `Feche a Sidehum antiga para abrir a ${version}`,
+    olderOpenNote: 'Clique com o botão direito no ícone da Sidehum, perto do relógio, e escolha Sair. Depois, clique em Tentar de novo. Suas configurações continuam.',
+    tryAgain: 'Tentar de novo',
+    cancel: 'Cancelar'
   }
 }
 
@@ -201,7 +217,6 @@ const en: Texts = {
     openSettings: 'Open settings',
     close: 'Close',
     closeNotice: 'Close notice',
-    closeWindow: 'Close window',
     newVersion: version => `Version ${version} available`,
     hide: 'Hide Sidehum',
     hideHint: 'Hide. To bring it back, click the Sidehum icon near the clock.',
@@ -211,6 +226,7 @@ const en: Texts = {
     lyricsPrivacy: 'To find the lyrics, Sidehum sends the title, artist, album and length of the song to the LRCLIB website.',
     startWithWindows: 'Start with Windows',
     sidebarLyrics: 'Lyrics in the sidebar',
+    lyricsTitle: 'Song lyrics',
     newVersions: 'New version'
   },
   bar: {
@@ -218,7 +234,12 @@ const en: Texts = {
     noCards: 'No cards in the sidebar',
     noCardsHint: 'Choose what to show in Settings, under Content.',
     expand: 'Expand card',
-    collapse: 'Collapse card'
+    collapse: 'Collapse card',
+    size: 'Bar size',
+    sizeHint: 'Drag to change the size. Double-click for the standard size.',
+    lock: 'Lock the bar',
+    lockHint: 'Lock: the mouse no longer moves the bar or changes its size.',
+    unlockHint: 'Unlock the bar, to drag it and change its size with the mouse.'
   },
   media: {
     untitled: 'Untitled song',
@@ -231,7 +252,10 @@ const en: Texts = {
     next: 'Next',
     position: 'Song position',
     failed: 'Spotify could not be controlled.',
-    seekRefused: 'Spotify did not accept the new position.'
+    seekRefused: 'Spotify did not accept the new position.',
+    shuffle: 'Shuffle',
+    repeat: { none: 'Repeat: off', list: 'Repeat: all', track: 'Repeat: this song' },
+    refused: 'Spotify did not accept the change.'
   },
   lyrics: {
     title: 'Song lyrics',
@@ -240,6 +264,7 @@ const en: Texts = {
     instrumental: 'Instrumental song.',
     error: 'No connection to the lyrics service.',
     idle: 'The lyrics appear here when a song plays.',
+    idleScene: 'A lo-fi scene appears here when a song plays.',
     afterWelcome: 'Close the welcome window to see the lyrics.',
     hidden: 'Lyrics hidden.',
     scene: 'Lo-fi scene in pixel art.',
@@ -249,14 +274,13 @@ const en: Texts = {
   mixer: {
     unknownApp: 'App',
     hiddenTitle: 'Apps hidden from the mixer',
-    hiddenCount: count => `Hidden apps: ${count}`,
-    seeHidden: 'See the hidden apps',
     noHidden: 'No hidden apps.',
     unavailable: 'Volume mixer unavailable.',
     quiet: 'No apps playing right now.',
-    allHidden: 'The apps with sound are hidden.',
+    allHidden: 'The apps with sound are hidden. See them in Settings → Content.',
     more: count => `Show more (${count})`,
     less: 'Show less',
+    ofEachApp: 'Volume of each app',
     muted: 'Muted',
     mute: 'Mute',
     unmute: 'Unmute',
@@ -268,12 +292,10 @@ const en: Texts = {
     volumeOf: name => `${name} volume`,
     hide: 'Hide from the mixer',
     hideApp: name => `Hide ${name} from the mixer`,
-    hid: name => `${name} was hidden from the mixer.`,
+    hid: name => `${name} left the mixer. To bring it back, open Settings → Content.`,
     notHid: 'The app could not be hidden.',
     show: 'Show',
-    showApp: name => `Show ${name} in the mixer`,
-    shown: name => `${name} is back in the mixer.`,
-    notShown: 'The app could not be brought back.'
+    showApp: name => `Show ${name} in the mixer`
   },
   hotkey: {
     title: 'Keyboard shortcut',
@@ -291,9 +313,14 @@ const en: Texts = {
   },
   position: {
     title: 'Where to place Sidehum',
-    note: 'On the sides, the bar also shows the volume of each app.',
+    note: 'On the sides, the volume of each app is always in view. At the top and bottom, it opens with the button next to the volume.',
     label: 'Bar position',
     edges: { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' },
+    drag: 'With the mouse',
+    dragNote: 'Drag the bar by the cover, the title or an empty space to move it to another side or monitor. Drag its inner border to change the size.',
+    lockNote: 'The mouse does not change its place or size.',
+    sizeNote: 'One size for the top and bottom, another for the sides.',
+    standardSize: 'Back to the standard size',
     monitor: 'Monitor',
     monitorLabel: 'Monitor of the bar',
     monitorOff: 'The chosen monitor is off. Sidehum goes back to it when it is turned on again.',
@@ -315,13 +342,11 @@ const en: Texts = {
     quitNote: 'Closes the bar and the icon near the clock.',
     quitButton: 'Quit',
     cards: 'Sidebar cards',
-    cardsNote: 'The order here is the order in the bar.',
-    up: card => `Move ${card} up`,
-    down: card => `Move ${card} down`,
     inBar: 'In the bar',
     batteries: 'Batteries',
     batteriesNote: 'Bluetooth mouse, keyboard and headphones.',
-    lyricsAlways: 'They always show when the bar is at the top or bottom.',
+    panelLyrics: 'Lyrics at the top and bottom',
+    panelLyricsNote: 'When off, only the scenes appear, and nothing is sent.',
     panelView: 'In place of the lyrics, show',
     panelViewNote: 'Without lyrics, the scene appears on its own.',
     lyrics: 'Lyrics',
@@ -331,6 +356,10 @@ const en: Texts = {
     note: 'System follows the light and dark mode of Windows.',
     light: 'Light',
     dark: 'Dark',
+    color: 'Color',
+    colorNote: 'Used in light and in dark mode.',
+    colorLeaves: 'Choosing a color leaves the imported theme, which stays in the list.',
+    colors: { green: 'Green', blue: 'Blue', orange: 'Orange', purple: 'Purple', pink: 'Pink' },
     imported: 'Imported themes',
     remove: 'Delete',
     removeTheme: name => `Delete theme ${name}`,
@@ -352,7 +381,7 @@ const en: Texts = {
     privacy: 'Privacy',
     settingsNote: 'Kept only on this computer.',
     lyrics: 'Lyrics',
-    lyricsNote: 'While the lyrics or a scene are in the bar, Sidehum sends the title, artist, album and length of each song to the LRCLIB website. The lyrics are not stored.',
+    lyricsNote: 'With the lyrics on, while they or a scene are in the bar, Sidehum sends the title, artist, album and length of each song to the LRCLIB website. The lyrics are not stored. You can turn them off in Content.',
     scenes: 'Cover color and scenes',
     scenesNote: 'Made on this computer. To avoid repeating scenes, codes of the last 400 songs are stored, without their names.',
     versionNote: 'Once a day, Sidehum asks GitHub for the latest version. Your songs and settings are not sent. You can turn this off under General.'
@@ -361,9 +390,8 @@ const en: Texts = {
     title: 'Welcome to Sidehum',
     subtitle: 'Your Spotify music, with lyrics and volume, always in view.',
     close: 'Close welcome window',
-    lyrics: 'Song lyrics',
     nothingSent: 'Nothing is sent before you close this window.',
-    lyricsAlways: 'The lyrics always show when the bar is at the top or bottom.',
+    everywhere: 'For every position of the bar.',
     goodToKnow: 'Good to know',
     hideAndShow: 'To hide it and bring it back',
     hideAndShowNote: 'Hide it with the – button in the bar. To bring it back, click the Sidehum icon near the clock. If you do not see it, open the small arrow next to the clock.',
@@ -382,7 +410,11 @@ const en: Texts = {
     notSavingNote: 'Your latest changes are not on the disk yet. Sidehum will keep trying; avoid quitting it for now.',
     savedAgain: 'Changes saved again.',
     cannotStart: 'Sidehum could not start',
-    unreadableData: 'The saved settings could not be read. The original files were kept; restore a backup before you continue.'
+    unreadableData: 'The saved settings could not be read. The original files were kept; restore a backup before you continue.',
+    olderOpen: version => `Close the old Sidehum to open ${version}`,
+    olderOpenNote: 'Right-click the Sidehum icon near the clock and choose Quit. Then click Try again. Your settings are kept.',
+    tryAgain: 'Try again',
+    cancel: 'Cancel'
   }
 }
 

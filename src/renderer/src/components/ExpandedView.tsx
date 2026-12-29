@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { activeLanguage, dateLocale } from '../../../shared/i18n'
 import { showsLyrics } from '../../../shared/lyrics'
+import { CARDS } from '../../../shared/defaults'
 import type { AppSnapshot, AudioSnapshot, CardId, MediaSession } from '../../../shared/types'
 import type { HeardApps } from '../lib/audioApps'
 import { useTexts } from '../lib/texts'
 import { AudioMixerCard } from './AudioMixer'
-import { HideButton, SettingsButton } from './Common'
+import { BarActions } from './Common'
 import { LyricsPanel } from './Lyrics'
 import { MediaCard } from './Media'
 
@@ -34,15 +35,14 @@ export function ExpandedView({ state, audio, heard, session, now, onState, onToa
       collapsedCards: collapsed ? state.settings.collapsedCards.filter((item) => item !== card) : [...state.settings.collapsedCards, card]
     }))
   }
-  const cards = state.settings.cardOrder.filter(card => !state.settings.hiddenCards.includes(card))
+  const cards = CARDS.filter(card => !state.settings.hiddenCards.includes(card))
   const renderCard = (card: CardId) => card === 'media'
     ? <MediaCard session={session} onToast={onToast}>{showsLyrics(state.settings) && <LyricsPanel session={session} view={state.settings.panelView} onState={onState} onToast={onToast} />}</MediaCard>
     : <AudioMixerCard snapshot={audio} heard={heard} now={now} state={state} onState={onState} onToast={onToast} />
   return <>
     <header className="app-header">
       <div className="header-time"><strong>{new Date(now).toLocaleTimeString(locale, { timeStyle: 'short' })}</strong><span>{new Date(now).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }).replaceAll('.', '')}</span></div>
-      <SettingsButton newVersion={state.newVersion} />
-      <HideButton />
+      <BarActions state={state} onState={onState} onToast={onToast} />
     </header>
     <main className="content-scroll" ref={scrollRef} onScroll={(event) => { savedScrollTop.current = event.currentTarget.scrollTop }}>
       {!cards.length && <div className="empty-state"><strong>{bar.noCards}</strong><span>{bar.noCardsHint}</span><button className="btn" onClick={() => void window.sidehum.openSettings()}>{common.openSettings}</button></div>}

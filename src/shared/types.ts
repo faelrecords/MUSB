@@ -1,6 +1,6 @@
 export type SidebarEdge = 'left' | 'right' | 'top' | 'bottom'
 export type CardId = 'media' | 'audio'
-export type MediaCommand = 'previous' | 'toggle' | 'next'
+export type MediaCommand = 'previous' | 'toggle' | 'next' | 'shuffle' | 'repeat'
 /** What the panel shows for a song that has lyrics. */
 export type PanelView = 'lyrics' | 'scenes'
 export type ThemePreset = 'midnight' | 'custom'
@@ -9,6 +9,8 @@ export type Language = 'pt' | 'en'
 export type LanguageChoice = 'system' | Language
 /** Light or dark look, used while no imported theme is active. */
 export type Appearance = 'system' | 'light' | 'dark'
+/** Colour of what is on, selected or can be played, in both looks. */
+export type AccentColor = 'green' | 'blue' | 'orange' | 'purple' | 'pink'
 
 export interface ThemeColors {
   background: string
@@ -48,19 +50,27 @@ export interface HiddenAudioApp {
 export interface Settings {
   edge: SidebarEdge
   displayId: string | null
+  /** Height of the bar at the top or at the bottom. */
+  panelHeight: number
+  /** Width of the bar at the left or at the right. */
+  sidebarWidth: number
+  /** The mouse neither moves the bar nor changes its size. */
+  barLocked: boolean
   startWithWindows: boolean
   language: LanguageChoice
   globalHotkey: string | null
-  cardOrder: CardId[]
   collapsedCards: CardId[]
   hiddenCards: CardId[]
   showBatteries: boolean
   themePreset: ThemePreset
   appearance: Appearance
+  accentColor: AccentColor
   customTheme: ThemeDefinition | null
   themeLibrary: ThemeDefinition[]
   hiddenAudioApps: HiddenAudioApp[]
   panelView: PanelView
+  /** Lyrics in the bar at the top or at the bottom. Without them, only the scenes, and nothing is sent. */
+  panelLyrics: boolean
   /** Lyrics, or the scenes, also in the bar at the left or at the right. */
   sidebarLyrics: boolean
   /** Asks GitHub once a day if there is a new version. */
@@ -89,7 +99,11 @@ export interface MediaCapabilities {
   toggle: boolean
   next: boolean
   seek: boolean
+  shuffle: boolean
+  repeat: boolean
 }
+
+export type RepeatMode = 'none' | 'list' | 'track'
 
 export interface MediaSession {
   id: string
@@ -102,6 +116,8 @@ export interface MediaSession {
   positionSeconds: number
   durationSeconds: number
   lastUpdatedAt: number
+  shuffle: boolean
+  repeat: RepeatMode
   capabilities: MediaCapabilities
 }
 
@@ -177,10 +193,19 @@ export interface LyricsResult {
   lines: LyricsLine[]
 }
 
+/**
+ * What the page tells while the person drags the bar (`place`) or its inner border (`size`).
+ * `move` follows the mouse, `nudge` is the keyboard, and `drop` and `cancel` end it.
+ */
+export type BarDragStep = 'size' | 'place' | 'move' | 'nudge' | 'drop' | 'cancel'
+/** What the bar shows meanwhile. */
+export type BarDragView = { kind: 'size'; size: number } | { kind: 'place' }
+
 export interface SidehumApi {
   getState(): Promise<AppSnapshot>
   updateSettings(patch: Partial<Settings>): Promise<AppSnapshot>
   hideSidebar(): Promise<void>
+  dragBar(step: BarDragStep, by?: number): Promise<void>
   openSettings(): Promise<void>
   /** Turns the global shortcut off while a new one is being recorded. */
   pauseHotkey(paused: boolean): Promise<void>
@@ -195,6 +220,8 @@ export interface SidehumApi {
   /** Opens the download page in the browser. */
   openDownload(): Promise<void>
   quit(): Promise<void>
+  /** Null when the drag ends, whichever way it ended. */
+  onBarDrag(callback: (drag: BarDragView | null) => void): () => void
   onState(callback: (state: AppSnapshot) => void): () => void
   onMedia(callback: (snapshot: MediaSnapshot) => void): () => void
   onAudio(callback: (snapshot: AudioSnapshot) => void): () => void
