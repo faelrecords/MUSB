@@ -32,13 +32,13 @@ export const themeDefinitionSchema = z.object({
   }).strict()
 }).strict()
 
-const cardSchema = z.enum(['media', 'audio', 'calendar'])
+const cardSchema = z.enum(['media', 'audio'])
 
 export const settingsSchema = z.object({
   edge: z.enum(['left', 'right', 'top', 'bottom']),
   displayId: z.string().nullable(),
-  quickDisplaySwitch: z.boolean().default(false),
   startWithWindows: z.boolean(),
+  language: z.enum(['system', 'pt', 'en']).default('system'),
   globalHotkey: z.string().trim().min(1).max(80).nullable(),
   cardOrder: z.array(cardSchema).length(cardSchema.options.length).refine((items) => new Set(items).size === items.length, 'A ordem não pode conter repetições.').default(cardSchema.options),
   collapsedCards: z.array(cardSchema).max(cardSchema.options.length).default([]),
@@ -54,6 +54,9 @@ export const settingsSchema = z.object({
     name: z.string().trim().min(1).max(120)
   }).strict()).max(100).default([]),
   panelView: z.enum(['lyrics', 'scenes']).default('lyrics'),
+  // People who already used the app were told that the bar at the sides sends nothing, so they turn it on themselves.
+  sidebarLyrics: z.boolean().default(false),
+  checkUpdates: z.boolean().default(true),
   // Files saved before this key existed belong to people who already use the app.
   welcomeDone: z.boolean().default(true)
 })

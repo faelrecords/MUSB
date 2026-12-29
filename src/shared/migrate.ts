@@ -21,6 +21,26 @@ function currentThemes(settings: Record<string, unknown>) {
   }
 }
 
+/**
+ * Up to 1.0 the mixer could hide a single sound source, with an id that changes when the app opens again:
+ * `session:{device}|\Device\…\msrdc.exe%b{…}|1%b35764`. Each one becomes its app, whose id is the process name.
+ */
+function hiddenApps(saved: unknown): unknown {
+  if (!Array.isArray(saved)) return saved
+  const apps = new Map<string, { id: string; name: string }>()
+  for (const item of saved) {
+    const id = String(item?.id ?? '')
+    const program = id.startsWith('session:') ? /\\([^\\|]+?)(?:\.exe)?%b/i.exec(id)?.[1] : id
+    // Without a program there is nothing to recognise the app by.
+    if (!program) continue
+    const app = program.toLocaleLowerCase('pt-BR')
+    const name = String(item.name ?? '').replace(/ · Sessão \d+$/, '')
+    // Names that start with @ are references to texts inside Windows.
+    if (!apps.has(app)) apps.set(app, { id: app, name: name && !name.startsWith('@') ? name : program.charAt(0).toLocaleUpperCase('pt-BR') + program.slice(1) })
+  }
+  return [...apps.values()]
+}
+
 /** Brings settings saved by older versions to the current format. */
 export function migrateState(raw: Record<string, unknown>): unknown {
   if (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) throw new Error('Versão de dados não suportada.')
@@ -29,12 +49,13 @@ export function migrateState(raw: Record<string, unknown>): unknown {
   return {
     version: 3,
     settings: {
-      ...(raw.version === 3 ? {} : { ...defaultSettings, welcomeDone: true }),
+      ...(raw.version === 3 ? {} : { ...defaultSettings, welcomeDone: true, sidebarLyrics: false }),
       ...settings,
       ...currentThemes(settings),
       cardOrder: [...order, ...cards.filter(card => !order.includes(card))],
       collapsedCards: knownCards(settings.collapsedCards),
-      hiddenCards: knownCards(settings.hiddenCards)
+      hiddenCards: knownCards(settings.hiddenCards),
+      hiddenAudioApps: hiddenApps(settings.hiddenAudioApps)
     }
   }
 }

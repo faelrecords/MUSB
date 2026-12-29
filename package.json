@@ -1,7 +1,7 @@
 {
   "name": "sidehum",
-  "version": "1.0.0",
-  "description": "Música, letra, volume e calendário sempre à vista no Windows.",
+  "version": "1.1.0",
+  "description": "Sidehum",
   "main": "./out/main/index.js",
   "author": "faelrecords",
   "license": "SEE LICENSE IN LICENSE",

@@ -6,6 +6,7 @@
 .settings-nav > div { display: grid; gap: 2px; -webkit-app-region: no-drag; }
 .settings-nav button { height: 38px; padding: 0 10px; display: flex; align-items: center; gap: 10px; border-radius: var(--radius); color: var(--text); font-weight: 500; transition: background 150ms ease; }
 .settings-nav button svg { color: var(--muted); }
+.settings-nav .news-dot { margin-left: auto; }
 .settings-nav button:hover { background: var(--control); }
 .settings-nav button[aria-selected='true'], .settings-nav button[aria-selected='true'] svg { color: var(--accent); background: var(--selected); }
 .settings-nav button[aria-selected='true'] svg { background: none; }
@@ -33,6 +34,10 @@
 .tile:hover { background: var(--control); }
 .tile[aria-pressed='true'] { color: var(--accent); background: var(--selected); }
 .mini-screen { position: relative; width: 76px; height: 48px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent); border-radius: 6px; background: var(--bg); }
+.mini-screen.monitor { width: auto; max-width: 100%; display: grid; place-items: center; }
+.mini-screen b { color: var(--muted); font-size: var(--text-song); font-weight: 600; }
+[aria-pressed='true'] .mini-screen b { color: var(--accent); }
+.tile small { display: block; color: var(--muted); font-size: var(--text-small); font-weight: 400; }
 .mini-screen i { position: absolute; background: color-mix(in srgb, var(--muted) 55%, transparent); }
 [aria-pressed='true'] .mini-screen { border-color: var(--accent); }
 [aria-pressed='true'] .mini-screen i { background: var(--accent); }

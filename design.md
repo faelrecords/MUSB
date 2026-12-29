@@ -2,12 +2,9 @@
 
 A Sidehum vem com dois visuais, **Claro** e **Escuro**, e aceita temas em arquivo.
 
-O jeito mais simples de criar um é o editor, que abre no navegador por **Configurações → Aparência → Abrir editor**. Ele é o arquivo `theme-editor.html` e funciona sem internet. Comece do Claro ou do Escuro, ajuste as cores e clique em **Baixar tema**.
+O jeito mais simples de criar um é o editor, que abre no navegador por **Configurações → Aparência → Abrir editor**. Ele é o arquivo `theme-editor.html`, funciona sem internet e tem português e inglês. Comece do Claro ou do Escuro, ajuste as cores e clique em **Baixar tema**.
 
-Para usar o arquivo na Sidehum, em **Configurações → Aparência**:
-
-- **Importar** abre um arquivo e já aplica o tema; ou
-- **Abrir pasta** mostra a pasta `Temas`. Coloque os arquivos nela e clique em **Recarregar**, e eles entram na lista.
+Para usar o arquivo na Sidehum, clique em **Importar**, na mesma tela. O tema já é aplicado e entra na lista.
 
 ## Formato
 
@@ -65,4 +62,4 @@ A sombra e as cores das baterias se ajustam sozinhas, conforme o fundo seja clar
 
 ## Onde ficam
 
-O editor guarda os seus temas só no navegador. A Sidehum mantém uma lista própria, com os temas importados e os da pasta `Temas`. Nada disso é enviado pela internet.
+O editor guarda os seus temas só no navegador. A Sidehum mantém uma lista própria, com os temas importados. Nada disso é enviado pela internet.

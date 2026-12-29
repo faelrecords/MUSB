@@ -1,4 +1,5 @@
-import { activeLyricsLine, parseSyncedLyrics } from './lyrics'
+import { defaultSettings } from './defaults'
+import { activeLyricsLine, parseSyncedLyrics, showsLyrics } from './lyrics'
 
 describe('letra sincronizada', () => {
   it('lê os tempos, ignora os dados do arquivo e ordena as linhas', () => {
@@ -14,5 +15,25 @@ describe('letra sincronizada', () => {
     const lines = parseSyncedLyrics('[00:10.00] a\n[00:20.00] b')
     expect([0, 9.9, 10, 19.9, 20, 500].map(position => activeLyricsLine(lines, position))).toEqual([-1, -1, 0, 0, 1, 1])
     expect(activeLyricsLine([], 10)).toBe(-1)
+  })
+})
+
+describe('quando a letra pode ser buscada', () => {
+  const allowed = (patch: Partial<typeof defaultSettings>) => showsLyrics({ ...defaultSettings, welcomeDone: true, sidebarLyrics: true, ...patch })
+
+  it.each(['left', 'right', 'top', 'bottom'] as const)('em %s, nunca antes de fechar as boas-vindas', edge => {
+    expect(allowed({ edge })).toBe(true)
+    expect(allowed({ edge, welcomeDone: false })).toBe(false)
+  })
+
+  it.each(['left', 'right'] as const)('em %s, só com a opção ligada e o card aberto', edge => {
+    expect(allowed({ edge, sidebarLyrics: false })).toBe(false)
+    expect(allowed({ edge, collapsedCards: ['media'] })).toBe(false)
+    expect(allowed({ edge, hiddenCards: ['media'] })).toBe(false)
+    expect(allowed({ edge, collapsedCards: ['audio'], hiddenCards: ['audio'] })).toBe(true)
+  })
+
+  it.each(['top', 'bottom'] as const)('em %s, as opções da lateral não valem', edge => {
+    expect(allowed({ edge, sidebarLyrics: false, collapsedCards: ['media'], hiddenCards: ['media'] })).toBe(true)
   })
 })

@@ -14,8 +14,8 @@ describe('schemas persistidos', () => {
     expect(settingsPatchSchema.safeParse({ videoVolume: 50 }).success).toBe(false)
     expect(settingsPatchSchema.parse({ panelView: 'scenes' })).toEqual({ panelView: 'scenes' })
     expect(settingsPatchSchema.safeParse({ panelView: 'capa' }).success).toBe(false)
-    expect(settingsPatchSchema.safeParse({ cardOrder: ['media', 'market', 'calendar'] }).success).toBe(false)
-    expect(settingsPatchSchema.safeParse({ cardOrder: ['media', 'media', 'calendar'] }).success).toBe(false)
+    expect(settingsPatchSchema.safeParse({ cardOrder: ['media', 'calendar'] }).success).toBe(false)
+    expect(settingsPatchSchema.safeParse({ cardOrder: ['media', 'media'] }).success).toBe(false)
   })
 
   it('mostra a letra em arquivos salvos antes de existir a escolha', () => {
@@ -24,11 +24,11 @@ describe('schemas persistidos', () => {
   })
 
   it('abre um arquivo da 0.15 mantendo as preferências e a ordem dos cards que ficaram', () => {
-    const settings = { ...createDefaultState().settings, edge: 'top', displayId: 'monitor-2', startWithWindows: true, cardOrder: ['shortcuts', 'audio', 'calendar', 'market', 'media'], collapsedCards: ['shortcuts', 'market', 'calendar'], videoVolume: 80, selectedPlaylistId: null }
+    const settings = { ...createDefaultState().settings, edge: 'top', displayId: 'monitor-2', startWithWindows: true, cardOrder: ['shortcuts', 'audio', 'calendar', 'market', 'media'], collapsedCards: ['shortcuts', 'audio', 'calendar'], videoVolume: 80, selectedPlaylistId: null }
     const saved = { version: 3, settings, shortcutGroups: [], shortcuts: [{ name: 'Pasta' }], playlists: [], focusLinks: [] }
     const migrated = persistedStateSchema.parse(migrateState(saved))
     expect(Object.keys(migrated)).toEqual(['version', 'settings'])
-    expect(migrated.settings).toMatchObject({ edge: 'top', displayId: 'monitor-2', startWithWindows: true, cardOrder: ['audio', 'calendar', 'media'], collapsedCards: ['calendar'] })
+    expect(migrated.settings).toMatchObject({ edge: 'top', displayId: 'monitor-2', startWithWindows: true, cardOrder: ['audio', 'media'], collapsedCards: ['audio'] })
     expect(migrated.settings).not.toHaveProperty('videoVolume')
     expect(hasDiscontinuedData(saved)).toBe(true)
     expect(hasDiscontinuedData({ ...saved, shortcuts: [] })).toBe(false)
@@ -60,15 +60,51 @@ describe('schemas persistidos', () => {
   })
 
   it('arquivo da 0.18 abre sem perder nada: segue o Windows, mostra tudo e não repete as boas-vindas', () => {
-    const { appearance: _a, hiddenCards: _h, showBatteries: _b, welcomeDone: _w, ...saved } = { ...createDefaultState().settings, edge: 'bottom' as const, quickDisplaySwitch: true, globalHotkey: 'Ctrl+Alt+M' }
-    expect(persistedStateSchema.parse(migrateState({ version: 3, settings: saved })).settings).toEqual({ ...saved, appearance: 'system', hiddenCards: [], showBatteries: true, welcomeDone: true })
+    const { appearance: _a, hiddenCards: _h, showBatteries: _b, welcomeDone: _w, language: _l, sidebarLyrics: _s, checkUpdates: _c, ...saved } = { ...createDefaultState().settings, edge: 'bottom' as const, globalHotkey: 'Ctrl+Alt+M' }
+    expect(persistedStateSchema.parse(migrateState({ version: 3, settings: { ...saved, quickDisplaySwitch: true } })).settings).toEqual({ ...saved, appearance: 'system', hiddenCards: [], showBatteries: true, welcomeDone: true, language: 'system', sidebarLyrics: false, checkUpdates: true })
+  })
+
+  it('a letra na lateral só começa ligada em instalação nova; quem já usava liga quando quiser', () => {
+    const open = (raw: Record<string, unknown>) => persistedStateSchema.parse(migrateState(raw)).settings.sidebarLyrics
+    const { sidebarLyrics, ...saved } = createDefaultState().settings
+    expect(sidebarLyrics).toBe(true)
+    for (const version of [1, 2, 3]) expect(open({ version, settings: saved })).toBe(false)
+    expect(open({ version: 1, settings: {} })).toBe(false)
+    expect(open({ version: 3, settings: { ...saved, sidebarLyrics: true } })).toBe(true)
   })
 
   it('guarda os cards escondidos e descarta os que não existem', () => {
     const open = (hiddenCards: string[]) => persistedStateSchema.parse(migrateState({ version: 3, settings: { ...createDefaultState().settings, hiddenCards } })).settings.hiddenCards
-    expect(open(['audio', 'market', 'calendar'])).toEqual(['audio', 'calendar'])
-    expect(settingsPatchSchema.parse({ hiddenCards: ['media', 'audio', 'calendar'], showBatteries: false })).toEqual({ hiddenCards: ['media', 'audio', 'calendar'], showBatteries: false })
+    expect(open(['audio', 'market', 'calendar'])).toEqual(['audio'])
+    expect(settingsPatchSchema.parse({ hiddenCards: ['media', 'audio'], showBatteries: false })).toEqual({ hiddenCards: ['media', 'audio'], showBatteries: false })
     expect(settingsPatchSchema.safeParse({ hiddenCards: ['market'] }).success).toBe(false)
+  })
+
+  it('cada fonte de som ocultada vira o app dela, sem repetir e sem perder nenhum', () => {
+    const open = (hiddenAudioApps: unknown) => persistedStateSchema.parse(migrateState({ version: 3, settings: { ...createDefaultState().settings, hiddenAudioApps } })).settings.hiddenAudioApps
+    const source = (path: string, rest: string) => `session:{0.0.0.00000000}.{4b2f0c5e-0000-4000-8000-000000000001}|${path}%b{00000000-0000-0000-0000-000000000000}|${rest}`
+    const folder = '\\Device\\HarddiskVolume3\\Program Files'
+    const windowsText = '@%SystemRoot%\\System32\\AudioSrv.Dll,-202'
+    const saved = [
+      { id: 'steam', name: 'Steam' },
+      { id: source(`${folder}\\Google\\chrome.exe`, '23%b57488'), name: 'Google Chrome · Sessão 1' },
+      { id: 'adobe premiere pro', name: 'Adobe Premiere Pro 2024' },
+      { id: 'chrome', name: 'Google Chrome' },
+      { id: source(`${folder}\\Adobe\\Adobe Premiere Pro.exe`, '37%b72864'), name: 'Adobe Premiere 2026 · Sessão 1' },
+      { id: source('#', '37%b#'), name: 'Adobe Premiere 2026 · Sessão 2' },
+      { id: 'shellhost', name: windowsText },
+      { id: source(`${folder}\\WSL\\msrdc.exe`, '1%b35764'), name: 'Áudio do RemoteApp · Sessão 1' },
+      { id: source(`${folder}\\WSL\\msrdc.exe`, '5%b40140'), name: 'Áudio do RemoteApp · Sessão 2' },
+      { id: source(`${folder}\\Jogos\\Meu.Jogo.EXE`, '2%b99'), name: windowsText }
+    ]
+    const apps = open(saved)
+    expect(apps).toEqual([
+      { id: 'steam', name: 'Steam' }, { id: 'chrome', name: 'Google Chrome' }, { id: 'adobe premiere pro', name: 'Adobe Premiere Pro 2024' },
+      { id: 'shellhost', name: 'Shellhost' }, { id: 'msrdc', name: 'Áudio do RemoteApp' }, { id: 'meu.jogo', name: 'Meu.Jogo' }
+    ])
+    expect(open(apps)).toEqual(apps)
+    expect(open(undefined)).toEqual([])
+    expect(open([null, {}])).toEqual([])
   })
 
   it('os textos das duas paletas são legíveis em todos os fundos em que aparecem', () => {

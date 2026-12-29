@@ -1,5 +1,8 @@
 import type { Settings, ThemeColors } from './types'
 
+/** Error code of the import. Errors cross to the page as text, so the page finds this code in it and shows its own words. */
+export const THEME_TOO_BIG = 'theme-too-big'
+
 /** The two looks that come with Sidehum. Settings call both "midnight", the id that every version accepts. */
 export const builtInPalettes: Record<'light' | 'dark', ThemeColors> = {
   light: {

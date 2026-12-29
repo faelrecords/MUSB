@@ -1,4 +1,4 @@
-import { chooseDisplay, fitInside } from './windowBounds'
+import { chooseDisplay, fitInside, inDeskOrder } from './windowBounds'
 
 describe('monitor da barra', () => {
   const laptop = { id: 1 }, desk = { id: 2 }, tv = { id: 3 }
@@ -16,6 +16,15 @@ describe('monitor da barra', () => {
   it('sem escolha, segue o principal', () => {
     expect(chooseDisplay([laptop, desk], laptop, null)).toBe(laptop)
     expect(chooseDisplay([laptop, desk], desk, null)).toBe(desk)
+  })
+})
+
+describe('números dos monitores', () => {
+  it('seguem a mesa da esquerda para a direita e de cima para baixo, sem depender da ordem do Windows', () => {
+    const at = (id: string, x: number, y: number) => ({ id, bounds: { x, y, width: 1920, height: 1080 } })
+    const windows = [at('meio', 0, 0), at('direita', 1920, 0), at('esquerda', -1920, 0), at('embaixo', 0, 1080)]
+    expect(inDeskOrder(windows).map(display => display.id)).toEqual(['esquerda', 'meio', 'embaixo', 'direita'])
+    expect(windows[0]!.id).toBe('meio')
   })
 })
 

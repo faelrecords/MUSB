@@ -1,67 +1,75 @@
-import { useEffect, useState } from 'react'
-import { AppWindow, EyeOff, Volume2, VolumeX } from 'lucide-react'
-import type { AppSnapshot, AudioSession, AudioSnapshot, Settings } from '../../../shared/types'
+import { useState } from 'react'
+import { AppWindow, ChevronDown, EyeOff, Volume2, VolumeX } from 'lucide-react'
+import { isSpotify } from '../../../shared/media'
+import { texts, type Texts } from '../../../shared/i18n'
+import type { AppSnapshot, AudioSnapshot, Settings } from '../../../shared/types'
+import { audioApps, isRecent, setAppMuted, type AudioApp, type HeardApps } from '../lib/audioApps'
+import { useTexts } from '../lib/texts'
 import { Modal } from './Common'
+import { useAppVolume, VolumeSlider } from './SongVolume'
 
-function audioAppId(session: Pick<AudioSession, 'processName' | 'name'>): string {
-  return (session.processName.trim() || session.name.trim()).toLocaleLowerCase('pt-BR')
+interface MixerProps {
+  snapshot: AudioSnapshot
+  heard: HeardApps
+  now: number
+  state: AppSnapshot
+  onState(state: AppSnapshot): void
+  onToast(message: string): void
 }
 
-function audioSessionId(session: AudioSession, duplicateApps: Set<string>): string {
-  const appId = audioAppId(session)
-  return duplicateApps.has(appId) ? `session:${session.id}` : appId
-}
+/** The name given by the Windows helper when it finds none is kept in the settings as it came, and only translated on the screen. */
+const shownName = (name: string, { mixer }: Texts) => name === texts.pt.mixer.unknownApp ? mixer.unknownApp : name
 
-export function AudioMixerCard({ snapshot, state, onState, onToast }: { snapshot: AudioSnapshot; state: AppSnapshot; onState(state: AppSnapshot): void; onToast(message: string): void }) {
+/** One line for each app. Spotify and the apps heard in the last minutes come first; the others wait behind a button. */
+export function AudioMixerCard({ snapshot, heard, now, state, onState, onToast }: MixerProps) {
+  const t = useTexts(), { bar, mixer } = t
   const [showHidden, setShowHidden] = useState(false)
-  const appCounts = new Map<string, number>()
-  snapshot.sessions.forEach(session => appCounts.set(audioAppId(session), (appCounts.get(audioAppId(session)) || 0) + 1))
-  const duplicateApps = new Set([...appCounts].filter(([, count]) => count > 1).map(([id]) => id))
-  const hidden = new Set(state.settings.hiddenAudioApps.map(item => item.id))
-  const sessions = snapshot.sessions.filter(session => !hidden.has(audioSessionId(session, duplicateApps)))
-  const hide = async (session: AudioSession, displayName: string) => {
-    const id = audioSessionId(session, duplicateApps)
-    if (!id) return
+  const [showAll, setShowAll] = useState(false)
+  const { hiddenAudioApps } = state.settings
+  const apps = audioApps(snapshot.sessions).filter(app => !hiddenAudioApps.some(hidden => hidden.id === app.id))
+  const inUse = (app: AudioApp) => isSpotify(app.sessions[0]!.processName) || isRecent(app, heard, now)
+  const quiet = apps.filter(app => !inUse(app))
+  const shown = [...apps.filter(inUse), ...(showAll ? quiet : [])]
+  const hide = async ({ id, name }: AudioApp) => {
     try {
-      const hiddenAudioApps = [...state.settings.hiddenAudioApps.filter(item => item.id !== id), { id, name: displayName }]
-      onState(await window.sidehum.updateSettings({ hiddenAudioApps }))
-      onToast(`${displayName} foi ocultado do mixer.`)
-    } catch (error) { onToast(error instanceof Error ? error.message : 'Não foi possível ocultar o aplicativo.') }
+      onState(await window.sidehum.updateSettings({ hiddenAudioApps: [...hiddenAudioApps, { id, name }] }))
+      onToast(mixer.hid(shownName(name, t)))
+    } catch { onToast(mixer.notHid) }
   }
   const restore = async (id: string, name: string) => {
     try {
-      const hiddenAudioApps = state.settings.hiddenAudioApps.filter(item => item.id !== id)
-      onState(await window.sidehum.updateSettings({ hiddenAudioApps }))
-      onToast(`${name} voltou ao mixer.`)
-      if (!hiddenAudioApps.length) setShowHidden(false)
-    } catch (error) { onToast(error instanceof Error ? error.message : 'Não foi possível restaurar o aplicativo.') }
+      const remaining = hiddenAudioApps.filter(item => item.id !== id)
+      onState(await window.sidehum.updateSettings({ hiddenAudioApps: remaining }))
+      onToast(mixer.shown(shownName(name, t)))
+      if (!remaining.length) setShowHidden(false)
+    } catch { onToast(mixer.notShown) }
   }
+  const empty = !snapshot.available ? mixer.unavailable
+    : quiet.length || !snapshot.sessions.length ? mixer.quiet
+      : mixer.allHidden
   return <section className="card" id="audio">
-    <div className="section-heading"><span>Mixer de volume</span>{state.settings.hiddenAudioApps.length > 0 && <button className="audio-hidden-count" onClick={() => setShowHidden(true)} aria-label={`Apps ocultos: ${state.settings.hiddenAudioApps.length}`} title="Ver os apps ocultos"><EyeOff size={14} />{state.settings.hiddenAudioApps.length}</button>}</div>
-    {sessions.length ? <div className="audio-session-list">{sessions.map(session => {
-      const siblings = snapshot.sessions.filter(item => audioAppId(item) === audioAppId(session))
-      const displayName = siblings.length > 1 ? `${session.name} · Sessão ${siblings.findIndex(item => item.id === session.id) + 1}` : session.name
-      return <AudioSessionRow key={session.id} session={session} displayName={displayName} onHide={() => void hide(session, displayName)} />
-    })}</div> : <div className="audio-empty"><span>{snapshot.available ? (state.settings.hiddenAudioApps.length ? 'Todos os apps ativos estão ocultos.' : 'Nenhum app usando áudio agora.') : 'Mixer de áudio indisponível.'}</span></div>}
-    {showHidden && <Modal title="Apps ocultos do mixer" onClose={() => setShowHidden(false)}><HiddenAudioAppsList items={state.settings.hiddenAudioApps} onRestore={(id, name) => void restore(id, name)} /></Modal>}
+    <div className="section-heading"><span>{bar.cards.audio}</span>{hiddenAudioApps.length > 0 && <button className="audio-hidden-count" onClick={() => setShowHidden(true)} aria-label={mixer.hiddenCount(hiddenAudioApps.length)} title={mixer.seeHidden}><EyeOff size={14} />{hiddenAudioApps.length}</button>}</div>
+    {shown.length ? <div className="audio-app-list">{shown.map(app => <AudioAppRow key={app.id} app={app} onHide={() => void hide(app)} />)}</div> : <div className="audio-empty">{empty}</div>}
+    {quiet.length > 0 && <button className="audio-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? mixer.less : mixer.more(quiet.length)}<ChevronDown size={14} /></button>}
+    {showHidden && <Modal title={mixer.hiddenTitle} onClose={() => setShowHidden(false)}><HiddenAudioAppsList items={hiddenAudioApps} onRestore={(id, name) => void restore(id, name)} /></Modal>}
   </section>
 }
 
-function AudioSessionRow({ session, displayName, onHide }: { session: AudioSession; displayName: string; onHide(): void }) {
-  const [volume, setVolume] = useState(session.volume)
-  useEffect(() => setVolume(session.volume), [session.volume])
-  const setMuted = () => void window.sidehum.setAudioMuted(session.id, !session.muted)
-  return <div className={`audio-session-row${session.muted ? ' muted' : ''}`}>
-    <span className="audio-app-icon">{session.iconDataUrl ? <img src={session.iconDataUrl} alt="" /> : <AppWindow size={20} />}</span>
-    <div className="audio-session-control">
-      <div className="audio-session-label"><strong title={displayName}>{displayName}</strong><output>{session.muted ? 'Mudo' : `${volume}%`}</output></div>
-      <input className="audio-volume-slider" type="range" min={0} max={100} step={1} value={volume} aria-label={`Volume de ${displayName}`} style={{ '--audio-volume': `${volume}%` } as React.CSSProperties} onChange={event => { const next = Number(event.target.value); setVolume(next); void window.sidehum.setAudioVolume(session.id, next) }} />
+function AudioAppRow({ app, onHide }: { app: AudioApp; onHide(): void }) {
+  const t = useTexts(), { mixer } = t
+  const { muted } = app, name = shownName(app.name, t)
+  const [volume, setVolume] = useAppVolume(app)
+  return <div className={`audio-app${muted ? ' muted' : ''}`}>
+    <span className="audio-app-icon">{app.iconDataUrl ? <img src={app.iconDataUrl} alt="" /> : <AppWindow size={20} />}</span>
+    <div className="audio-app-control">
+      <div className="audio-app-label"><strong title={name}>{name}</strong><button className="audio-hide" onClick={onHide} aria-label={mixer.hideApp(name)} title={mixer.hide}><EyeOff size={14} /></button><output>{muted ? mixer.muted : `${volume}%`}</output></div>
+      <VolumeSlider volume={volume} label={mixer.volumeOf(name)} onChange={setVolume} />
     </div>
-    <button className="ibtn audio-mute" onClick={setMuted} aria-label={`${session.muted ? 'Ativar' : 'Silenciar'} ${displayName}`} title={session.muted ? 'Ativar som' : 'Silenciar'}>{session.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
-    <button className="ibtn" onClick={onHide} aria-label={`Ocultar ${displayName} do mixer`} title="Ocultar do mixer"><EyeOff size={16} /></button>
+    <button className="ibtn audio-mute" onClick={() => setAppMuted(app, !muted)} aria-label={muted ? mixer.unmuteApp(name) : mixer.muteApp(name)} title={muted ? mixer.unmute : mixer.mute}>{muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
   </div>
 }
 
 export function HiddenAudioAppsList({ items, onRestore }: { items: Settings['hiddenAudioApps']; onRestore(id: string, name: string): void }) {
-  return items.length ? <div className="hidden-audio-list">{items.map(item => <div className="row" key={item.id}><span className="row-text"><strong>{item.name}</strong></span><button className="btn" onClick={() => onRestore(item.id, item.name)} aria-label={`Restaurar ${item.name} no mixer`}>Mostrar</button></div>)}</div> : <p className="audio-empty">Nenhum app oculto.</p>
+  const t = useTexts(), { mixer } = t
+  return items.length ? <div className="hidden-audio-list">{items.map(item => <div className="row" key={item.id}><span className="row-text"><strong>{shownName(item.name, t)}</strong></span><button className="btn" onClick={() => onRestore(item.id, item.name)} aria-label={mixer.showApp(shownName(item.name, t))}>{mixer.show}</button></div>)}</div> : <p className="audio-empty">{mixer.noHidden}</p>
 }

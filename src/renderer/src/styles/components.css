@@ -2,6 +2,9 @@
 .ibtn { flex: none; width: var(--target); height: var(--target); display: grid; place-items: center; border-radius: var(--radius); color: var(--muted); transition: background 150ms ease, color 150ms ease; }
 .ibtn:hover:not(:disabled) { color: var(--text); background: var(--hover); }
 .ibtn:disabled { opacity: .35; }
+.news-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.settings-button { position: relative; }
+.settings-button .news-dot { position: absolute; top: 5px; right: 5px; }
 .btn { flex: none; min-height: 32px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius); font-size: var(--text-body); font-weight: 500; color: var(--text); background: var(--control); transition: background 150ms ease; }
 .btn:hover { background: var(--hover); }
 .btn.danger { color: var(--danger); }
@@ -43,7 +46,13 @@
 .timeline:disabled { opacity: .5; }
 
 /* Song */
-.album-cover { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 12px; color: var(--muted); background: var(--control) center / cover; }
+/* The cover is a record: black edge, light grooves and a hole. 24 frames per second, because turning it on every screen frame was most of the GPU use. */
+.album-cover { --hole: 16%; flex: none; position: relative; width: 66px; height: 66px; display: grid; place-items: center; border-radius: 50%; color: #a5b0b7; background: #0a0c0e; }
+.album-cover > span { position: absolute; inset: 4%; border-radius: 50%; background: #262b2f center / cover; animation: spin 8s steps(192) infinite paused; }
+.album-cover.playing > span { animation-play-state: running; }
+.album-cover::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 5px, rgba(0,0,0,.2) 6px, transparent 7px), conic-gradient(from 25deg, transparent, rgba(255,255,255,.2) 24deg, transparent 48deg 180deg, rgba(255,255,255,.14) 204deg, transparent 228deg); }
+.album-cover > i { position: absolute; z-index: 1; width: var(--hole); height: var(--hole); border: 2px solid rgba(255,255,255,.75); border-radius: 50%; background: #0a0c0e; }
+.album-cover > svg { position: relative; z-index: 1; }
 .media-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .media-copy strong, .media-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-copy strong { font-size: var(--text-song); line-height: 1.3; }

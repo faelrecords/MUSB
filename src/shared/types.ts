@@ -1,9 +1,12 @@
 export type SidebarEdge = 'left' | 'right' | 'top' | 'bottom'
-export type CardId = 'media' | 'audio' | 'calendar'
+export type CardId = 'media' | 'audio'
 export type MediaCommand = 'previous' | 'toggle' | 'next'
 /** What the panel shows for a song that has lyrics. */
 export type PanelView = 'lyrics' | 'scenes'
 export type ThemePreset = 'midnight' | 'custom'
+/** The languages the app is written in. */
+export type Language = 'pt' | 'en'
+export type LanguageChoice = 'system' | Language
 /** Light or dark look, used while no imported theme is active. */
 export type Appearance = 'system' | 'light' | 'dark'
 
@@ -45,8 +48,8 @@ export interface HiddenAudioApp {
 export interface Settings {
   edge: SidebarEdge
   displayId: string | null
-  quickDisplaySwitch: boolean
   startWithWindows: boolean
+  language: LanguageChoice
   globalHotkey: string | null
   cardOrder: CardId[]
   collapsedCards: CardId[]
@@ -58,6 +61,10 @@ export interface Settings {
   themeLibrary: ThemeDefinition[]
   hiddenAudioApps: HiddenAudioApp[]
   panelView: PanelView
+  /** Lyrics, or the scenes, also in the bar at the left or at the right. */
+  sidebarLyrics: boolean
+  /** Asks GitHub once a day if there is a new version. */
+  checkUpdates: boolean
   /** False only in a new installation, until the first screen is closed. */
   welcomeDone: boolean
 }
@@ -69,8 +76,12 @@ export interface PersistedState {
 
 export interface DisplayOption {
   id: string
+  /** Order on the desk, from left to right. */
+  number: number
   label: string
   primary: boolean
+  width: number
+  height: number
 }
 
 export interface MediaCapabilities {
@@ -108,6 +119,8 @@ export interface AudioSession {
   processId: number
   volume: number
   muted: boolean
+  /** Playing right now. */
+  active: boolean
   iconDataUrl: string | null
 }
 
@@ -138,6 +151,12 @@ export interface AppSnapshot extends PersistedState {
   displays: DisplayOption[]
   nativeAvailable: boolean
   hotkeyRegistered: boolean
+  /** A version newer than this one, when there is one to download. */
+  newVersion: string | null
+  /** Used while the person has not chosen a language. */
+  systemLanguage: Language
+  /** Region set in Windows, such as pt-BR, for the way the time and the date are written. */
+  region: string
 }
 
 export interface LyricsTrack {
@@ -172,9 +191,9 @@ export interface SidehumApi {
   setAudioMuted(sessionId: string, muted: boolean): Promise<boolean>
   getPeripheralBatteries(): Promise<PeripheralBatterySnapshot>
   importTheme(): Promise<AppSnapshot | null>
-  loadThemeFolder(): Promise<{ state: AppSnapshot; loaded: number; ignored: number }>
-  openThemeFolder(): Promise<{ ok: boolean; error?: string }>
   openThemeEditor(): Promise<{ ok: boolean; error?: string }>
+  /** Opens the download page in the browser. */
+  openDownload(): Promise<void>
   quit(): Promise<void>
   onState(callback: (state: AppSnapshot) => void): () => void
   onMedia(callback: (snapshot: MediaSnapshot) => void): () => void

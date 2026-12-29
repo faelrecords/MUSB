@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Editor de temas da Sidehum</title>
+<title>Sidehum</title>
 <style>
 /* The page itself. It follows the light and dark of the browser and never uses the colours being edited. */
 :root { color-scheme: light dark; --ui-bg: #f5f6f7; --ui-panel: #fff; --ui-control: #eceff1; --ui-hover: #dfe4e7; --ui-line: #e3e7ea; --ui-text: #0b0f12; --ui-muted: #5b6770; --ui-accent: #12803c; --ui-accent-hover: #0f6b33; --ui-on-accent: #fff; --ui-danger: #b42318; }
@@ -28,6 +28,8 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 .field { display: block; }
 .field span { display: block; margin-bottom: 6px; }
 #name { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--ui-line); border-radius: 10px; color: inherit; background: var(--ui-bg); }
+.top .segmented { margin: 0; }
+.top .segmented button { padding: 0 12px; }
 .segmented { margin-top: 6px; padding: 3px; display: flex; gap: 2px; border-radius: 10px; background: var(--ui-control); }
 .segmented button { flex: 1; min-height: 32px; border-radius: 7px; color: var(--ui-muted); font-weight: 500; }
 .segmented button:hover { color: var(--ui-text); }
@@ -67,7 +69,7 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 .theme p, .theme small { color: var(--muted); font-size: 12px; }
 .icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
 .icon:hover { color: var(--text); background: var(--hover); }
-.sidebar { flex: none; width: 320px; height: 706px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+.sidebar { flex: none; width: 320px; height: 420px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
 .sidebar header { height: 56px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 2px; }
 .sidebar header strong { font-size: 17px; }
 .sidebar header span { flex: 1; margin-left: 8px; color: var(--muted); }
@@ -94,12 +96,9 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 .app .track { margin: 6px 0; }
 .app.muted { --fill: var(--muted); }
 .app.muted svg { color: var(--danger); }
-.days { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; font-size: 12px; }
-.days > * { width: 30px; height: 30px; display: grid; place-items: center; }
-.days b { height: 22px; color: var(--muted); font-size: 11px; font-weight: 500; }
-.days .today { border-radius: 50%; color: var(--accent-text); background: var(--accent); font-weight: 600; }
-.sidebar footer { padding: 8px 12px; display: flex; align-items: center; gap: 2px; border-top: 1px solid var(--border); background: var(--soft); }
-.selected { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.sidebar footer svg { color: var(--muted); }
+.sidebar footer span + svg { margin-left: 8px; }
+.sidebar footer { padding: 8px 12px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; border-top: 1px solid var(--border); background: var(--soft); }
 .bar { padding: 16px; display: grid; gap: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--soft); }
 .lyrics { padding: 14px 18px; border-radius: 14px; font-size: 15px; font-weight: 600; background: var(--control); }
 .lyrics p { font-size: inherit; line-height: 30px; }
@@ -122,42 +121,42 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 <main class="shell">
   <header class="top">
     <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0e1113"/><path d="M17.6 11.3C16.6 9.3 14.6 8.3 12.3 8.3 9.1 8.3 7 10 7 12.3 7 18 18.2 14 18.2 19.7 18.2 22 16 23.7 12.6 23.7 9.9 23.7 7.7 22.6 6.7 20.6M25 6.9v18.2" fill="none" stroke="#1ed760" stroke-width="3.4" stroke-linecap="round"/></svg>
-    <div><h1>Editor de temas da Sidehum</h1><p>Escolha as cores e baixe o arquivo. Na Sidehum, abra <strong>Configurações → Aparência</strong> e clique em <strong>Importar</strong>.</p></div>
-    <div class="actions"><label class="btn">Abrir arquivo<input id="import" type="file" accept=".json,.sidehum-theme,.musb-theme,application/json"></label><button type="button" id="download" class="btn primary">Baixar tema</button></div>
+    <div><h1 data-t="title"></h1><p data-t="how"></p></div>
+    <div class="segmented" role="group" data-t-label="language"><button type="button" data-language="pt" lang="pt-BR">Português</button><button type="button" data-language="en" lang="en">English</button></div>
+    <div class="actions"><label class="btn"><span data-t="open"></span><input id="import" type="file" accept=".json,.sidehum-theme,.musb-theme,application/json"></label><button type="button" id="download" class="btn primary" data-t="download"></button></div>
   </header>
   <div class="layout">
-    <section class="box" aria-label="Cores">
-      <label class="field"><span>Nome do tema</span><input id="name" maxlength="60" value="Meu tema"></label>
-      <div><span id="start">Começar do</span><div class="segmented" role="group" aria-labelledby="start"><button type="button" data-base="light">Claro</button><button type="button" data-base="dark">Escuro</button></div></div>
+    <section class="box" data-t-label="colors">
+      <label class="field"><span data-t="name"></span><input id="name" maxlength="60"></label>
+      <div><span id="start" data-t="startFrom"></span><div class="segmented" role="group" aria-labelledby="start"><button type="button" data-base="light" data-t="light"></button><button type="button" data-base="dark" data-t="dark"></button></div></div>
       <div id="colors"></div>
-      <h2>Meus temas</h2>
+      <h2 data-t="myThemes"></h2>
       <div id="library"></div>
-      <div class="actions"><button type="button" id="save" class="btn">Guardar este</button><button type="button" id="remove" class="btn danger" hidden>Excluir</button></div>
-      <p class="hint">Ficam só neste navegador. Nada é enviado pela internet.</p>
+      <div class="actions"><button type="button" id="save" class="btn" data-t="keep"></button><button type="button" id="remove" class="btn danger" data-t="remove" hidden></button></div>
+      <p class="hint" data-t="privacy"></p>
     </section>
-    <section class="box preview" aria-label="Prévia">
-      <h2>Prévia</h2>
+    <section class="box preview" data-t-label="preview">
+      <h2 data-t="preview"></h2>
       <div class="stage">
         <div class="theme sidebar" inert>
           <header><strong>14:46</strong><span id="date"></span><i class="icon"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></i><i class="icon"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></i></header>
           <div class="cards">
-            <div class="card"><strong>Agora tocando</strong>
+            <div class="card"><strong data-t="nowPlaying"></strong>
               <div class="song"><i class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></i><div><strong>Maré de Vidro</strong><span>Farol Norte</span></div></div>
               <div class="track" style="--at:32%"></div><div class="times"><span>1:08</span><span>3:32</span></div>
               <div class="controls"><i class="icon" style="color:var(--text)"><svg viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14"/></svg></i><i class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></i><i class="icon" style="color:var(--text)"><svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg></i></div>
             </div>
-            <div class="card"><strong>Mixer de volume</strong>
-              <div class="app"><i></i><div><span>Música <small>64%</small></span><div class="track" style="--at:64%"></div></div><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></div>
-              <div class="app muted"><i></i><div><span>Navegador <small>Mudo</small></span><div class="track" style="--at:38%"></div></div><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/></svg></div>
+            <div class="card"><strong data-t="mixer"></strong>
+              <div class="app"><i></i><div><span><span data-t="music"></span> <small>64%</small></span><div class="track" style="--at:64%"></div></div><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></div>
+              <div class="app muted"><i></i><div><span><span data-t="browser"></span> <small data-t="muted"></small></span><div class="track" style="--at:38%"></div></div><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/></svg></div>
             </div>
-            <div class="card"><strong id="month"></strong><div id="days" class="days"></div></div>
           </div>
-          <footer><i class="icon selected"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i><i class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i></footer>
+          <footer><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><span>92%</span><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>78%</span></footer>
         </div>
         <div class="parts">
-          <div><h3>Em cima e embaixo</h3><div class="theme bar"><div class="song"><i class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></i><div><strong>Jardim Elétrico</strong><span>Nina Aurora</span></div></div><div class="lyrics"><p>A linha de agora</p><p>A linha seguinte</p></div></div></div>
-          <div><h3>Janela</h3><div class="theme under"><div class="window"><strong>Título da janela</strong><p>Um texto secundário.</p><div><button type="button" class="main">Principal</button><button type="button">Outro</button><button type="button" class="alert">Sair</button></div></div></div></div>
-          <div><h3>Aviso</h3><div class="theme toast">Tema importado.</div></div>
+          <div><h3 data-t="panel"></h3><div class="theme bar"><div class="song"><i class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></i><div><strong>Flor de Neon</strong><span>Nina Aurora</span></div></div><div class="lyrics"><p data-t="line"></p><p data-t="nextLine"></p></div></div></div>
+          <div><h3 data-t="window"></h3><div class="theme under"><div class="window"><strong data-t="windowTitle"></strong><p data-t="secondary"></p><div><button type="button" class="main" data-t="main"></button><button type="button" data-t="other"></button><button type="button" class="alert" data-t="quit"></button></div></div></div></div>
+          <div><h3 data-t="notice"></h3><div class="theme toast" data-t="imported"></div></div>
         </div>
       </div>
     </section>
@@ -174,29 +173,72 @@ const palettes = {
 const optional = { border: '#333333', scrollbar: '#1ed760', notification: '#173d25', notificationText: '#ecfff3', popup: '#202020', input: '#121212', hover: '#303030', overlay: '#050505', accentText: '#07150c', placeholder: '#777777' }
 // `input` and `placeholder` are part of the format, but nothing on screen uses them, so they only go along in the file.
 const groups = {
-  'Superfícies': { background: 'Fundo', backgroundSoft: 'Rodapé e painel', card: 'Cards', border: 'Linhas', scrollbar: 'Barra de rolagem' },
-  'Texto': { text: 'Texto', muted: 'Texto secundário' },
-  'Botões': { control: 'Botões', hover: 'Botões, sob o mouse', accent: 'Destaque', accentBright: 'Destaque, sob o mouse', accentText: 'Texto sobre o destaque', danger: 'Alerta' },
-  'Janelas e avisos': { popup: 'Janelas', overlay: 'Fundo atrás das janelas', notification: 'Avisos', notificationText: 'Texto dos avisos' }
+  surfaces: ['background', 'backgroundSoft', 'card', 'border', 'scrollbar'],
+  texts: ['text', 'muted'],
+  buttons: ['control', 'hover', 'accent', 'accentBright', 'accentText', 'danger'],
+  windows: ['popup', 'overlay', 'notification', 'notificationText']
+}
+// Both languages must have the same keys. A test checks it, and also that the names of the buttons in Sidehum are the right ones.
+const texts = {
+  pt: {
+    title: 'Editor de temas da Sidehum', how: 'Escolha as cores e baixe o arquivo. Na Sidehum, abra <strong>Configurações → Aparência</strong> e clique em <strong>Importar</strong>.',
+    language: 'Idioma', open: 'Abrir arquivo', download: 'Baixar tema', colors: 'Cores', name: 'Nome do tema', myTheme: 'Meu tema', startFrom: 'Começar do', light: 'Claro', dark: 'Escuro',
+    myThemes: 'Meus temas', keep: 'Guardar este', remove: 'Excluir', privacy: 'Ficam só neste navegador. Nada é enviado pela internet.',
+    preview: 'Prévia', nowPlaying: 'Agora tocando', mixer: 'Mixer de volume', music: 'Música', browser: 'Navegador', muted: 'Mudo', panel: 'Em cima e embaixo', line: 'A linha de agora', nextLine: 'A linha seguinte',
+    window: 'Janela', windowTitle: 'Título da janela', secondary: 'Um texto secundário.', main: 'Principal', other: 'Outro', quit: 'Sair', notice: 'Aviso', imported: 'Tema importado.',
+    surfaces: 'Superfícies', texts: 'Texto', buttons: 'Botões', windows: 'Janelas e avisos',
+    color: { background: 'Fundo', backgroundSoft: 'Rodapé e painel', card: 'Cards', border: 'Linhas', scrollbar: 'Barra de rolagem', text: 'Texto', muted: 'Texto secundário', control: 'Botões', hover: 'Botões, sob o mouse', accent: 'Destaque', accentBright: 'Destaque, sob o mouse', accentText: 'Texto sobre o destaque', danger: 'Alerta', popup: 'Janelas', overlay: 'Fundo atrás das janelas', notification: 'Avisos', notificationText: 'Texto dos avisos' },
+    file: 'tema', saved: 'Arquivo baixado.', notTheme: 'Este arquivo não é um tema da Sidehum.', unreadable: 'Este tema guardado não pôde ser lido.', notKept: 'Este navegador não deixou guardar o tema. Baixe o arquivo para não perder.',
+    leave: 'As cores que você mudou ainda não foram guardadas. Trocar mesmo assim?', kept: name => `“${name}” guardado.`, removed: name => `“${name}” excluído.`, opened: name => `“${name}” aberto.`
+  },
+  en: {
+    title: 'Sidehum theme editor', how: 'Pick the colors and download the file. In Sidehum, open <strong>Settings → Appearance</strong> and click <strong>Import</strong>.',
+    language: 'Language', open: 'Open file', download: 'Download theme', colors: 'Colors', name: 'Theme name', myTheme: 'My theme', startFrom: 'Start from', light: 'Light', dark: 'Dark',
+    myThemes: 'My themes', keep: 'Save this one', remove: 'Delete', privacy: 'Kept only in this browser. Nothing is sent over the internet.',
+    preview: 'Preview', nowPlaying: 'Now playing', mixer: 'Volume mixer', music: 'Music', browser: 'Browser', muted: 'Muted', panel: 'Top and bottom', line: 'The line being sung', nextLine: 'The next line',
+    window: 'Window', windowTitle: 'Window title', secondary: 'Some secondary text.', main: 'Main', other: 'Other', quit: 'Quit', notice: 'Notice', imported: 'Theme imported.',
+    surfaces: 'Surfaces', texts: 'Text', buttons: 'Buttons', windows: 'Windows and notices',
+    color: { background: 'Background', backgroundSoft: 'Footer and panel', card: 'Cards', border: 'Lines', scrollbar: 'Scroll bar', text: 'Text', muted: 'Secondary text', control: 'Buttons', hover: 'Buttons, on hover', accent: 'Accent', accentBright: 'Accent, on hover', accentText: 'Text on the accent', danger: 'Alert', popup: 'Windows', overlay: 'Behind the windows', notification: 'Notices', notificationText: 'Notice text' },
+    file: 'theme', saved: 'File downloaded.', notTheme: 'This file is not a Sidehum theme.', unreadable: 'This saved theme could not be read.', notKept: 'This browser did not allow saving the theme. Download the file so you do not lose it.',
+    leave: 'The colors you changed have not been saved yet. Switch anyway?', kept: name => `“${name}” saved.`, removed: name => `“${name}” deleted.`, opened: name => `“${name}” opened.`
+  }
 }
 const variables = { background: 'bg', backgroundSoft: 'soft', accentBright: 'accent-bright', accentText: 'accent-text', notificationText: 'notification-text' }
 
 const $ = selector => document.querySelector(selector)
 const same = (a, b) => Object.keys(palettes.dark).every(key => a[key] === b[key])
 let colors, saved, selected = null
+let t = texts.pt
 
-for (const [title, fields] of Object.entries(groups)) {
+for (const [title, keys] of Object.entries(groups)) {
   const group = document.createElement('fieldset')
   group.className = 'colors'
-  group.innerHTML = `<legend>${title}</legend>` + Object.entries(fields).map(([key, label]) => `<label class="color"><span>${label}</span><code></code><input type="color" data-key="${key}"></label>`).join('')
+  group.innerHTML = `<legend data-t="${title}"></legend>` + keys.map(key => `<label class="color"><span data-t="color.${key}"></span><code></code><input type="color" data-key="${key}"></label>`).join('')
   $('#colors').append(group)
+}
+
+/** Only changes the words, so the colours being edited stay as they are. */
+function translate(language) {
+  const text = path => path.split('.').reduce((from, key) => from[key], t)
+  const unnamed = !selected && ['', t.myTheme].includes($('#name').value)
+  t = texts[language]
+  if (unnamed) $('#name').value = t.myTheme
+  document.title = t.title
+  document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
+  $('#status').textContent = ''
+  for (const item of document.querySelectorAll('[data-t]')) item.innerHTML = text(item.dataset.t)
+  for (const item of document.querySelectorAll('[data-t-label]')) item.setAttribute('aria-label', text(item.dataset.tLabel))
+  for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed', button.dataset.language === language)
+  const locale = language === 'pt' ? 'pt-BR' : /^en-[A-Z]{2}$/.test(navigator.language) ? navigator.language : 'en-GB'
+  const date = new Date().toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }).replaceAll('.', '')
+  $('#date').textContent = date.charAt(0).toUpperCase() + date.slice(1)
 }
 
 function readTheme(data) {
   if (!['sidehum-theme/v1', 'musb-theme/v1'].includes(data?.schema) || typeof data.colors !== 'object') throw new Error('theme')
   const read = Object.fromEntries(Object.keys(palettes.dark).map(key => [key, String(data.colors[key] ?? optional[key]).toLowerCase()]))
   if (!Object.values(read).every(color => /^#[0-9a-f]{6}$/.test(color))) throw new Error('theme')
-  return { name: String(data.name || 'Meu tema').slice(0, 60), colors: read }
+  return { name: String(data.name || t.myTheme).slice(0, 60), colors: read }
 }
 
 function show(next, name) {
@@ -227,7 +269,7 @@ function refresh() {
     button.onclick = () => {
       if (!keepsWork()) return
       try { const theme = readTheme(item); selected = item.name; show(theme.colors, theme.name) }
-      catch { say('Este tema guardado não pôde ser lido.') }
+      catch { say(t.unreadable) }
     }
     return button
   }))
@@ -236,8 +278,8 @@ function refresh() {
 
 let hide
 const say = text => { $('#status').textContent = text; clearTimeout(hide); hide = setTimeout(() => { $('#status').textContent = '' }, 5000) }
-const keepsWork = () => same(colors, saved) || confirm('As cores que você mudou ainda não foram guardadas. Trocar mesmo assim?')
-const current = () => ({ schema: 'sidehum-theme/v1', name: $('#name').value.trim() || 'Meu tema', colors: { ...colors } })
+const keepsWork = () => same(colors, saved) || confirm(t.leave)
+const current = () => ({ schema: 'sidehum-theme/v1', name: $('#name').value.trim() || t.myTheme, colors: { ...colors } })
 
 // Themes kept with the previous name of the app still show up.
 function library() {
@@ -246,7 +288,7 @@ function library() {
 }
 function keep(items, message) {
   try { localStorage.setItem('sidehum-theme-library', JSON.stringify(items)); say(message) }
-  catch { say('Este navegador não deixou guardar o tema. Baixe o arquivo para não perder.') }
+  catch { say(t.notKept) }
 }
 
 $('#colors').addEventListener('input', event => { colors[event.target.dataset.key] = event.target.value; refresh() })
@@ -255,39 +297,41 @@ $('#save').onclick = () => {
   const theme = current(), sameName = item => item.name.toLocaleLowerCase('pt-BR') === theme.name.toLocaleLowerCase('pt-BR')
   selected = theme.name
   saved = { ...colors }
-  keep([...library().filter(item => !sameName(item)), theme], `“${theme.name}” guardado.`)
+  keep([...library().filter(item => !sameName(item)), theme], t.kept(theme.name))
   refresh()
 }
 $('#remove').onclick = () => {
   const name = selected
   selected = null
-  keep(library().filter(item => item.name !== name), `“${name}” excluído.`)
+  keep(library().filter(item => item.name !== name), t.removed(name))
   refresh()
 }
 $('#download').onclick = () => {
   const theme = current(), link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([JSON.stringify(theme, null, 2)], { type: 'application/json' }))
-  link.download = `${theme.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'tema'}.sidehum-theme.json`
+  link.download = `${theme.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || t.file}.sidehum-theme.json`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   saved = { ...colors }
-  say('Arquivo baixado.')
+  say(t.saved)
 }
 $('#import').onchange = async event => {
   const [file] = event.target.files
   if (!file) return
   try {
     const theme = readTheme(JSON.parse(await file.text()))
-    if (keepsWork()) { selected = null; show(theme.colors, theme.name); say(`“${theme.name}” aberto.`) }
-  } catch { say('Este arquivo não é um tema da Sidehum.') }
+    if (keepsWork()) { selected = null; show(theme.colors, theme.name); say(t.opened(theme.name)) }
+  } catch { say(t.notTheme) }
   event.target.value = ''
 }
 
-const now = new Date(), firstDay = new Date(now.getFullYear(), now.getMonth(), 1).getDay(), dayCount = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-const capital = text => text.charAt(0).toLocaleUpperCase('pt-BR') + text.slice(1)
-$('#date').textContent = capital(now.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replaceAll('.', ''))
-$('#month').textContent = capital(now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }))
-$('#days').innerHTML = [...'DSTQQSS'].map(day => `<b>${day}</b>`).join('') + '<span></span>'.repeat(firstDay) + Array.from({ length: dayCount }, (_, index) => `<span${index + 1 === now.getDate() ? ' class="today"' : ''}>${index + 1}</span>`).join('')
+for (const button of document.querySelectorAll('[data-language]')) button.onclick = () => {
+  translate(button.dataset.language)
+  try { localStorage.setItem('sidehum-theme-language', button.dataset.language) } catch { /* The choice only lasts while the page is open. */ }
+}
+let language
+try { language = localStorage.getItem('sidehum-theme-language') } catch { /* Uses the language of the browser. */ }
+translate(texts[language] ? language : /^pt\b/i.test(navigator.language) ? 'pt' : 'en')
 
 show(palettes[window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'])
 </script>

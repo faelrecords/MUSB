@@ -27,10 +27,10 @@ export function readShortcut(event: Keys): { modifiers: string[]; key: string | 
 
 const labels: Record<string, string> = {
   commandorcontrol: 'Ctrl', cmdorctrl: 'Ctrl', control: 'Ctrl', altgr: 'Ctrl Alt', super: 'Win', meta: 'Win',
-  space: 'Espaço', up: '↑', down: '↓', left: '←', right: '→', pageup: 'Page Up', pagedown: 'Page Down'
+  up: '↑', down: '↓', left: '←', right: '→', pageup: 'Page Up', pagedown: 'Page Down'
 }
 
-/** Keys of a saved shortcut, as they are written on the keyboard. */
-export function shortcutKeys(shortcut: string): string[] {
-  return shortcut.split('+').map(part => part.trim()).filter(Boolean).map(part => labels[part.toLowerCase()] ?? part)
+/** Keys of a saved shortcut, as they are written on the keyboard. Only the name of the space bar changes with the language. */
+export function shortcutKeys(shortcut: string, space: string): string[] {
+  return shortcut.split('+').map(part => part.trim()).filter(Boolean).map(part => part.toLowerCase() === 'space' ? space : labels[part.toLowerCase()] ?? part)
 }

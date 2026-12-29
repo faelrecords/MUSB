@@ -1,32 +1,33 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowDown, ArrowUp, Info, LayoutList, Monitor, Palette, SlidersHorizontal, Trash2, X } from 'lucide-react'
-import { builtInPalettes } from '../../../shared/themes'
-import type { Appearance, CardId, Settings, ThemeColors } from '../../../shared/types'
+import { builtInPalettes, THEME_TOO_BIG } from '../../../shared/themes'
+import type { CardId, Settings, ThemeColors } from '../../../shared/types'
+import { useTexts } from '../lib/texts'
 import { HiddenAudioAppsList } from './AudioMixer'
 import { BrandMark, Toggle } from './Common'
 import { HotkeyField } from './HotkeyField'
-import { Choice, EdgeGroup, Group, messageOf, MonitorGroup, Row, settingsUpdater, useCloseOnEscape, type PageProps } from './SettingsParts'
+import { Choice, EdgeGroup, Group, MonitorGroup, Row, Segmented, settingsUpdater, useCloseOnEscape, type PageProps } from './SettingsParts'
 
 interface SectionProps extends PageProps {
   update(patch: Partial<Settings>): Promise<void>
 }
 
 const sections = [
-  { name: 'Geral', Icon: SlidersHorizontal, Section: GeneralSection },
-  { name: 'Posição', Icon: Monitor, Section: PositionSection },
-  { name: 'Conteúdo', Icon: LayoutList, Section: ContentSection },
-  { name: 'Aparência', Icon: Palette, Section: AppearanceSection },
-  { name: 'Sobre', Icon: Info, Section: AboutSection }
-]
-const cardNames: Record<CardId, string> = { media: 'Agora tocando', audio: 'Mixer de volume', calendar: 'Calendário' }
+  { id: 'general', Icon: SlidersHorizontal, Section: GeneralSection },
+  { id: 'position', Icon: Monitor, Section: PositionSection },
+  { id: 'content', Icon: LayoutList, Section: ContentSection },
+  { id: 'look', Icon: Palette, Section: AppearanceSection },
+  { id: 'about', Icon: Info, Section: AboutSection }
+] as const
 
 /** The whole settings window: sections at the left, the chosen one at the right. */
 export function SettingsWindow({ state, onState, onToast }: PageProps) {
   const [selected, setSelected] = useState(0)
   const tabs = useRef<HTMLDivElement>(null)
-  const { name, Section } = sections[selected]!
+  const t = useTexts()
+  const { id, Section } = sections[selected]!, name = t.settings.sections[id]
   useCloseOnEscape()
-  const update = settingsUpdater({ onState, onToast })
+  const update = settingsUpdater({ onState, onToast }, t)
   const moveByKey = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (!step) return
@@ -37,25 +38,35 @@ export function SettingsWindow({ state, onState, onToast }: PageProps) {
   }
   return <div className="settings-window">
     <nav className="settings-nav">
-      <h1>Configurações</h1>
-      <div ref={tabs} role="tablist" aria-label="Seções" aria-orientation="vertical" onKeyDown={moveByKey}>
-        {sections.map((section, index) => <button key={section.name} role="tab" aria-selected={index === selected} tabIndex={index === selected ? 0 : -1} onClick={() => setSelected(index)}><section.Icon size={18} />{section.name}</button>)}
+      <h1>{t.common.settings}</h1>
+      <div ref={tabs} role="tablist" aria-label={t.settings.sectionsLabel} aria-orientation="vertical" onKeyDown={moveByKey}>
+        {sections.map(({ id, Icon }, index) => {
+          const label = t.settings.sections[id], news = id === 'about' && state.newVersion
+          return <button key={id} role="tab" aria-selected={index === selected} aria-label={news ? `${label}. ${t.common.newVersion(news)}` : undefined} tabIndex={index === selected ? 0 : -1} onClick={() => setSelected(index)}><Icon size={18} />{label}{news && <i className="news-dot" />}</button>
+        })}
       </div>
     </nav>
-    <header className="settings-title"><h2>{name}</h2><button className="ibtn" onClick={() => window.close()} aria-label="Fechar configurações" title="Fechar"><X size={18} /></button></header>
-    <main className="settings-content" role="tabpanel" aria-label={name} key={name}><Section state={state} onState={onState} onToast={onToast} update={update} /></main>
+    <header className="settings-title"><h2>{name}</h2><button className="ibtn" onClick={() => window.close()} aria-label={t.settings.close} title={t.common.close}><X size={18} /></button></header>
+    <main className="settings-content" role="tabpanel" aria-label={name} key={id}><Section state={state} onState={onState} onToast={onToast} update={update} /></main>
   </div>
 }
 
 function GeneralSection({ state, update }: SectionProps) {
+  const { common, settings: t } = useTexts()
   const { settings } = state
   return <>
     <Group>
-      <Toggle label="Abrir com o Windows" checked={settings.startWithWindows} onChange={startWithWindows => void update({ startWithWindows })} />
+      <Toggle label={common.startWithWindows} checked={settings.startWithWindows} onChange={startWithWindows => void update({ startWithWindows })} />
       <HotkeyField value={settings.globalHotkey} registered={state.hotkeyRegistered} onChange={globalHotkey => void update({ globalHotkey })} />
     </Group>
     <Group>
-      <Row title="Sair da Sidehum" note="Fecha a barra e o ícone perto do relógio."><button className="btn danger" onClick={() => void window.sidehum.quit()}>Sair</button></Row>
+      <Row title={t.language} note={t.languageNote}><Segmented label={t.language} options={[['system', t.system], ['pt', 'Português'], ['en', 'English']]} value={settings.language} onChange={language => void update({ language })} /></Row>
+    </Group>
+    <Group>
+      <Toggle label={t.checkUpdates} note={t.checkUpdatesNote} checked={settings.checkUpdates} onChange={checkUpdates => void update({ checkUpdates })} />
+    </Group>
+    <Group>
+      <Row title={t.quit} note={t.quitNote}><button className="btn danger" onClick={() => void window.sidehum.quit()}>{t.quitButton}</button></Row>
     </Group>
   </>
 }
@@ -64,13 +75,11 @@ function PositionSection({ state, update }: SectionProps) {
   return <>
     <EdgeGroup settings={state.settings} update={update} />
     <MonitorGroup state={state} update={update} />
-    <Group>
-      <Toggle label="Troca rápida na lateral" note="Mostra os monitores no rodapé. Passe o mouse em um deles para escolher também o lado." checked={state.settings.quickDisplaySwitch} onChange={quickDisplaySwitch => void update({ quickDisplaySwitch })} />
-    </Group>
   </>
 }
 
 function ContentSection({ state, update }: SectionProps) {
+  const { bar: { cards }, common, mixer, settings: t } = useTexts()
   const { settings } = state
   const move = (index: number, step: number) => {
     const cardOrder = [...settings.cardOrder]
@@ -79,68 +88,57 @@ function ContentSection({ state, update }: SectionProps) {
   }
   const show = (card: CardId, visible: boolean) => void update({ hiddenCards: visible ? settings.hiddenCards.filter(item => item !== card) : [...settings.hiddenCards, card] })
   return <>
-    <Group title="Cards da lateral" note="A ordem aqui é a ordem na barra.">
+    <Group title={t.cards} note={t.cardsNote}>
       {settings.cardOrder.map((card, index) => <div className="row" key={card}>
-        <button className="ibtn" disabled={!index} aria-label={`Subir ${cardNames[card]}`} onClick={() => move(index, -1)}><ArrowUp size={16} /></button>
-        <button className="ibtn" disabled={index === settings.cardOrder.length - 1} aria-label={`Descer ${cardNames[card]}`} onClick={() => move(index, 1)}><ArrowDown size={16} /></button>
-        <Toggle label={cardNames[card]} checked={!settings.hiddenCards.includes(card)} onChange={visible => show(card, visible)} />
+        <button className="ibtn" disabled={!index} aria-label={t.up(cards[card])} onClick={() => move(index, -1)}><ArrowUp size={16} /></button>
+        <button className="ibtn" disabled={index === settings.cardOrder.length - 1} aria-label={t.down(cards[card])} onClick={() => move(index, 1)}><ArrowDown size={16} /></button>
+        <Toggle label={cards[card]} checked={!settings.hiddenCards.includes(card)} onChange={visible => show(card, visible)} />
       </div>)}
     </Group>
-    <Group title="Na barra">
-      <Toggle label="Baterias" note="Mouse, teclado e fone Bluetooth." checked={settings.showBatteries} onChange={showBatteries => void update({ showBatteries })} />
-      <Row title="Em cima e embaixo, mostrar" note="Sem letra disponível, a cena aparece sozinha.">
-        <div className="segmented" role="group" aria-label="Em cima e embaixo, mostrar">{([['lyrics', 'Letra'], ['scenes', 'Cenas']] as const).map(([panelView, label]) => <button key={panelView} aria-pressed={settings.panelView === panelView} onClick={() => void update({ panelView })}>{label}</button>)}</div>
+    <Group title={t.inBar}>
+      <Toggle label={t.batteries} note={t.batteriesNote} checked={settings.showBatteries} onChange={showBatteries => void update({ showBatteries })} />
+      <Toggle label={common.sidebarLyrics} note={`${t.lyricsAlways} ${common.lyricsPrivacy}`} checked={settings.sidebarLyrics} onChange={sidebarLyrics => void update({ sidebarLyrics })} />
+      <Row title={t.panelView} note={t.panelViewNote}>
+        <Segmented label={t.panelView} options={[['lyrics', t.lyrics], ['scenes', t.scenes]]} value={settings.panelView} onChange={panelView => void update({ panelView })} />
       </Row>
     </Group>
-    <Group title="Apps ocultos do mixer">
+    <Group title={mixer.hiddenTitle}>
       <HiddenAudioAppsList items={settings.hiddenAudioApps} onRestore={id => void update({ hiddenAudioApps: settings.hiddenAudioApps.filter(hidden => hidden.id !== id) })} />
     </Group>
   </>
 }
 
-const looks: [Appearance, string][] = [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']]
-
 function AppearanceSection({ state, onState, onToast, update }: SectionProps) {
+  const { look: t, settings: { sections: { look: title }, system } } = useTexts()
   const { settings } = state
   const custom = settings.themePreset === 'custom' ? settings.customTheme?.name : undefined
   const importTheme = async () => {
     try {
       const next = await window.sidehum.importTheme()
-      if (next) { onState(next); onToast(`Tema “${next.settings.customTheme?.name}” importado.`) }
-    } catch (error) { onToast(messageOf(error, 'Arquivo de tema inválido.')) }
+      if (next) { onState(next); onToast(t.importedTheme(next.settings.customTheme?.name ?? '')) }
+    } catch (error) { onToast(String(error).includes(THEME_TOO_BIG) ? t.fileTooBig : t.fileInvalid) }
   }
-  const loadFolder = async () => {
-    try {
-      const { state: next, loaded, ignored } = await window.sidehum.loadThemeFolder()
-      onState(next)
-      onToast(`${loaded === 1 ? '1 tema carregado' : `${loaded} temas carregados`}${ignored ? `; ${ignored === 1 ? '1 arquivo não é um tema' : `${ignored} arquivos não são temas`}` : ''}.`)
-    } catch (error) { onToast(messageOf(error, 'Não foi possível ler a pasta de temas.')) }
-  }
-  const open = async (action: () => Promise<{ ok: boolean; error?: string }>, failure: string) => {
-    const result = await action()
-    if (!result.ok) onToast(result.error || failure)
+  const openEditor = async () => {
+    const { ok } = await window.sidehum.openThemeEditor()
+    if (!ok) onToast(t.editorFailed)
   }
   const remove = (name: string) => void update({ themeLibrary: settings.themeLibrary.filter(theme => theme.name !== name), ...(custom === name ? { themePreset: 'midnight' as const, customTheme: null } : {}) })
   return <>
-    <Group note="Sistema acompanha o claro e o escuro do Windows.">
-      <div className="tiles" role="group" aria-label="Aparência">
-        {looks.map(([appearance, label]) => <button key={appearance} className="tile" aria-pressed={!custom && settings.appearance === appearance} onClick={() => void update({ themePreset: 'midnight', appearance })}>
+    <Group note={t.note}>
+      <div className="tiles" role="group" aria-label={title}>
+        {([['system', system], ['light', t.light], ['dark', t.dark]] as const).map(([appearance, label]) => <button key={appearance} className="tile" aria-pressed={!custom && settings.appearance === appearance} onClick={() => void update({ themePreset: 'midnight', appearance })}>
           <span className="mini-look">{appearance !== 'dark' && <MiniLook colors={builtInPalettes.light} />}{appearance !== 'light' && <MiniLook colors={builtInPalettes.dark} />}</span>{label}
         </button>)}
       </div>
     </Group>
-    <Group title="Temas importados">
+    <Group title={t.imported}>
       {settings.themeLibrary.map(theme => <div className="row-pair" key={theme.name}>
         <Choice label={theme.name} checked={custom === theme.name} onChoose={() => void update({ themePreset: 'custom', customTheme: theme })}><span className="swatches" aria-hidden="true">{[theme.colors.background, theme.colors.card, theme.colors.accent].map((color, index) => <i key={index} style={{ background: color }} />)}</span></Choice>
-        <button className="ibtn" aria-label={`Excluir tema ${theme.name}`} title="Excluir" onClick={() => remove(theme.name)}><Trash2 size={16} /></button>
+        <button className="ibtn" aria-label={t.removeTheme(theme.name)} title={t.remove} onClick={() => remove(theme.name)}><Trash2 size={16} /></button>
       </div>)}
-      <Row title="Criar ou importar" note="Escolha as cores no editor, baixe o arquivo e importe aqui.">
-        <button className="btn" onClick={() => void open(window.sidehum.openThemeEditor, 'Não foi possível abrir o editor de temas.')}>Abrir editor</button>
-        <button className="btn" onClick={() => void importTheme()}>Importar</button>
-      </Row>
-      <Row title="Pasta de temas" note="Os arquivos desta pasta entram na lista quando a Sidehum abre.">
-        <button className="btn" onClick={() => void open(window.sidehum.openThemeFolder, 'Não foi possível abrir a pasta de temas.')}>Abrir pasta</button>
-        <button className="btn" onClick={() => void loadFolder()}>Recarregar</button>
+      <Row title={t.create} note={t.createNote}>
+        <button className="btn" onClick={() => void openEditor()}>{t.openEditor}</button>
+        <button className="btn" onClick={() => void importTheme()}>{t.import}</button>
       </Row>
     </Group>
   </>
@@ -154,13 +152,18 @@ function MiniLook({ colors }: { colors: ThemeColors }) {
   </span>
 }
 
-function AboutSection({ state }: SectionProps) {
+function AboutSection({ state, onToast }: SectionProps) {
+  const { about: t, common } = useTexts()
   return <>
-    <div className="about"><BrandMark size={52} /><div><strong>Sidehum</strong><small>Versão {state.appVersion}</small></div></div>
-    <Group title="Privacidade">
-      <Row title="Configurações" note="Ficam só neste computador." />
-      <Row title="Letras" note="Com a barra em cima ou embaixo, a Sidehum envia ao site LRCLIB o título, o artista, o álbum e a duração da música. As letras não são guardadas." />
-      <Row title="Cor da capa e cenas" note="São feitas neste computador. Para não repetir cenas, ficam guardados códigos das últimas 400 músicas, sem os nomes." />
+    <div className="about"><BrandMark size={52} /><div><strong>Sidehum</strong><small>{t.version(state.appVersion)}</small></div></div>
+    {state.newVersion && <Group>
+      <Row title={common.newVersion(state.newVersion)} note={t.downloadNote}><button className="btn primary" onClick={() => void window.sidehum.openDownload().catch(() => onToast(t.downloadFailed))}>{t.download}</button></Row>
+    </Group>}
+    <Group title={t.privacy}>
+      <Row title={common.settings} note={t.settingsNote} />
+      <Row title={t.lyrics} note={t.lyricsNote} />
+      <Row title={t.scenes} note={t.scenesNote} />
+      <Row title={common.newVersions} note={t.versionNote} />
     </Group>
   </>
 }

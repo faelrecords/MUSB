@@ -31,7 +31,7 @@ describe('gravação do atalho', () => {
   })
 
   it('mostra atalhos antigos, digitados à mão, com os nomes do teclado', () => {
-    expect(shortcutKeys('CommandOrControl + Shift+Space')).toEqual(['Ctrl', 'Shift', 'Espaço'])
-    expect(shortcutKeys('Ctrl+Alt+M')).toEqual(['Ctrl', 'Alt', 'M'])
+    expect(shortcutKeys('CommandOrControl + Shift+Space', 'Espaço')).toEqual(['Ctrl', 'Shift', 'Espaço'])
+    expect(shortcutKeys('Ctrl+Alt+M', 'Espaço')).toEqual(['Ctrl', 'Alt', 'M'])
   })
 })

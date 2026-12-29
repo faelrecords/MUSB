@@ -9,6 +9,9 @@ import type { PersistedState } from '../shared/types'
 
 const SAVE_RETRY_DELAYS_MS = [1_000, 3_000, 10_000, 30_000]
 
+/** The settings exist, but neither the file nor its backup can be read. The files stay as they are. */
+export class UnreadableDataError extends Error {}
+
 export class StateStore {
   private state: PersistedState = createDefaultState()
   private saveTimer: NodeJS.Timeout | null = null
@@ -52,13 +55,13 @@ export class StateStore {
       this.state = parsed.data
       this.loaded = true
       this.mainFileUntrusted = candidate !== this.filePath
-      if (archive || this.mainFileUntrusted) await this.flush()
+      if (archive || this.mainFileUntrusted) await this.insist()
       return this.get()
     }
-    if (existingData) throw new Error('Os dados locais não puderam ser validados. Os arquivos originais foram preservados; recupere um backup antes de continuar.')
+    if (existingData) throw new UnreadableDataError()
     this.state = createDefaultState()
     this.loaded = true
-    await this.flush()
+    await this.insist()
     return this.get()
   }
 
@@ -112,8 +115,8 @@ export class StateStore {
     await write
   }
 
-  /** Last save before quitting: insists for about a second if the file is briefly locked. */
-  async close(): Promise<void> {
+  /** First and last save, when nothing would try again later: insists for about a second if the file is briefly locked. */
+  async insist(): Promise<void> {
     for (let attempt = 1; ; attempt += 1) {
       try { return await this.flush() }
       catch (error) {

@@ -6,33 +6,29 @@ import type { AppSnapshot, LyricsLine, LyricsResult, MediaSession, PanelView } f
 import { useCoverColor } from '../lib/coverColor'
 import type { Scene } from '../lib/pixelScenes'
 import { scenesForSong, songId } from '../lib/sceneChoice'
+import { useTexts } from '../lib/texts'
 import { PixelScene } from './PixelScene'
 
-const messages = {
-  loading: 'Buscando a letra…',
-  missing: 'Não encontrei a letra desta música.',
-  instrumental: 'Música instrumental.',
-  error: 'Sem conexão com o serviço de letras.'
-}
-
 /** Lyrics of the song. Pixel art takes their place when there are none, or when the panel is clicked. */
-export function LyricsPanel({ session, view, onState, onToast }: { session: MediaSession | null; view: PanelView; onState(state: AppSnapshot): void; onToast(message: string): void }) {
+export function LyricsPanel({ session, view, idle, onState, onToast }: { session: MediaSession | null; view: PanelView; idle?: string; onState(state: AppSnapshot): void; onToast(message: string): void }) {
+  const t = useTexts()
   const result = useLyrics(session)
   const background = useCoverColor(session?.artworkDataUrl ?? null)
   const withoutLyrics = result?.status === 'missing' || result?.status === 'instrumental'
   const scenes = useSongScenes(session, session?.artworkDataUrl ? background : undefined, view === 'scenes', withoutLyrics)
-  let content = <p className="lyrics-message">{session ? messages[result?.status as keyof typeof messages] || messages.loading : 'A letra aparece aqui quando uma música tocar.'}</p>
+  const message = result && result.status !== 'synced' && result.status !== 'plain' ? t.lyrics[result.status] : t.lyrics.loading
+  let content = <p className="lyrics-message">{session ? message : idle ?? t.lyrics.idle}</p>
   if (session && result?.status === 'synced') content = <SyncedLyrics session={session} lines={result.lines} />
   if (session && result?.status === 'plain') content = <div className="lyrics-plain" key={session.title}>{result.lines.map((line, index) => <p key={index}>{line.text || '\u00a0'}</p>)}</div>
-  if (session && scenes) content = <PixelScene scenes={scenes.list} waiting={scenes.waiting} session={session} label={`${withoutLyrics ? messages[result.status as keyof typeof messages] : 'Letra escondida.'} Cena lo-fi em pixel art.`} />
+  if (session && scenes) content = <PixelScene scenes={scenes.list} waiting={scenes.waiting} session={session} label={`${withoutLyrics ? message : t.lyrics.hidden} ${t.lyrics.scene}`} />
   // Without lyrics there is nothing to switch to.
   const canSwitch = !!session && !withoutLyrics
   const switchView = async () => {
     try { onState(await window.sidehum.updateSettings({ panelView: view === 'scenes' ? 'lyrics' : 'scenes' })) }
-    catch (error) { onToast(error instanceof Error ? error.message : String(error)) }
+    catch { onToast(t.common.notSaved) }
   }
-  const switchLabel = view === 'scenes' ? 'Mostrar a letra' : 'Mostrar cena lo-fi'
-  return <section className={`lyrics-panel${background || scenes ? ' tinted' : ''}${canSwitch ? ' can-switch' : ''}`} aria-label="Letra da música" style={background ? { backgroundColor: background } : undefined} onClick={canSwitch ? () => void switchView() : undefined}>
+  const switchLabel = view === 'scenes' ? t.lyrics.showLyrics : t.lyrics.showScene
+  return <section className={`lyrics-panel${background || scenes ? ' tinted' : ''}${canSwitch ? ' can-switch' : ''}`} aria-label={t.lyrics.title} style={background ? { backgroundColor: background } : undefined} onClick={canSwitch ? () => void switchView() : undefined}>
     {content}
     {/* The click reaches the panel, so the button only has to exist for the keyboard and to show what the click does. */}
     {canSwitch && <button className="lyrics-switch" type="button" aria-label={switchLabel} title={switchLabel}>{view === 'scenes' ? <MicVocal size={16} /> : <Image size={16} />}</button>}

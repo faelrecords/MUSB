@@ -1,45 +1,55 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Music2, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { extrapolatedPosition } from '../../../shared/media'
 import type { MediaCommand, MediaSession } from '../../../shared/types'
 import { formatSeconds } from '../lib/format'
+import { useTexts } from '../lib/texts'
 
-export function MediaCard({ session, onToast }: { session: MediaSession | null; onToast(message: string): void }) {
+/** `children` goes under the controls, while there is a song. */
+export function MediaCard({ session, onToast, children }: { session: MediaSession | null; onToast(message: string): void; children?: ReactNode }) {
+  const { bar, media } = useTexts()
   return (
     <section className="card" id="media">
-      <div className="section-heading"><span>Agora tocando</span></div>
+      <div className="section-heading"><span>{bar.cards.media}</span></div>
       {session ? (
         <>
           <div className="media-main">
             <AlbumCover session={session} />
-            <div className="media-copy"><strong title={session.title}>{session.title || 'Mídia sem título'}</strong><span title={session.artist}>{session.artist || 'Spotify'}</span></div>
+            <div className="media-copy"><strong title={session.title}>{session.title || media.untitled}</strong><span title={session.artist}>{session.artist || 'Spotify'}</span></div>
           </div>
           <MediaTimeline session={session} onToast={onToast} />
           <MediaControls session={session} onToast={onToast} />
+          {children}
         </>
       ) : (
-        <div className="empty-state"><Music2 size={24} /><strong>Spotify não está tocando</strong><span>Inicie uma música no Spotify para controlá-la aqui.</span></div>
+        <div className="empty-state"><Music2 size={24} /><strong>{media.nothing}</strong><span>{media.startHere}</span></div>
       )}
     </section>
   )
 }
 
+/** The cover as a record, which turns while the song plays and stops where it is on pause. Only the picture turns, the shine stays. */
 export function AlbumCover({ session }: { session: MediaSession | null }) {
   const cover = session?.artworkDataUrl
-  return <div className="album-cover" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>{!cover && <Music2 size={24} aria-hidden="true" />}</div>
+  return <div className={`album-cover${session?.playbackStatus === 'playing' ? ' playing' : ''}`}>
+    <span style={cover ? { backgroundImage: `url(${cover})` } : undefined} />
+    {cover ? <i /> : <Music2 size={24} aria-hidden="true" />}
+  </div>
 }
 
 export function MediaControls({ session, onToast }: { session: MediaSession | null; onToast(message: string): void }) {
-  const run = (command: MediaCommand) => void window.sidehum.mediaControl(session?.id || null, command).catch(error => onToast(String(error)))
+  const { media } = useTexts()
+  const run = (command: MediaCommand) => void window.sidehum.mediaControl(session?.id || null, command).catch(() => onToast(media.failed))
   const playing = session?.playbackStatus === 'playing'
   return <div className="media-controls">
-    <button className="ibtn" onClick={() => run('previous')} disabled={!session?.capabilities.previous} aria-label="Anterior"><SkipBack size={18} /></button>
-    <button className="play-button" onClick={() => run('toggle')} disabled={!session?.capabilities.toggle} aria-label={playing ? 'Pausar' : 'Reproduzir'}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
-    <button className="ibtn" onClick={() => run('next')} disabled={!session?.capabilities.next} aria-label="Próxima"><SkipForward size={18} /></button>
+    <button className="ibtn" onClick={() => run('previous')} disabled={!session?.capabilities.previous} aria-label={media.previous}><SkipBack size={18} /></button>
+    <button className="play-button" onClick={() => run('toggle')} disabled={!session?.capabilities.toggle} aria-label={playing ? media.pause : media.play}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
+    <button className="ibtn" onClick={() => run('next')} disabled={!session?.capabilities.next} aria-label={media.next}><SkipForward size={18} /></button>
   </div>
 }
 
 export function MediaTimeline({ session, onToast }: { session: MediaSession; onToast(message: string): void }) {
+  const { media } = useTexts()
   const [dragging, setDragging] = useState(false)
   const [clockNow, setClockNow] = useState(() => Date.now())
   const [draftPosition, setDraftPosition] = useState(() => extrapolatedPosition(session))
@@ -78,7 +88,7 @@ export function MediaTimeline({ session, onToast }: { session: MediaSession; onT
     const ok = await window.sidehum.mediaSeek(session.id, position)
     if (!ok) {
       setPendingSeek(null)
-      onToast('Este aplicativo não aceitou a nova posição.')
+      onToast(media.seekRefused)
     }
   }
   const seekKeys = ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']
@@ -99,7 +109,7 @@ export function MediaTimeline({ session, onToast }: { session: MediaSession; onT
         onPointerCancel={() => setDragging(false)}
         onKeyDown={(event) => { if (seekKeys.includes(event.key)) setDragging(true) }}
         onKeyUp={(event) => { if (seekKeys.includes(event.key)) void commit(Number(event.currentTarget.value)) }}
-        aria-label="Posição da mídia"
+        aria-label={media.position}
       />
       <div className="timeline-label"><span>{formatSeconds(shownPosition)}</span><span>{formatSeconds(session.durationSeconds)}</span></div>
     </>

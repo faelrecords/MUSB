@@ -1,4 +1,4 @@
-import type { LyricsLine } from './types'
+import type { LyricsLine, Settings } from './types'
 
 const TIMESTAMP = /\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g
 
@@ -20,4 +20,11 @@ export function activeLyricsLine(lines: LyricsLine[], positionSeconds: number): 
   let active = -1
   while (active + 1 < lines.length && lines[active + 1]!.at <= positionSeconds) active += 1
   return active
+}
+
+/** Whether the lyrics have a place on the screen. Only then may the song be sent to the lyrics service. */
+export function showsLyrics({ welcomeDone, edge, sidebarLyrics, hiddenCards, collapsedCards }: Settings): boolean {
+  if (!welcomeDone) return false
+  if (edge === 'top' || edge === 'bottom') return true
+  return sidebarLyrics && !hiddenCards.includes('media') && !collapsedCards.includes('media')
 }

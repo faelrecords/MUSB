@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { vi } from 'vitest'
+import { texts } from './i18n'
 import { themeDefinitionSchema } from './schemas'
 import { builtInPalettes } from './themes'
 
@@ -31,9 +32,13 @@ describe('editor de temas', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     URL.createObjectURL = blob => { file = blob as Blob; return 'blob:tema' }
     URL.revokeObjectURL = () => undefined
+    localStorage.setItem('sidehum-theme-language', 'pt')
+    start()
+  })
+  const start = () => {
     document.body.innerHTML = page.slice(page.indexOf('<main'), page.indexOf('<script>'))
     new Function(page.slice(page.indexOf('<script>') + 8, page.lastIndexOf('</script>')))()
-  })
+  }
   afterEach(() => { vi.restoreAllMocks() })
 
   it.each([['Claro', 'light'], ['Escuro', 'dark']] as const)('começa do %s com as mesmas cores da Sidehum', async (label, palette) => {
@@ -94,5 +99,43 @@ describe('editor de temas', () => {
     expect(document.querySelector<HTMLInputElement>('[data-key=accent]')!.value).toBe('#7aa2ff')
     button('Excluir').click()
     expect(button('Noite azul')).toBeUndefined()
+  })
+
+  it('segue o idioma do navegador, até a pessoa escolher um, e lembra a escolha', () => {
+    localStorage.clear()
+    start()
+    expect(document.documentElement.lang).toBe('en')
+    expect(document.title).toBe('Sidehum theme editor')
+    button('Português').click()
+    expect(document.title).toBe('Editor de temas da Sidehum')
+    start()
+    expect(document.documentElement.lang).toBe('pt-BR')
+  })
+
+  it('trocar o idioma só muda as palavras: cores, nome dado pela pessoa e tema aberto ficam', () => {
+    const accent = document.querySelector<HTMLInputElement>('[data-key=accent]')!, name = document.querySelector<HTMLInputElement>('#name')!
+    accent.value = '#ff00aa'
+    accent.dispatchEvent(new Event('input', { bubbles: true }))
+    button('English').click()
+    expect(accent).toBeInTheDocument()
+    expect(accent.value).toBe('#ff00aa')
+    expect(name.value).toBe('My theme')
+    name.value = 'Noite azul'
+    button('Save this one').click()
+    expect(document.querySelector('#status')).toHaveTextContent('“Noite azul” saved.')
+    button('Português').click()
+    expect(name.value).toBe('Noite azul')
+    expect(button('Noite azul').getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector<HTMLElement>('#remove')!.hidden).toBe(false)
+  })
+
+  it.each([['Português', 'pt'], ['English', 'en']] as const)('em %s, tudo tem texto, e os nomes são os mesmos da Sidehum', (label, language) => {
+    button(label).click()
+    for (const item of document.querySelectorAll('[data-t]')) expect(item.textContent, item.outerHTML).toMatch(/^(?!undefined).{2,}/)
+    for (const item of document.querySelectorAll('[data-t-label]')) expect(item.getAttribute('aria-label')).toMatch(/^(?!undefined).{2,}/)
+    if (language === 'en') expect(document.querySelector('main')!.textContent!.replace(/Português|Maré de Vidro/g, '')).not.toMatch(/[À-ÿ]/)
+    const { bar, common, look, mixer, settings } = texts[language]
+    expect([...document.querySelectorAll('[data-t=how] strong')].map(item => item.textContent)).toEqual([`${common.settings} → ${settings.sections.look}`, look.import])
+    for (const text of [bar.cards.media, bar.cards.audio, mixer.muted, look.light, look.dark]) expect(document.querySelector('main')).toHaveTextContent(text)
   })
 })

@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="docs/sidehum.webp" width="100%" alt="Animação da Sidehum: a barra do logo vira a lateral com música e volume, muda para o topo da tela com um clique, mostra a letra acompanhando a música, pega a cor da capa, abre cenas em pixel art e passa do claro para o escuro.">
+**Português** · [English](README.en.md)
+
+<img src="docs/sidehum.webp" width="100%" alt="Animação da Sidehum: a barra do logo vira a lateral, com a música, a letra e o volume de cada app, vai para o topo da tela pela tela de Posição, acompanha a letra, pega a cor da capa, abre cenas em pixel art e passa do claro para o escuro.">
 
 # Sidehum
 
@@ -23,22 +25,24 @@ Gostou? Deixe uma ⭐ no topo da página. Ajuda mais gente a encontrar a Sidehum
 ## O que ela faz
 
 <table>
-  <tr><td nowrap>🎵 <b>Controle do Spotify</b></td><td>Pausar, trocar de faixa e avançar, sem abrir a janela do Spotify.</td></tr>
-  <tr><td nowrap>🎤 <b>Letra sincronizada</b></td><td>A linha certa na hora certa, no painel em cima ou embaixo da tela.</td></tr>
+  <tr><td nowrap>🎵 <b>Controle do Spotify</b></td><td>Pausar, trocar de faixa, avançar e mudar o volume, sem abrir a janela do Spotify.</td></tr>
+  <tr><td nowrap>🎤 <b>Letra sincronizada</b></td><td>A linha certa na hora certa, em cima, embaixo ou na lateral.</td></tr>
   <tr><td nowrap>🌙 <b>Cenas lo-fi</b></td><td>Pixel art animada que combina com a música, quando não há letra ou com um clique nela.</td></tr>
   <tr><td nowrap>🎨 <b>Cor da capa</b></td><td>O fundo da letra muda conforme o álbum e mantém o texto legível.</td></tr>
-  <tr><td nowrap>🔊 <b>Mixer de volume</b></td><td>O volume de cada aplicativo separado, na lateral.</td></tr>
-  <tr><td nowrap>📅 <b>Calendário</b></td><td>O mês sempre aberto, na lateral.</td></tr>
+  <tr><td nowrap>🔊 <b>Mixer de volume</b></td><td>O volume de cada aplicativo separado, na lateral. Primeiro, o Spotify e o que tocou há pouco.</td></tr>
   <tr><td nowrap>🔋 <b>Baterias</b></td><td>Mouse, teclado e fone Bluetooth, com cor por nível.</td></tr>
-  <tr><td nowrap>🖥️ <b>Vários monitores</b></td><td>Um clique troca a posição ou a tela.</td></tr>
+  <tr><td nowrap>🖥️ <b>Vários monitores</b></td><td>Escolha a tela e o lado, e a barra vai na hora.</td></tr>
   <tr><td nowrap>🌗 <b>Claro e escuro</b></td><td>Acompanha o Windows, ou fica sempre do jeito que você escolher.</td></tr>
+  <tr><td nowrap>🌐 <b>Português e inglês</b></td><td>No idioma do Windows, ou no que você escolher.</td></tr>
 </table>
 
 ## Cenas lo-fi
 
-<img src="docs/cenas.png" width="100%" alt="Oito cenas em pixel art: quarto com chuva na janela, cerejeira, mar ao pôr do sol, trem na neve, rua à noite, acampamento, espaço e cabana no inverno.">
+<div align="center">
+<img src="docs/cenas.webp" width="828" alt="Oito cenas animadas em pixel art: quarto com chuva na janela, cerejeira com pétalas ao vento, praia ao pôr do sol, trem na neve, rua com chuva à noite, acampamento com fogueira, foguete no espaço e cabana no inverno.">
+</div>
 
-Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da capa escolhem o lugar, a hora e o clima: uma música sobre neve ganha neve, e uma sobre o mar começa no mar.
+Sem letra, a barra mostra pixel art animada. O título, o álbum e a cor da capa escolhem o lugar, a hora e o clima: uma música sobre neve ganha neve, e uma sobre o mar começa no mar.
 
 - Cada música tem as próprias cenas, que mudam a cada 40 segundos. Se ela tocar de novo, as cenas dela voltam.
 - Clique na letra para trocar pelas cenas, e clique nas cenas para voltar à letra. A escolha vale para as próximas músicas.
@@ -47,16 +51,15 @@ Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da cap
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/posicao-cima.png" alt="Painel com letra no topo da tela"><br><div align="center"><b>Em cima</b></div></td>
-    <td width="50%"><img src="docs/posicao-baixo.png" alt="Painel com letra embaixo, acima da barra de tarefas"><br><div align="center"><b>Embaixo</b>, acima da barra de tarefas</div></td>
+    <td width="50%"><img src="docs/posicao-cima.png" alt="Painel no topo da tela, com o disco da música, controles, volume do Spotify, letra e baterias"><br><div align="center"><b>Em cima</b></div></td>
+    <td width="50%"><img src="docs/posicao-baixo.png" alt="O mesmo painel embaixo, escuro, acima da barra de tarefas"><br><div align="center"><b>Embaixo</b>, acima da barra de tarefas</div></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/posicao-lateral.png" alt="Lateral direita com música, mixer de volume e calendário"><br><div align="center"><b>Na lateral</b>, à esquerda ou à direita</div></td>
+    <td width="50%"><img src="docs/posicao-lateral.png" alt="Lateral direita com a música, a letra, o mixer de volume e as baterias"><br><div align="center"><b>Na lateral</b>, à esquerda ou à direita</div></td>
     <td width="50%">
       <b>Como trocar</b><br><br>
-      • Em cima ou embaixo, use os ícones depois das baterias.<br><br>
-      • Em qualquer posição, abra <b>Configurações → Posição</b> ou clique com o botão direito no ícone da Sidehum, perto do relógio.<br><br>
-      • Para trocar com um clique também na lateral, ligue a <b>Troca rápida</b> nessa mesma tela.
+      • Clique na engrenagem da barra, abra <b>Posição</b> e escolha o lado e o monitor.<br><br>
+      • Ou clique com o botão direito no ícone da Sidehum, perto do relógio.
     </td>
   </tr>
 </table>
@@ -65,15 +68,19 @@ Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da cap
 
 1. Baixe o `.exe` na [página da última versão](https://github.com/faelrecords/Sidehum/releases/latest) e abra.
 2. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**. O aviso aparece porque o programa não tem assinatura digital.
-3. Na primeira vez, escolha onde a barra fica e se ela abre com o Windows, e clique em **Começar**.
+3. Na primeira vez, escolha onde a barra fica, se ela abre com o Windows e se a letra aparece na lateral. Depois, clique em **Começar**.
 
 Para mudar depois, clique na engrenagem da barra. Com o botão direito no ícone da Sidehum, perto do relógio, você também troca a posição, oculta a barra ou sai.
 
 Funciona no Windows 10 (1809 ou mais recente) e no Windows 11, 64 bits.
 
-Para atualizar, feche a Sidehum pelo ícone perto do relógio e abra o arquivo novo. Suas configurações continuam.
+**Para atualizar:** quando sai uma versão nova, aparece um ponto na engrenagem. Em **Configurações → Sobre**, clique em **Baixar**. Depois, feche a Sidehum pelo ícone perto do relógio e abra o arquivo novo. Suas configurações continuam.
 
-## Crie o seu tema
+## Clara, escura ou do seu jeito
+
+<div align="center">
+<img src="docs/tema.webp" width="828" alt="Animação da tela de Aparência: a cada clique em um tema, a barra inteira muda de cor. Passa do claro para o escuro, o azul, o laranja e o roxo, e volta ao claro.">
+</div>
 
 A Sidehum vem clara e escura, com verde, e acompanha o Windows. Para usar outras cores:
 
@@ -89,9 +96,12 @@ O formato do arquivo está explicado em [design.md](design.md).
 
 ## Privacidade
 
-- As configurações ficam só no seu computador, em `%APPDATA%\Sidehum\state.json`, com uma cópia de segurança automática.
-- As letras vêm do [LRCLIB](https://lrclib.net). Somente com o painel visível, em cima ou embaixo, a Sidehum envia a esse site o título, o artista, o álbum e a duração da música. As letras ficam só na memória.
-- A cor da capa e as cenas são feitas no próprio computador. Para não repetir cenas, a Sidehum guarda códigos numéricos das últimas 400 músicas, sem o nome delas.
+- **Configurações:** ficam só no seu computador, em `%APPDATA%\Sidehum\state.json`, com uma cópia de segurança automática.
+- **Letras:** vêm do [LRCLIB](https://lrclib.net). Enquanto a letra ou uma cena está na barra, a Sidehum envia a esse site o título, o artista, o álbum e a duração da música. Na lateral, dá para desligar em **Configurações → Conteúdo**. As letras ficam só na memória.
+- **Versão nova:** uma vez por dia, a Sidehum pergunta ao GitHub qual é a última versão e só avisa. Suas músicas e configurações não são enviadas, e nada é baixado sozinho. Para desligar, abra **Configurações → Geral**.
+- **Cor da capa e cenas:** são feitas no próprio computador. Para não repetir cenas, a Sidehum guarda códigos numéricos das últimas 400 músicas, sem o nome delas.
+
+Na primeira vez, nada é enviado antes de você fechar as boas-vindas.
 
 ## Perguntas comuns
 
@@ -106,7 +116,21 @@ Não. A Sidehum controla só o Spotify, pelo controle de mídia do próprio Wind
 <summary><b>Por que uma música aparece sem letra?</b></summary>
 <br>
 
-Nem toda música tem letra no LRCLIB. Algumas têm só o texto, sem o tempo de cada linha. Quando não há letra, o painel mostra uma cena lo-fi.
+Nem toda música tem letra no LRCLIB. Algumas têm só o texto, sem o tempo de cada linha. Quando não há letra, a barra mostra uma cena lo-fi.
+</details>
+
+<details>
+<summary><b>A letra não aparece na lateral. Como ligo?</b></summary>
+<br>
+
+Em **Configurações → Conteúdo**, ligue **Letra na lateral**. Em cima e embaixo, ela aparece sempre.
+</details>
+
+<details>
+<summary><b>Um aplicativo não aparece no mixer. Onde ele está?</b></summary>
+<br>
+
+O mixer mostra o Spotify e os aplicativos que tocaram nos últimos 5 minutos. Os outros com som aberto ficam em **Mostrar mais**. Para esconder um aplicativo, passe o mouse no nome dele e clique no olho.
 </details>
 
 <details>
@@ -124,10 +148,17 @@ Em **Configurações → Conteúdo**, você muda a ordem dos cards e escolhe qua
 </details>
 
 <details>
+<summary><b>Como mudo o idioma?</b></summary>
+<br>
+
+A Sidehum segue o Windows: português no Windows em português, e inglês nos outros idiomas. Para escolher, abra **Configurações → Geral → Idioma**.
+</details>
+
+<details>
 <summary><b>Como escondo a barra e trago de volta?</b></summary>
 <br>
 
-Use o botão **Ocultar**, ao lado da engrenagem. Para trazer de volta, clique no ícone da Sidehum perto do relógio ou use o atalho, que você grava em **Configurações → Geral**.
+Use o botão **–**, ao lado da engrenagem. Para trazer de volta, clique no ícone da Sidehum perto do relógio ou use o atalho, que você grava em **Configurações → Geral**.
 </details>
 
 ## Para desenvolver
@@ -142,7 +173,9 @@ npm run typecheck        # confere os tipos
 npm run build:portable   # gera o portátil na pasta release
 ```
 
-Os testes cobrem cópia de segurança, preferências, primeira abertura, configurações, atalho, temas e o editor, letras, cenas, cor da capa, mixer, baterias e troca de posição e de monitor. O encaixe na borda da tela, com diferentes escalas e monitores, precisa ser conferido no Windows.
+Os testes cobrem cópia de segurança, preferências, primeira abertura, configurações, idiomas, atalho, temas e o editor, letras, cenas, cor da capa, volume e mixer, baterias, aviso de versão nova e troca de posição e de monitor. O encaixe na borda da tela, com diferentes escalas e monitores, precisa ser conferido no Windows.
+
+Os textos ficam em [src/shared/i18n.ts](src/shared/i18n.ts), nos dois idiomas.
 
 ## Licença
 

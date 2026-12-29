@@ -118,6 +118,8 @@ namespace Sidehum.WindowsBridge
         int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string identifier);
         int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string identifier);
         int GetProcessId(out uint processId);
+        // The answer is the success code itself (0 is yes, 1 is no), which only arrives with PreserveSig.
+        [PreserveSig]
         int IsSystemSoundsSession();
         int SetDuckingPreference(bool optOut);
     }
@@ -607,7 +609,7 @@ namespace Sidehum.WindowsBridge
                         if (sessions.GetSession(index, out baseControl) < 0 || baseControl == null) continue;
                         IAudioSessionControl2 control = baseControl as IAudioSessionControl2;
                         ISimpleAudioVolume volumeControl = baseControl as ISimpleAudioVolume;
-                        if (control == null || volumeControl == null) continue;
+                        if (control == null || volumeControl == null || control.IsSystemSoundsSession() == 0) continue;
                         int sessionState;
                         uint processId;
                         if (control.GetState(out sessionState) < 0 || sessionState == 2 || control.GetProcessId(out processId) < 0 || processId == 0) continue;
@@ -624,7 +626,8 @@ namespace Sidehum.WindowsBridge
                             app = ReadApp(processId);
                             nextApps[processId] = app;
                         }
-                        if (String.IsNullOrWhiteSpace(displayName)) displayName = String.IsNullOrWhiteSpace(app.Description) ? FriendlyName(app.ProcessName) : app.Description;
+                        // Windows can give a reference to a text of its own, like "@%SystemRoot%\System32\AudioSrv.Dll,-202".
+                        if (String.IsNullOrWhiteSpace(displayName) || displayName[0] == '@') displayName = String.IsNullOrWhiteSpace(app.Description) ? FriendlyName(app.ProcessName) : app.Description;
                         Dictionary<string, object> item = new Dictionary<string, object>();
                         item["id"] = sessionId;
                         item["name"] = displayName;
@@ -632,6 +635,7 @@ namespace Sidehum.WindowsBridge
                         item["processId"] = processId;
                         item["volume"] = (int)Math.Round(Math.Max(0, Math.Min(1, level)) * 100);
                         item["muted"] = muted;
+                        item["active"] = sessionState == 1;
                         item["iconDataUrl"] = IconDataUrl(app.Executable);
                         items.Add(item);
                         nextVolumes[sessionId] = volumeControl;

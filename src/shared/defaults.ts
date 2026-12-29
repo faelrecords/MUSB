@@ -6,10 +6,10 @@ export const PANEL_HEIGHT = 170
 export const defaultSettings: Settings = {
   edge: 'left',
   displayId: null,
-  quickDisplaySwitch: false,
   startWithWindows: false,
+  language: 'system',
   globalHotkey: null,
-  cardOrder: ['media', 'audio', 'calendar'],
+  cardOrder: ['media', 'audio'],
   collapsedCards: [],
   hiddenCards: [],
   showBatteries: true,
@@ -19,6 +19,8 @@ export const defaultSettings: Settings = {
   themeLibrary: [],
   hiddenAudioApps: [],
   panelView: 'lyrics',
+  sidebarLyrics: true,
+  checkUpdates: true,
   welcomeDone: false
 }
 

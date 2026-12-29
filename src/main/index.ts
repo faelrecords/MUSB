@@ -12,28 +12,31 @@ import {
   Tray,
   type Display
 } from 'electron'
-import { dirname, join } from 'node:path'
-import { existsSync } from 'node:fs'
-import { mkdir, readFile, readdir, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import { readFile, stat } from 'node:fs/promises'
 import { z } from 'zod'
 import { EXPANDED_WIDTH, PANEL_HEIGHT } from '../shared/defaults'
+import { activeLanguage, languageOfWindows, texts, type Texts } from '../shared/i18n'
+import { showsLyrics } from '../shared/lyrics'
 import { isSpotify } from '../shared/media'
-import { activeTheme } from '../shared/themes'
+import { activeTheme, THEME_TOO_BIG } from '../shared/themes'
 import { lyricsTrackSchema, settingsPatchSchema, settingsSchema, themeDefinitionSchema } from '../shared/schemas'
 import type {
   AppSnapshot,
   AudioSnapshot,
+  LyricsResult,
   MediaCommand,
   MediaSnapshot,
   PeripheralBatterySnapshot,
   Settings
 } from '../shared/types'
 import { NativeBridge, type FullscreenPayload } from './nativeBridge'
-import { chooseDisplay, fitInside } from './windowBounds'
-import { StateStore } from './store'
+import { chooseDisplay, fitInside, inDeskOrder } from './windowBounds'
+import { StateStore, UnreadableDataError } from './store'
 import { LyricsService } from './lyrics'
 import { MediaClock } from './mediaClock'
 import { PeripheralBatteryReader } from './peripheralBattery'
+import { DOWNLOAD_PAGE, UpdateWatcher } from './updates'
 
 const APPBAR_CALLBACK = 0x8001
 const mediaCommandSchema = z.enum(['previous', 'toggle', 'next'])
@@ -54,11 +57,20 @@ let lastPeripheralBatteries: PeripheralBatterySnapshot = { available: false, dev
 const mediaClock = new MediaClock()
 const batteryReader = new PeripheralBatteryReader()
 const lyrics = new LyricsService()
+const updates = new UpdateWatcher(app.getVersion(), () => {
+  publishState()
+  rebuildTrayMenu()
+})
 let peripheralBatteryTimer: NodeJS.Timeout | null = null
 let displayChangeTimer: NodeJS.Timeout | null = null
 let displayMetricsSuppressedUntil = 0
 let dockQueue: Promise<void> = Promise.resolve()
 let taskbarInset = 0
+
+function systemLanguage() { return languageOfWindows(app.getPreferredSystemLanguages()[0]) }
+
+/** Texts in the language of the interface. */
+function t(): Texts { return texts[activeLanguage(store.get().settings.language, systemLanguage())] }
 
 function markOwnWorkAreaChange(durationMs = 1_500): void {
   displayMetricsSuppressedUntil = Date.now() + durationMs
@@ -168,13 +180,20 @@ function snapshot(): AppSnapshot {
   return {
     ...store.get(),
     appVersion: app.getVersion(),
-    displays: screen.getAllDisplays().map((display, index) => ({
+    displays: inDeskOrder(screen.getAllDisplays()).map((display, index) => ({
       id: String(display.id),
-      label: `Monitor ${index + 1} — ${display.size.width} × ${display.size.height}`,
-      primary: display.id === screen.getPrimaryDisplay().id
+      number: index + 1,
+      label: `Monitor ${index + 1}`,
+      primary: display.id === screen.getPrimaryDisplay().id,
+      // The size is given after the Windows scale, and people know their screen by the real one.
+      width: Math.round(display.size.width * display.scaleFactor),
+      height: Math.round(display.size.height * display.scaleFactor)
     })),
     nativeAvailable: bridge.available,
-    hotkeyRegistered
+    hotkeyRegistered,
+    newVersion: updates.newVersion,
+    systemLanguage: systemLanguage(),
+    region: app.getSystemLocale()
   }
 }
 
@@ -211,7 +230,7 @@ function handleBridgeLost(attempt: number): void {
   publishMedia({ available: false, currentSessionId: null, sessions: [] })
   publishAudio({ available: false, sessions: [] })
   publishState()
-  if (attempt === 3) tray?.displayBalloon({ iconType: 'warning', title: 'Sidehum', content: 'O auxiliar do Windows parou. Spotify, mixer e encaixe na tela ficam indisponíveis enquanto a Sidehum tenta reiniciá-lo.' })
+  if (attempt === 3) tray?.displayBalloon({ iconType: 'warning', title: 'Sidehum', content: t().notices.helperStopped })
 }
 
 async function handleBridgeRestored(): Promise<void> {
@@ -223,9 +242,10 @@ async function handleBridgeRestored(): Promise<void> {
 
 function notifySaveStatus(error: Error | null): void {
   if (error) console.error('Falha ao salvar os dados:', error)
+  const { notices } = t()
   tray?.displayBalloon(error
-    ? { iconType: 'warning', title: 'A Sidehum não conseguiu salvar', content: 'Suas últimas alterações ainda não estão no disco. A Sidehum vai continuar tentando; evite encerrá-la agora.' }
-    : { iconType: 'info', title: 'Sidehum', content: 'Alterações salvas novamente.' })
+    ? { iconType: 'warning', title: notices.notSaving, content: notices.notSavingNote }
+    : { iconType: 'info', title: 'Sidehum', content: notices.savedAgain })
 }
 
 function publishPeripheralBatteries(snapshot: PeripheralBatterySnapshot): void {
@@ -279,6 +299,12 @@ function resumeHotkey(): void {
   registerHotkey(store.get().settings.globalHotkey)
 }
 
+/** Like the lyrics, it waits until the first screen, which tells about it, is closed. */
+function applyUpdateChecks({ checkUpdates, welcomeDone }: Settings): void {
+  if (checkUpdates && welcomeDone) updates.start()
+  else updates.stop()
+}
+
 async function updateSettings(patch: Partial<Settings>): Promise<void> {
   const current = store.get().settings
   const candidate = settingsSchema.parse({
@@ -297,6 +323,8 @@ async function updateSettings(patch: Partial<Settings>): Promise<void> {
   if (candidate.startWithWindows !== current.startWithWindows) applyLoginItem(candidate)
   if (candidate.appearance !== current.appearance) nativeTheme.themeSource = candidate.appearance
   updatePageBackgrounds()
+  for (const [page, win] of pageWindows) win.setTitle(t()[page].title)
+  applyUpdateChecks(candidate)
   if (candidate.showBatteries && !current.showBatteries) void refreshPeripheralBatteries()
   if (candidate.globalHotkey !== current.globalHotkey) registerHotkey(candidate.globalHotkey)
   if (dockChanged) await dockWindow()
@@ -311,52 +339,7 @@ function createTrayIcon() {
   return nativeImage.createFromPath(iconPath)
 }
 
-function themeDirectory(): string {
-  const executableDir = process.env.PORTABLE_EXECUTABLE_DIR || dirname(process.env.PORTABLE_EXECUTABLE_FILE || process.execPath)
-  const candidates = [join(executableDir, 'Temas'), join(dirname(executableDir), 'Temas'), join(app.getAppPath(), 'Temas')]
-  return candidates.find(candidate => existsSync(candidate)) || candidates[0]!
-}
-
-async function themesFromDirectory(): Promise<{ themes: z.infer<typeof themeDefinitionSchema>[]; ignored: number }> {
-  const directory = themeDirectory()
-  await mkdir(directory, { recursive: true })
-  const themes: z.infer<typeof themeDefinitionSchema>[] = []
-  let ignored = 0
-  for (const entry of (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isFile() && /\.(?:json|sidehum-theme|musb-theme)$/i.test(entry.name)).slice(0, 100)) {
-    try {
-      const path = join(directory, entry.name)
-      if ((await stat(path)).size > 64 * 1024) throw new Error('large')
-      themes.push(themeDefinitionSchema.parse(JSON.parse(await readFile(path, 'utf8'))))
-    } catch { ignored += 1 }
-  }
-  return { themes: themes.slice(0, 50), ignored }
-}
-
-async function syncThemesFromDirectory(): Promise<{ loaded: number; ignored: number }> {
-  const { themes, ignored } = await themesFromDirectory()
-  if (!themes.length) return { loaded: 0, ignored }
-
-  const currentSettings = store.get().settings
-  const byName = new Map(currentSettings.themeLibrary.map(theme => [theme.name.toLocaleLowerCase('pt-BR'), theme]))
-  themes.forEach(theme => byName.set(theme.name.toLocaleLowerCase('pt-BR'), theme))
-  const activeThemeName = currentSettings.customTheme?.name.toLocaleLowerCase('pt-BR')
-  const refreshedActiveTheme = currentSettings.themePreset === 'custom' && activeThemeName
-    ? byName.get(activeThemeName) ?? currentSettings.customTheme
-    : currentSettings.customTheme
-
-  store.update(draft => {
-    draft.settings.themeLibrary = [...byName.values()].slice(0, 50)
-    draft.settings.customTheme = refreshedActiveTheme
-  })
-  return { loaded: themes.length, ignored }
-}
-
-const DOCK_MODES: Array<{ edge: Settings['edge']; label: string }> = [
-  { edge: 'top', label: 'Painel no topo, com letra' },
-  { edge: 'bottom', label: 'Painel embaixo, com letra' },
-  { edge: 'left', label: 'Lateral esquerda' },
-  { edge: 'right', label: 'Lateral direita' }
-]
+const DOCK_EDGES: Array<Settings['edge']> = ['top', 'bottom', 'left', 'right']
 
 async function changeDock(patch: Partial<Settings>): Promise<void> {
   try {
@@ -369,27 +352,29 @@ async function changeDock(patch: Partial<Settings>): Promise<void> {
 
 function rebuildTrayMenu(): void {
   if (!tray || tray.isDestroyed()) return
-  const { edge } = store.get().settings
+  const { common, position, settings, tray: menu } = t()
+  const { edge: current } = store.get().settings
   const displays = snapshot().displays
   const displayId = String(selectedDisplay().id)
   tray.setContextMenu(Menu.buildFromTemplate([
+    ...(updates.newVersion ? [{ label: menu.download(updates.newVersion), click: () => void shell.openExternal(DOWNLOAD_PAGE) }, { type: 'separator' as const }] : []),
     {
-      label: mainWindow?.isVisible() ? 'Ocultar Sidehum' : 'Mostrar Sidehum',
+      label: mainWindow?.isVisible() ? common.hide : menu.show,
       click: () => (mainWindow?.isVisible() ? void hideSidebar() : void showSidebar())
     },
     {
-      label: 'Abrir configurações',
+      label: common.openSettings,
       click: () => openPage('settings')
     },
     { type: 'separator' },
-    ...DOCK_MODES.map((mode) => ({ label: mode.label, type: 'radio' as const, checked: mode.edge === edge, click: () => void changeDock({ edge: mode.edge }) })),
+    ...DOCK_EDGES.map((edge) => ({ label: menu.edges[edge], type: 'radio' as const, checked: edge === current, click: () => void changeDock({ edge }) })),
     { type: 'separator' },
     ...(displays.length > 1 ? [{
-      label: 'Monitor',
-      submenu: displays.map((display) => ({ label: display.label, type: 'radio' as const, checked: display.id === displayId, click: () => void changeDock({ displayId: display.id }) }))
+      label: position.monitor,
+      submenu: displays.map((display) => ({ label: `${display.label} — ${display.width} × ${display.height}`, type: 'radio' as const, checked: display.id === displayId, click: () => void changeDock({ displayId: display.id }) }))
     }, { type: 'separator' as const }] : []),
     {
-      label: 'Sair',
+      label: settings.quitButton,
       click: () => {
         quitting = true
         app.quit()
@@ -454,10 +439,10 @@ function createWindow(): BrowserWindow {
   return win
 }
 
-/** Windows besides the bar. They load the same page, which shows the part named in the hash. */
+/** Windows besides the bar. They load the same page, which shows the part named in the hash. Their titles are with the other texts. */
 const PAGES = {
-  settings: { title: 'Configurações da Sidehum', width: 720, height: 560, minWidth: 600 },
-  welcome: { title: 'Boas-vindas à Sidehum', width: 560, height: 624, minWidth: 480 }
+  settings: { width: 720, height: 560, minWidth: 600 },
+  welcome: { width: 560, height: 740, minWidth: 480 }
 }
 
 function pageBackground(): string {
@@ -485,10 +470,9 @@ function openPage(page: keyof typeof PAGES): void {
     return
   }
   const { workArea } = selectedDisplay()
-  const { title, width, minWidth } = PAGES[page]
-  const monitors = screen.getAllDisplays().length
+  const { width, minWidth } = PAGES[page]
   // With more than one monitor, the first screen also lists them.
-  const height = PAGES[page].height + (page === 'welcome' && monitors > 1 ? 46 + 53 * (monitors + 1) : 0)
+  const height = PAGES[page].height + (page === 'welcome' && screen.getAllDisplays().length > 1 ? 235 : 0)
   const win = new BrowserWindow({
     ...fitInside({ x: workArea.x + (workArea.width - width) / 2, y: workArea.y + (workArea.height - height) / 2, width, height }, workArea),
     minWidth,
@@ -497,7 +481,7 @@ function openPage(page: keyof typeof PAGES): void {
     frame: false,
     maximizable: false,
     fullscreenable: false,
-    title,
+    title: t()[page].title,
     backgroundColor: pageBackground(),
     webPreferences: { preload: join(__dirname, '../preload/index.js'), nodeIntegration: false, contextIsolation: true, sandbox: true }
   })
@@ -526,32 +510,17 @@ function registerIpc(): void {
   ipcMain.handle('theme:import', async (event) => {
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) ?? mainWindow!, {
       properties: ['openFile'],
-      defaultPath: themeDirectory(),
-      filters: [{ name: 'Tema da Sidehum', extensions: ['json', 'sidehum-theme', 'musb-theme'] }]
+      // Where the browser leaves the file made in the editor.
+      defaultPath: app.getPath('downloads'),
+      filters: [{ name: t().look.fileType, extensions: ['json', 'sidehum-theme', 'musb-theme'] }]
     })
     if (result.canceled || !result.filePaths[0]) return null
-    if ((await stat(result.filePaths[0])).size > 64 * 1024) throw new Error('O arquivo de tema é grande demais.')
-    let theme: z.infer<typeof themeDefinitionSchema>
-    try {
-      theme = themeDefinitionSchema.parse(JSON.parse(await readFile(result.filePaths[0], 'utf8')))
-    } catch {
-      throw new Error('O arquivo selecionado não é um tema válido da Sidehum.')
-    }
+    if ((await stat(result.filePaths[0])).size > 64 * 1024) throw new Error(THEME_TOO_BIG)
+    const theme = themeDefinitionSchema.parse(JSON.parse(await readFile(result.filePaths[0], 'utf8')))
     const library = store.get().settings.themeLibrary.filter((item) => item.name.toLocaleLowerCase('pt-BR') !== theme.name.toLocaleLowerCase('pt-BR'))
     library.push(theme)
     await updateSettings({ themePreset: 'custom', customTheme: theme, themeLibrary: library })
     return snapshot()
-  })
-  ipcMain.handle('theme:load-folder', async () => {
-    const result = await syncThemesFromDirectory()
-    publishState()
-    return { state: snapshot(), ...result }
-  })
-  ipcMain.handle('theme:open-folder', async () => {
-    const directory = themeDirectory()
-    await mkdir(directory, { recursive: true })
-    const error = await shell.openPath(directory)
-    return error ? { ok: false, error } : { ok: true }
   })
   ipcMain.handle('theme:open-editor', async () => {
     const editorPath = app.isPackaged ? join(process.resourcesPath, 'theme-editor.html') : join(app.getAppPath(), 'theme-editor.html')
@@ -560,7 +529,9 @@ function registerIpc(): void {
   })
   ipcMain.handle('sidebar:hide', () => hideSidebar())
   ipcMain.handle('settings:open', () => openPage('settings'))
-  ipcMain.handle('lyrics:get', (_event, raw) => lyrics.get(lyricsTrackSchema.parse(raw)))
+  // The page already asks only while the lyrics are on the screen. What leaves the computer is decided here.
+  ipcMain.handle('lyrics:get', (_event, raw): Promise<LyricsResult> | LyricsResult => showsLyrics(store.get().settings) ? lyrics.get(lyricsTrackSchema.parse(raw)) : { status: 'error', lines: [] })
+  ipcMain.handle('update:open', () => shell.openExternal(DOWNLOAD_PAGE))
   ipcMain.handle('media:control', async (_event, raw) => {
     const { sessionId, command } = z.object({ sessionId: z.string().nullable(), command: mediaCommandSchema }).parse(raw)
     try {
@@ -618,7 +589,6 @@ async function bootstrap(): Promise<void> {
   store.onSaveStatus = notifySaveStatus
   await store.load()
   nativeTheme.themeSource = store.get().settings.appearance
-  await syncThemesFromDirectory()
   bridge = new NativeBridge()
   bridge.on('lost', handleBridgeLost)
   bridge.on('restored', () => void handleBridgeRestored())
@@ -658,6 +628,7 @@ async function bootstrap(): Promise<void> {
   })
   nativeTheme.on('updated', updatePageBackgrounds)
   if (!store.get().settings.welcomeDone) openPage('welcome')
+  applyUpdateChecks(store.get().settings)
   // Last, because reading the levels can take a few seconds.
   peripheralBatteryTimer = setInterval(() => void refreshPeripheralBatteries(), 60_000)
   await refreshPeripheralBatteries()
@@ -668,7 +639,9 @@ if (!hasLock) app.quit()
 else {
   app.on('second-instance', () => void showSidebar())
   app.whenReady().then(bootstrap).catch((error) => {
-    dialog.showErrorBox('Não foi possível iniciar a Sidehum', error instanceof Error ? error.stack || error.message : String(error))
+    // The settings may not have been read, so the language is the one of Windows.
+    const { notices } = texts[systemLanguage()]
+    dialog.showErrorBox(notices.cannotStart, error instanceof UnreadableDataError ? notices.unreadableData : error instanceof Error ? error.stack || error.message : String(error))
     app.quit()
   })
 }
@@ -680,9 +653,10 @@ app.on('before-quit', (event) => {
   event.preventDefault()
   globalShortcut.unregisterAll()
   if (peripheralBatteryTimer) clearInterval(peripheralBatteryTimer)
+  updates.stop()
   void (async () => {
     // Each step runs even if an earlier one fails, so the data is always saved.
-    for (const step of [releaseDock, () => bridge?.stop(), () => store?.close()]) {
+    for (const step of [releaseDock, () => bridge?.stop(), () => store?.insist()]) {
       try { await step() } catch (error) { console.error('Falha ao encerrar:', error) }
     }
     app.exit(0)

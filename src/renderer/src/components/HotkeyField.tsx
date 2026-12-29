@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { readShortcut, shortcutKeys } from '../lib/accelerator'
+import { useTexts } from '../lib/texts'
 
 /** Records the shortcut from the keyboard. Escape gives up. */
 export function HotkeyField({ value, registered, onChange }: { value: string | null; registered: boolean; onChange(value: string | null): void }) {
+  const { hotkey } = useTexts()
   const [recording, setRecording] = useState(false)
   const [held, setHeld] = useState<string[]>([])
-  const [hint, setHint] = useState('')
+  const [hint, setHint] = useState<'needsTwo' | 'otherKey' | null>(null)
   const change = useRef(onChange)
   change.current = onChange
 
   useEffect(() => {
     if (!recording) return
     setHeld([])
-    setHint('')
+    setHint(null)
     void window.sidehum.pauseHotkey(true)
     const stop = () => setRecording(false)
     const press = (event: KeyboardEvent) => {
@@ -26,8 +28,8 @@ export function HotkeyField({ value, registered, onChange }: { value: string | n
       if (shortcut) {
         setRecording(false)
         change.current(shortcut)
-      } else if (key) setHint('Use pelo menos duas destas: Ctrl, Alt e Shift.')
-      else if (!['Control', 'Alt', 'AltGraph', 'Shift'].includes(event.key)) setHint('Use uma letra, um número, uma seta ou uma tecla F.')
+      } else if (key) setHint('needsTwo')
+      else if (!['Control', 'Alt', 'AltGraph', 'Shift'].includes(event.key)) setHint('otherKey')
     }
     window.addEventListener('keydown', press, true)
     window.addEventListener('keyup', press, true)
@@ -41,17 +43,17 @@ export function HotkeyField({ value, registered, onChange }: { value: string | n
     }
   }, [recording])
 
-  const keys = recording ? held : value ? shortcutKeys(value) : []
-  const problem = recording ? hint : value && !registered ? 'Outro programa já usa este atalho. Grave outro.' : ''
+  const keys = recording ? held : value ? shortcutKeys(value, hotkey.space) : []
+  const problem = recording ? hint && hotkey[hint] : value && !registered ? hotkey.taken : ''
   return <div className="row">
     <div className="row-text">
-      <strong>Atalho do teclado</strong>
-      <small className={problem && !recording ? 'problem' : ''} role="status">{problem || (recording ? 'Pressione as teclas. Esc cancela.' : 'Mostra e oculta a Sidehum.')}</small>
+      <strong>{hotkey.title}</strong>
+      <small className={problem && !recording ? 'problem' : ''} role="status">{problem || (recording ? hotkey.press : hotkey.purpose)}</small>
     </div>
     <div className="row-control">
-      {keys.length > 0 && <span className="keys" aria-label={`Atalho: ${keys.join(' + ')}`}>{keys.map(key => <kbd key={key}>{key}</kbd>)}</span>}
-      <button className="btn" aria-pressed={recording} onClick={() => setRecording(current => !current)}>{recording ? 'Cancelar' : value ? 'Trocar' : 'Gravar'}</button>
-      {value && !recording && <button className="ibtn" onClick={() => onChange(null)} aria-label="Remover atalho" title="Remover"><Trash2 size={16} /></button>}
+      {keys.length > 0 && <span className="keys" aria-label={hotkey.current(keys.join(' + '))}>{keys.map(key => <kbd key={key}>{key}</kbd>)}</span>}
+      <button className="btn" aria-pressed={recording} onClick={() => setRecording(current => !current)}>{recording ? hotkey.cancel : value ? hotkey.change : hotkey.record}</button>
+      {value && !recording && <button className="ibtn" onClick={() => onChange(null)} aria-label={hotkey.remove} title={hotkey.remove}><Trash2 size={16} /></button>}
     </div>
   </div>
 }

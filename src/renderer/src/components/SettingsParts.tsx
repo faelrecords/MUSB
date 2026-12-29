@@ -1,6 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
+import type { Texts } from '../../../shared/i18n'
 import type { AppSnapshot, Settings, SidebarEdge } from '../../../shared/types'
+import { useTexts } from '../lib/texts'
+import { Toggle } from './Common'
 
 export interface PageProps {
   state: AppSnapshot
@@ -9,13 +12,11 @@ export interface PageProps {
 }
 type Update = (patch: Partial<Settings>) => Promise<void>
 
-export const messageOf = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
-
-/** Saves a change and shows the result, or says why it could not be saved. */
-export function settingsUpdater({ onState, onToast }: Omit<PageProps, 'state'>): Update {
+/** Saves a change and shows the result, or says that it could not be saved. */
+export function settingsUpdater({ onState, onToast }: Omit<PageProps, 'state'>, { common }: Texts): Update {
   return async patch => {
     try { onState(await window.sidehum.updateSettings(patch)) }
-    catch (error) { onToast(messageOf(error, 'Não foi possível salvar a mudança.')) }
+    catch { onToast(common.notSaved) }
   }
 }
 
@@ -44,23 +45,36 @@ export function Choice({ label, note, checked, onChoose, children }: { label: st
   return <button className="row choice" aria-pressed={checked} onClick={onChoose}>{children}<span className="row-text"><strong>{label}</strong>{note && <small>{note}</small>}</span>{checked && <Check size={18} />}</button>
 }
 
-const edges: [SidebarEdge, string][] = [['left', 'Esquerda'], ['right', 'Direita'], ['top', 'Em cima'], ['bottom', 'Embaixo']]
+export function Segmented<Value extends string>({ label, options, value, onChange }: { label: string; options: [Value, string][]; value: Value; onChange(value: Value): void }) {
+  return <div className="segmented" role="group" aria-label={label}>{options.map(([option, name]) => <button key={option} aria-pressed={value === option} onClick={() => onChange(option)}>{name}</button>)}</div>
+}
+
+const edges: SidebarEdge[] = ['left', 'right', 'top', 'bottom']
 
 /** Where the bar stays. It moves at each click. */
 export function EdgeGroup({ settings, update }: { settings: Settings; update: Update }) {
-  return <Group title="Onde a Sidehum fica" note="Dos lados: música, mixer e calendário. Em cima e embaixo: música e letra.">
-    <div className="tiles" role="group" aria-label="Posição da barra">
-      {edges.map(([edge, label]) => <button key={edge} className="tile" aria-pressed={settings.edge === edge} onClick={() => void update({ edge })}><span className={`mini-screen ${edge}`}><i /></span>{label}</button>)}
+  const { position } = useTexts()
+  return <Group title={position.title} note={position.note}>
+    <div className="tiles" role="group" aria-label={position.label}>
+      {edges.map(edge => <button key={edge} className="tile" aria-pressed={settings.edge === edge} onClick={() => void update({ edge })}><span className={`mini-screen ${edge}`}><i /></span>{position.edges[edge]}</button>)}
     </div>
   </Group>
 }
 
+/** The monitors, in the order they have on the desk. The one with the bar is marked, also when it was not chosen by name. */
 export function MonitorGroup({ state, update }: { state: AppSnapshot; update: Update }) {
+  const { position } = useTexts()
   const { displays, settings } = state
-  const missing = settings.displayId !== null && !displays.some(display => display.id === settings.displayId)
-  return <Group title="Monitor">
-    <Choice label="Seguir o principal" note="Vai para o monitor principal do Windows, mesmo que ele mude." checked={settings.displayId === null} onChoose={() => void update({ displayId: null })} />
-    {displays.map(display => <Choice key={display.id} label={display.label} note={display.primary ? 'Principal agora' : undefined} checked={settings.displayId === display.id} onChoose={() => void update({ displayId: display.id })} />)}
-    {missing && <Choice label="Monitor desconectado" note="A Sidehum volta para ele quando for ligado de novo." checked onChoose={() => undefined} />}
+  const primary = displays.find(display => display.primary)
+  const chosen = displays.find(display => display.id === settings.displayId)
+  const here = chosen ?? primary
+  return <Group title={position.monitor} note={settings.displayId && !chosen ? position.monitorOff : undefined}>
+    <div className="tiles" role="group" aria-label={position.monitorLabel}>
+      {displays.map(display => <button key={display.id} className="tile" aria-pressed={display === here} onClick={() => void update({ displayId: display.id })}>
+        <span className="mini-screen monitor" style={{ aspectRatio: `${display.width} / ${display.height}` }}><b>{display.number}</b></span>
+        <span>{display.label}<small>{display.width} × {display.height}{display.primary && ` · ${position.primary}`}</small></span>
+      </button>)}
+    </div>
+    <Toggle label={position.follow} note={position.followNote} checked={settings.displayId === null} onChange={follow => void update({ displayId: follow ? null : primary?.id ?? null })} />
   </Group>
 }

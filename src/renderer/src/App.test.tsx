@@ -1,31 +1,45 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import { createDefaultState } from '../../shared/defaults'
-import { builtInPalettes } from '../../shared/themes'
-import type { AppSnapshot, AudioSnapshot, MediaSnapshot, SidehumApi } from '../../shared/types'
+import { texts } from '../../shared/i18n'
+import { builtInPalettes, THEME_TOO_BIG } from '../../shared/themes'
+import type { AppSnapshot, AudioSession, AudioSnapshot, DisplayOption, MediaSnapshot, Settings, SidehumApi } from '../../shared/types'
 import { App } from './App'
 
+const twoDisplays: DisplayOption[] = [
+  { id: 'primary', number: 1, label: 'Monitor 1', primary: true, width: 1920, height: 1080 },
+  { id: 'secondary', number: 2, label: 'Monitor 2', primary: false, width: 2560, height: 1440 }
+]
+/** Someone who already uses the app, with the options that a file from 1.0 gets. */
 function fixture(): AppSnapshot {
-  return { ...createDefaultState(), appVersion: '0.18.0', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false }
+  const state = createDefaultState()
+  Object.assign(state.settings, { welcomeDone: true, sidebarLyrics: false })
+  return { ...state, appVersion: '0.18.0', displays: [twoDisplays[0]!], nativeAvailable: true, hotkeyRegistered: false, newVersion: null, systemLanguage: 'pt', region: 'pt-BR' }
 }
-function mockApi(initial = fixture()): SidehumApi & { emitMedia(snapshot: MediaSnapshot): void; emitAudio(snapshot: AudioSnapshot): void } {
+function mockApi(initial = fixture()): SidehumApi & { emitMedia(snapshot: MediaSnapshot): void; emitAudio(snapshot: AudioSnapshot): void; emitSettings(patch: Partial<Settings>): void } {
   let state = initial
+  let stateListener: (state: AppSnapshot) => void = () => undefined
   let mediaListener: (snapshot: MediaSnapshot) => void = () => undefined
   let audioListener: (snapshot: AudioSnapshot) => void = () => undefined
   const api: SidehumApi = {
     getState: vi.fn(async () => state),
     updateSettings: vi.fn(async patch => state = { ...state, settings: { ...state.settings, ...patch } }),
-    hideSidebar: vi.fn(), openSettings: vi.fn(), pauseHotkey: vi.fn().mockResolvedValue(undefined), quit: vi.fn(),
+    hideSidebar: vi.fn(), openSettings: vi.fn(), pauseHotkey: vi.fn().mockResolvedValue(undefined), quit: vi.fn(), openDownload: vi.fn().mockResolvedValue(undefined),
     mediaControl: vi.fn().mockResolvedValue(true), mediaSeek: vi.fn(),
     getLyrics: vi.fn().mockResolvedValue({ status: 'missing', lines: [] }),
     setAudioVolume: vi.fn().mockResolvedValue(true), setAudioMuted: vi.fn().mockResolvedValue(true),
     getPeripheralBatteries: vi.fn(async () => ({ available: true, updatedAt: Date.now(), devices: [] })),
-    importTheme: vi.fn(async () => state), loadThemeFolder: vi.fn(async () => ({ state, loaded: 0, ignored: 0 })), openThemeFolder: vi.fn().mockResolvedValue({ ok: true }), openThemeEditor: vi.fn().mockResolvedValue({ ok: true }),
-    onState: vi.fn().mockReturnValue(() => undefined), onMedia: vi.fn((callback) => { mediaListener = callback; return () => undefined }), onAudio: vi.fn((callback) => { audioListener = callback; return () => undefined }), onPeripheralBatteries: vi.fn().mockReturnValue(() => undefined)
+    importTheme: vi.fn(async () => state), openThemeEditor: vi.fn().mockResolvedValue({ ok: true }),
+    onState: vi.fn((callback) => { stateListener = callback; return () => undefined }), onMedia: vi.fn((callback) => { mediaListener = callback; return () => undefined }), onAudio: vi.fn((callback) => { audioListener = callback; return () => undefined }), onPeripheralBatteries: vi.fn().mockReturnValue(() => undefined)
   }
   window.sidehum = api
-  return Object.assign(api, { emitMedia: (snapshot: MediaSnapshot) => mediaListener(snapshot), emitAudio: (snapshot: AudioSnapshot) => audioListener(snapshot) })
+  return Object.assign(api, { emitMedia: (snapshot: MediaSnapshot) => mediaListener(snapshot), emitAudio: (snapshot: AudioSnapshot) => audioListener(snapshot),
+    // A change made in the settings window or in the tray menu.
+    emitSettings: (patch: Partial<Settings>) => stateListener(state = { ...state, settings: { ...state.settings, ...patch } }) })
 }
+/** A sound source, as the Windows helper describes it. */
+const sound = (id: string, processName: string, more: Partial<AudioSession> = {}): AudioSession => ({ id, name: processName, processName, processId: 1, volume: 50, muted: false, active: false, iconDataUrl: null, ...more })
+const mixerNames = () => [...document.querySelectorAll('.audio-app strong')].map(item => item.textContent)
 function spotifyMedia(status: 'playing' | 'paused' = 'playing'): MediaSnapshot {
   return { available: true, currentSessionId: 'spotify-session', sessions: [{
     id: 'spotify-session', source: 'spotify.exe', title: 'Música no Spotify', artist: 'Artista', albumTitle: '', artworkDataUrl: null,
@@ -47,32 +61,41 @@ async function openSettings(section: string, state = fixture()) {
 }
 
 describe('Sidehum', () => {
-  it('mostra só música, mixer e calendário; a engrenagem abre a janela de configurações', async () => {
+  it('mostra só música e mixer; a engrenagem abre a janela de configurações', async () => {
     const api = mockApi()
     render(<App />)
     const gear = await screen.findByLabelText('Abrir configurações')
-    expect([...document.querySelectorAll('.card-slot > .card')].map(card => card.id)).toEqual(['media', 'audio', 'calendar'])
-    for (const removed of ['Mercadinho', 'Atalhos rápidos', 'Playlists']) expect(screen.queryByText(removed)).not.toBeInTheDocument()
+    expect([...document.querySelectorAll('.card-slot > .card')].map(card => card.id)).toEqual(['media', 'audio'])
+    for (const removed of ['Calendário', 'Mercadinho', 'Atalhos rápidos', 'Playlists']) expect(screen.queryByText(removed)).not.toBeInTheDocument()
     fireEvent.click(gear)
     expect(api.openSettings).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
   })
 
+  it('segue a ordem dos cards escolhida', async () => {
+    const state = fixture()
+    state.settings.cardOrder = ['audio', 'media']
+    mockApi(state)
+    render(<App />)
+    await screen.findByText('Agora tocando')
+    expect([...document.querySelectorAll('.card-slot > .card')].map(card => card.id)).toEqual(['audio', 'media'])
+  })
+
   it('não mostra os cards e as baterias que a pessoa escondeu', async () => {
     const state = fixture()
-    Object.assign(state.settings, { cardOrder: ['calendar', 'audio', 'media'], hiddenCards: ['audio'], showBatteries: false })
+    Object.assign(state.settings, { hiddenCards: ['audio'], showBatteries: false })
     const api = mockApi(state)
     vi.mocked(api.getPeripheralBatteries).mockResolvedValue({ available: true, updatedAt: Date.now(), devices: [{ id: 'mouse', name: 'Mouse', kind: 'mouse', batteryLevel: 80 }] } as never)
     render(<App />)
     await screen.findByText('Agora tocando')
-    expect([...document.querySelectorAll('.card-slot > .card')].map(card => card.id)).toEqual(['calendar', 'media'])
+    expect([...document.querySelectorAll('.card-slot > .card')].map(card => card.id)).toEqual(['media'])
     await act(async () => undefined)
     expect(document.querySelector('.app-footer')).toBeNull()
   })
 
   it('com todos os cards escondidos, a lateral diz onde trazê-los de volta', async () => {
     const state = fixture()
-    state.settings.hiddenCards = ['media', 'audio', 'calendar']
+    state.settings.hiddenCards = ['media', 'audio']
     const api = mockApi(state)
     render(<App />)
     expect(await screen.findByText('Nenhum card na lateral')).toBeInTheDocument()
@@ -80,41 +103,18 @@ describe('Sidehum', () => {
     expect(api.openSettings).toHaveBeenCalledTimes(1)
   })
 
-  it('troca de monitor pelos botões numerados do rodapé', async () => {
-    const state = fixture()
-    state.displays = [{ id: 'primary', label: 'Monitor 1', primary: true }, { id: 'secondary', label: 'Monitor 2', primary: false }]
-    state.settings.quickDisplaySwitch = true
-    const api = mockApi(state)
-    render(<App />)
-    fireEvent.click(await screen.findByLabelText('Mover para o monitor 2'))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ displayId: 'secondary' }))
-    fireEvent.click(screen.getByLabelText('Mover para monitor 2 à direita'))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ edge: 'right' }))
-    fireEvent.click(screen.getByLabelText('Mover para monitor 1 à esquerda'))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ displayId: 'primary', edge: 'left' }))
-  })
-
-  it.each([['seguindo o principal', null], ['com o monitor escolhido desligado', 'da-mesa']])('%s, trocar só o lado não muda a escolha de monitor', async (_, displayId) => {
-    const state = fixture()
-    state.displays = [{ id: 'primary', label: 'Monitor 1', primary: true }, { id: 'secondary', label: 'Monitor 2', primary: false }]
-    Object.assign(state.settings, { quickDisplaySwitch: true, displayId })
-    const api = mockApi(state)
-    render(<App />)
-    expect(await screen.findByLabelText('Mover para o monitor 1')).toHaveClass('selected')
-    fireEvent.click(screen.getByLabelText('Mover para monitor 1 à direita'))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ edge: 'right' }))
-  })
-
   it('controla o volume de cada app, oculta um deles e o traz de volta', async () => {
     const api = mockApi()
     render(<App />)
     await screen.findByLabelText('Abrir configurações')
-    act(() => api.emitAudio({ available: true, sessions: [{ id: 'chrome-audio', name: 'Google Chrome', processName: 'chrome', processId: 42, volume: 64, muted: false, iconDataUrl: 'data:image/png;base64,AA==' }] }))
+    act(() => api.emitAudio({ available: true, sessions: [sound('chrome-audio', 'chrome', { name: 'Google Chrome', volume: 64, active: true, iconDataUrl: 'data:image/png;base64,AA==' })] }))
     const slider = await screen.findByLabelText('Volume de Google Chrome')
     expect(screen.queryByLabelText(/^Apps ocultos/)).not.toBeInTheDocument()
     expect(slider).toHaveAttribute('type', 'range')
     fireEvent.change(slider, { target: { value: '31' } })
     expect(api.setAudioVolume).toHaveBeenCalledWith('chrome-audio', 31)
+    // The number follows the drag, before Windows answers.
+    expect(document.querySelector('.audio-app output')).toHaveTextContent('31%')
     fireEvent.click(screen.getByLabelText('Silenciar Google Chrome'))
     expect(api.setAudioMuted).toHaveBeenCalledWith('chrome-audio', true)
     fireEvent.click(screen.getByLabelText('Ocultar Google Chrome do mixer'))
@@ -127,20 +127,151 @@ describe('Sidehum', () => {
     expect(api.updateSettings).toHaveBeenLastCalledWith({ hiddenAudioApps: [] })
   })
 
-  it('oculta somente a sessão escolhida quando há duas fontes do mesmo aplicativo', async () => {
+  it('um app com várias fontes de som é uma linha só, que muda, silencia e oculta todas', async () => {
     const api = mockApi()
     render(<App />)
     await screen.findByLabelText('Abrir configurações')
-    act(() => api.emitAudio({ available: true, sessions: [
-      { id: 'chrome-profile-a', name: 'Google Chrome', processName: 'chrome', processId: 42, volume: 100, muted: false, iconDataUrl: null },
-      { id: 'chrome-profile-b', name: 'Google Chrome', processName: 'chrome', processId: 43, volume: 60, muted: false, iconDataUrl: null }
-    ] }))
-    expect(screen.getByLabelText('Volume de Google Chrome · Sessão 1')).toBeInTheDocument()
-    expect(screen.getByLabelText('Volume de Google Chrome · Sessão 2')).toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Ocultar Google Chrome · Sessão 1 do mixer'))
-    await waitFor(() => expect(screen.queryByLabelText('Volume de Google Chrome · Sessão 1')).not.toBeInTheDocument())
-    expect(screen.getByLabelText('Volume de Google Chrome · Sessão 2')).toBeInTheDocument()
-    expect(api.updateSettings).toHaveBeenCalledWith({ hiddenAudioApps: [{ id: 'session:chrome-profile-a', name: 'Google Chrome · Sessão 1' }] })
+    const chrome = (id: string, more: Partial<AudioSession>) => sound(id, 'chrome', { name: 'Google Chrome', ...more })
+    act(() => api.emitAudio({ available: true, sessions: [chrome('a', { volume: 100 }), chrome('b', { volume: 60, active: true }), sound('c', 'Discord', { active: true })] }))
+    expect(mixerNames()).toEqual(['Google Chrome', 'Discord'])
+    const slider = screen.getByLabelText('Volume de Google Chrome')
+    expect(slider).toHaveValue('100')
+    fireEvent.change(slider, { target: { value: '20' } })
+    expect(vi.mocked(api.setAudioVolume).mock.calls).toEqual([['a', 20], ['b', 20]])
+    fireEvent.click(screen.getByLabelText('Silenciar Google Chrome'))
+    expect(vi.mocked(api.setAudioMuted).mock.calls).toEqual([['a', true], ['b', true]])
+    fireEvent.click(screen.getByLabelText('Ocultar Google Chrome do mixer'))
+    await waitFor(() => expect(mixerNames()).toEqual(['Discord']))
+    expect(api.updateSettings).toHaveBeenCalledWith({ hiddenAudioApps: [{ id: 'chrome', name: 'Google Chrome' }] })
+  })
+
+  it('mostra o Spotify e quem está tocando; o resto fica em Mostrar mais', async () => {
+    const state = fixture()
+    state.settings.hiddenAudioApps = [{ id: 'jogo', name: 'Jogo' }]
+    const api = mockApi(state)
+    render(<App />)
+    await screen.findByLabelText('Abrir configurações')
+    act(() => api.emitAudio({ available: true, sessions: [sound('a', 'Agenda'), sound('b', 'chrome', { active: true }), sound('c', 'Jogo', { active: true }), sound('d', 'Spotify'), sound('e', 'Steam')] }))
+    expect(mixerNames()).toEqual(['chrome', 'Spotify'])
+    const more = screen.getByRole('button', { name: 'Mostrar mais (2)' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(more)
+    expect(mixerNames()).toEqual(['chrome', 'Spotify', 'Agenda', 'Steam'])
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar menos' }))
+    expect(mixerNames()).toEqual(['chrome', 'Spotify'])
+  })
+
+  it('sem ninguém tocando, o mixer diz isso e ainda leva aos outros apps', async () => {
+    const api = mockApi()
+    render(<App />)
+    await screen.findByLabelText('Abrir configurações')
+    act(() => api.emitAudio({ available: true, sessions: [sound('a', 'Steam')] }))
+    expect(screen.getByText('Nenhum app tocando agora.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais (1)' }))
+    expect(mixerNames()).toEqual(['Steam'])
+    act(() => api.emitSettings({ hiddenAudioApps: [{ id: 'steam', name: 'Steam' }] }))
+    expect(screen.getByText('Os apps com som estão ocultos.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Mostrar m/)).not.toBeInTheDocument()
+  })
+
+  it('quem parou de tocar continua no mixer por cinco minutos, mesmo que a barra mude de lugar', async () => {
+    vi.useFakeTimers({ now: new Date('2026-09-01T10:00:00') })
+    try {
+      const api = mockApi()
+      render(<App />)
+      await act(async () => undefined)
+      const emit = (active: boolean) => act(() => api.emitAudio({ available: true, sessions: [sound('a', 'chrome', { active })] }))
+      const wait = (minutes: number) => act(() => vi.advanceTimersByTime(minutes * 60_000))
+      emit(true)
+      // Windows says nothing while the sound goes on.
+      wait(20)
+      expect(mixerNames()).toEqual(['chrome'])
+      emit(false)
+      wait(2)
+      act(() => api.emitSettings({ edge: 'top' }))
+      expect(document.querySelector('#audio')).toBeNull()
+      act(() => api.emitSettings({ edge: 'left' }))
+      wait(2)
+      expect(mixerNames()).toEqual(['chrome'])
+      wait(2)
+      expect(mixerNames()).toEqual([])
+      expect(screen.getByRole('button', { name: 'Mostrar mais (1)' })).toBeInTheDocument()
+      emit(true)
+      expect(mixerNames()).toEqual(['chrome'])
+    } finally { vi.useRealTimers() }
+  })
+
+  describe('letra na lateral', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+    // Longer than the wait before each search and than the time to try again.
+    const wait = () => act(() => vi.advanceTimersByTimeAsync(40_000))
+    const open = async (settings: Partial<Settings>) => {
+      const state = fixture()
+      Object.assign(state.settings, settings)
+      const api = mockApi(state)
+      vi.mocked(api.getLyrics).mockResolvedValue({ status: 'synced', lines: [{ at: 10, text: 'linha passada' }, { at: 25, text: 'linha atual' }] })
+      render(<App />)
+      await act(async () => undefined)
+      act(() => api.emitMedia(spotifyMedia('paused')))
+      await wait()
+      return api
+    }
+
+    it.each([
+      ['desligada', { sidebarLyrics: false }],
+      ['com o card recolhido', { sidebarLyrics: true, collapsedCards: ['media'] }],
+      ['com o card escondido', { sidebarLyrics: true, hiddenCards: ['media'] }],
+      ['antes de fechar as boas-vindas', { sidebarLyrics: true, welcomeDone: false }],
+      ['em cima, antes de fechar as boas-vindas', { edge: 'top', welcomeDone: false }]
+    ] as [string, Partial<Settings>][])('%s, não envia nada; liberada, busca uma vez', async (_, settings) => {
+      const api = await open(settings)
+      expect(api.getLyrics).not.toHaveBeenCalled()
+      expect(screen.queryByText('Buscando a letra…')).not.toBeInTheDocument()
+      act(() => api.emitSettings({ sidebarLyrics: true, collapsedCards: [], hiddenCards: [], welcomeDone: true }))
+      await wait()
+      expect(api.getLyrics).toHaveBeenCalledTimes(1)
+      expect(screen.getByText('linha atual')).toHaveAttribute('aria-current', 'true')
+    })
+
+    it('fica no card da música, e recolher o card a tira da tela', async () => {
+      const api = await open({ sidebarLyrics: true })
+      expect(document.querySelector('#media .lyrics-panel')).toBeInTheDocument()
+      await act(async () => { fireEvent.click(screen.getAllByLabelText('Recolher card')[0]!) })
+      expect(document.querySelector('.lyrics-panel')).toBeNull()
+      const next = spotifyMedia('paused')
+      next.sessions[0]!.title = 'Outra música'
+      act(() => api.emitMedia(next))
+      await wait()
+      expect(api.getLyrics).toHaveBeenCalledTimes(1)
+    })
+
+    it('um clique troca a letra pelas cenas, como no painel', async () => {
+      const api = await open({ sidebarLyrics: true })
+      await act(async () => { fireEvent.click(screen.getByLabelText('Mostrar cena lo-fi')) })
+      expect(api.updateSettings).toHaveBeenLastCalledWith({ panelView: 'scenes' })
+      await wait()
+      expect(screen.getByRole('img', { name: /Cena lo-fi/ })).toBeInTheDocument()
+    })
+
+    it('sem música, a lateral não mostra o espaço da letra', async () => {
+      const api = await open({ sidebarLyrics: true })
+      act(() => api.emitMedia({ available: false, currentSessionId: null, sessions: [] }))
+      expect(screen.getByText('Spotify não está tocando')).toBeInTheDocument()
+      expect(document.querySelector('.lyrics-panel')).toBeNull()
+    })
+  })
+
+  it.each(['left', 'top'] as const)('com a barra em %s, a engrenagem avisa quando há versão nova', async edge => {
+    const state = fixture()
+    Object.assign(state, { newVersion: '1.2.0' })
+    state.settings.edge = edge
+    const api = mockApi(state)
+    render(<App />)
+    const gear = await screen.findByLabelText('Abrir configurações. Versão 1.2.0 disponível')
+    expect(gear.querySelector('.news-dot')).toBeInTheDocument()
+    fireEvent.click(gear)
+    expect(api.openSettings).toHaveBeenCalledTimes(1)
   })
 
   it.each(['top', 'bottom'] as const)('%s: mostra o painel com a letra acompanhando a música', async edge => {
@@ -302,28 +433,67 @@ describe('Sidehum', () => {
     expect(api.getLyrics).not.toHaveBeenCalled()
   })
 
-  it('troca de posição e de monitor pelos ícones do painel', async () => {
+  it('no painel ficam só baterias, configurações e ocultar; mudar de lugar não busca a letra de novo', async () => {
     const state = fixture()
     state.settings.edge = 'top'
-    state.displays = [{ id: 'primary', label: 'Monitor 1', primary: true }, { id: 'secondary', label: 'Monitor 2', primary: false }]
+    state.displays = twoDisplays
     const api = mockApi(state)
     vi.mocked(api.getLyrics).mockResolvedValue({ status: 'synced', lines: [{ at: 10, text: 'linha atual' }] })
     render(<App />)
-    expect(await screen.findByLabelText('Em cima')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByLabelText('Monitor 1')).toHaveAttribute('aria-pressed', 'true')
+    await screen.findByLabelText('Abrir configurações')
+    expect([...document.querySelectorAll('.panel-side button')].map(button => button.getAttribute('aria-label'))).toEqual(['Abrir configurações', 'Ocultar Sidehum'])
     act(() => api.emitMedia(spotifyMedia('paused')))
     await screen.findByText('linha atual', {}, { timeout: 3000 })
-    fireEvent.click(screen.getByLabelText('Embaixo'))
-    await waitFor(() => expect(screen.getByLabelText('Embaixo')).toHaveAttribute('aria-pressed', 'true'))
-    expect(api.updateSettings).toHaveBeenLastCalledWith({ edge: 'bottom' })
-    // The lyrics stay on screen, without a new search.
+    act(() => api.emitSettings({ edge: 'bottom', displayId: 'secondary' }))
+    expect(document.querySelector('.horizontal-bar')).toHaveClass('edge-bottom')
     expect(screen.getByText('linha atual')).toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Monitor 2'))
-    await waitFor(() => expect(screen.getByLabelText('Monitor 2')).toHaveAttribute('aria-pressed', 'true'))
-    expect(api.updateSettings).toHaveBeenLastCalledWith({ displayId: 'secondary' })
     expect(api.getLyrics).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByLabelText('Lateral direita'))
+    act(() => api.emitSettings({ edge: 'right' }))
     expect(await screen.findByText('Agora tocando')).toBeInTheDocument()
+  })
+
+  it('no painel, muda e silencia todas as fontes de som do Spotify, e só dele', async () => {
+    const state = fixture()
+    state.settings.edge = 'top'
+    const api = mockApi(state)
+    const source = (id: string, processName: string, volume: number, muted = false) => sound(id, processName, { volume, muted })
+    const emit = (...sessions: AudioSession[]) => act(() => api.emitAudio({ available: true, sessions }))
+    render(<App />)
+    await screen.findByLabelText('Abrir configurações')
+    emit(source('navegador', 'chrome', 20))
+    expect(screen.queryByLabelText('Volume do Spotify')).not.toBeInTheDocument()
+    // The space stays there, so that nothing jumps when Spotify opens.
+    expect(document.querySelector('.song-volume')).toBeInTheDocument()
+    emit(source('navegador', 'chrome', 20), source('a', 'Spotify', 40), source('b', 'Spotify', 60))
+    const slider = screen.getByLabelText('Volume do Spotify')
+    expect(slider).toHaveValue('60')
+    fireEvent.change(slider, { target: { value: '35' } })
+    expect(vi.mocked(api.setAudioVolume).mock.calls).toEqual([['a', 35], ['b', 35]])
+    fireEvent.click(screen.getByLabelText('Silenciar o Spotify'))
+    expect(vi.mocked(api.setAudioMuted).mock.calls).toEqual([['a', true], ['b', true]])
+    emit(source('a', 'Spotify', 35, true), source('b', 'Spotify', 35, true))
+    fireEvent.click(screen.getByLabelText('Ativar o som do Spotify'))
+    expect(vi.mocked(api.setAudioMuted).mock.calls.slice(2)).toEqual([['a', false], ['b', false]])
+  })
+
+  it.each(['left', 'top'] as const)('com a barra em %s, o disco gira enquanto toca e para no lugar ao pausar', async edge => {
+    const state = fixture()
+    state.settings.edge = edge
+    const api = mockApi(state)
+    render(<App />)
+    await screen.findByLabelText('Abrir configurações')
+    const disc = () => document.querySelector('.album-cover')!
+    expect(document.querySelector('.album-cover.playing')).toBeNull()
+    const playing = spotifyMedia()
+    playing.sessions[0]!.artworkDataUrl = 'data:image/png;base64,AA=='
+    act(() => api.emitMedia(playing))
+    expect(disc()).toHaveClass('playing')
+    const picture = disc().querySelector('span')!
+    expect(picture.style.backgroundImage).toContain('data:image/png;base64,AA==')
+    act(() => api.emitMedia({ ...playing, sessions: [{ ...playing.sessions[0]!, playbackStatus: 'paused' }] }))
+    expect(disc()).not.toHaveClass('playing')
+    // The same element: a new one would start the turn again.
+    expect(disc().querySelector('span')).toBe(picture)
   })
 
   it('no painel também dá para abrir as configurações e ocultar a Sidehum', async () => {
@@ -354,24 +524,14 @@ describe('Sidehum', () => {
     } finally { vi.unstubAllGlobals() }
   })
 
-  it('avisa no painel quando a troca de posição falha', async () => {
+  it('avisa quando a troca de posição falha', async () => {
     const state = fixture()
     state.settings.edge = 'top'
-    const api = mockApi(state)
-    vi.mocked(api.updateSettings).mockRejectedValue(new Error('Não foi possível mover a Sidehum.'))
-    render(<App />)
-    fireEvent.click(await screen.findByLabelText('Embaixo'))
-    expect(await screen.findByText('Não foi possível mover a Sidehum.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Em cima')).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('com um monitor só, o painel mostra apenas as posições', async () => {
-    const state = fixture()
-    state.settings.edge = 'bottom'
-    mockApi(state)
-    render(<App />)
-    expect(await screen.findByRole('group', { name: 'Posição da Sidehum' })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Monitor da Sidehum' })).not.toBeInTheDocument()
+    const api = await openSettings('Posição', state)
+    vi.mocked(api.updateSettings).mockRejectedValue(new Error('SetWindowPos'))
+    fireEvent.click(screen.getByRole('button', { name: 'Embaixo' }))
+    expect(await screen.findByText('Não foi possível salvar a mudança.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Em cima' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('mostra somente o Spotify, ignorando as outras sessões', async () => {
@@ -420,13 +580,13 @@ describe('Sidehum', () => {
 
     it('só pergunta o monitor quando há mais de um', async () => {
       await openWelcome()
-      expect(screen.queryByText('Seguir o principal')).not.toBeInTheDocument()
+      expect(screen.queryByText('Seguir o monitor principal')).not.toBeInTheDocument()
       cleanup()
       const state = fixture()
-      state.displays = [{ id: 'primary', label: 'Monitor 1', primary: true }, { id: 'secondary', label: 'Monitor 2', primary: false }]
+      state.displays = twoDisplays
       const api = await openWelcome(state)
-      expect(screen.getByRole('button', { name: /^Seguir o principal/ })).toHaveAttribute('aria-pressed', 'true')
-      fireEvent.click(screen.getByRole('button', { name: 'Monitor 2' }))
+      expect(screen.getByRole('switch', { name: 'Seguir o monitor principal' })).toBeChecked()
+      fireEvent.click(screen.getByRole('button', { name: /Monitor 2/ }))
       await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ displayId: 'secondary' }))
     })
   })
@@ -484,25 +644,33 @@ describe('Sidehum', () => {
 
     it('troca de posição sem sair da janela e volta a seguir o monitor principal', async () => {
       const state = fixture()
-      state.displays = [{ id: 'primary', label: 'Monitor 1', primary: true }, { id: 'secondary', label: 'Monitor 2', primary: false }]
+      state.displays = twoDisplays
       state.settings.displayId = 'secondary'
       const api = await openSettings('Posição', state)
       const pressed = (name: string | RegExp) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
       fireEvent.click(screen.getByRole('button', { name: 'Embaixo' }))
       await waitFor(() => expect(pressed('Embaixo')).toBe('true'))
       expect(api.updateSettings).toHaveBeenLastCalledWith({ edge: 'bottom' })
-      expect(pressed('Monitor 2')).toBe('true')
-      fireEvent.click(screen.getByRole('button', { name: /^Seguir o principal/ }))
-      await waitFor(() => expect(pressed(/^Seguir o principal/)).toBe('true'))
+      expect(pressed(/Monitor 2/)).toBe('true')
+      expect(switchOf('Seguir o monitor principal')).not.toBeChecked()
+      fireEvent.click(switchOf('Seguir o monitor principal'))
+      await waitFor(() => expect(switchOf('Seguir o monitor principal')).toBeChecked())
       expect(api.updateSettings).toHaveBeenLastCalledWith({ displayId: null })
-      expect(pressed('Monitor 2')).toBe('false')
+      expect(pressed(/Monitor 1/)).toBe('true')
+      expect(pressed(/Monitor 2/)).toBe('false')
+      // Turning it off keeps the bar where it is.
+      fireEvent.click(switchOf('Seguir o monitor principal'))
+      await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ displayId: 'primary' }))
     })
 
-    it('mostra o monitor escolhido mesmo quando ele está desligado', async () => {
+    it('com o monitor escolhido desligado, marca o principal, onde a barra está, e explica', async () => {
       const state = fixture()
+      state.displays = twoDisplays
       state.settings.displayId = 'da-mesa'
       await openSettings('Posição', state)
-      expect(screen.getByRole('button', { name: /^Monitor desconectado/ })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: /Monitor 1/ })).toHaveAttribute('aria-pressed', 'true')
+      expect(switchOf('Seguir o monitor principal')).not.toBeChecked()
+      expect(screen.getByText(/O monitor escolhido está desligado/)).toBeInTheDocument()
     })
 
     it('esconde, mostra e ordena os cards; desliga as baterias; troca letra por cenas', async () => {
@@ -510,15 +678,15 @@ describe('Sidehum', () => {
       state.settings.hiddenAudioApps = [{ id: 'jogo', name: 'Jogo' }]
       const api = await openSettings('Conteúdo', state)
       expect(screen.getByLabelText('Subir Agora tocando')).toBeDisabled()
-      expect(screen.getByLabelText('Descer Calendário')).toBeDisabled()
+      expect(screen.getByLabelText('Descer Mixer de volume')).toBeDisabled()
       fireEvent.click(switchOf('Mixer de volume'))
       await waitFor(() => expect(switchOf('Mixer de volume')).not.toBeChecked())
       expect(api.updateSettings).toHaveBeenLastCalledWith({ hiddenCards: ['audio'] })
       fireEvent.click(switchOf('Mixer de volume'))
       await waitFor(() => expect(switchOf('Mixer de volume')).toBeChecked())
       expect(api.updateSettings).toHaveBeenLastCalledWith({ hiddenCards: [] })
-      fireEvent.click(screen.getByLabelText('Subir Calendário'))
-      await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ cardOrder: ['media', 'calendar', 'audio'] }))
+      fireEvent.click(screen.getByLabelText('Subir Mixer de volume'))
+      await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ cardOrder: ['audio', 'media'] }))
       fireEvent.click(switchOf('Baterias'))
       await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ showBatteries: false }))
       fireEvent.click(screen.getByRole('button', { name: 'Cenas' }))
@@ -540,12 +708,214 @@ describe('Sidehum', () => {
       expect(await screen.findByRole('button', { name: 'Sistema' })).toHaveAttribute('aria-pressed', 'true')
     })
 
+    it('liga a letra na lateral dizendo antes o que é enviado', async () => {
+      const api = await openSettings('Conteúdo')
+      expect(switchOf('Letra na lateral')).not.toBeChecked()
+      expect(screen.getByText(/envia ao site LRCLIB o título, o artista, o álbum e a duração/)).toBeInTheDocument()
+      fireEvent.click(switchOf('Letra na lateral'))
+      await waitFor(() => expect(switchOf('Letra na lateral')).toBeChecked())
+      expect(api.updateSettings).toHaveBeenLastCalledWith({ sidebarLyrics: true })
+    })
+
+    it('desliga o aviso de versão nova', async () => {
+      const api = await openSettings('Geral')
+      expect(switchOf('Avisar quando houver versão nova')).toBeChecked()
+      fireEvent.click(switchOf('Avisar quando houver versão nova'))
+      await waitFor(() => expect(api.updateSettings).toHaveBeenLastCalledWith({ checkUpdates: false }))
+    })
+
+    it('com versão nova, Sobre fica marcada e leva à página de download', async () => {
+      const state = fixture()
+      state.newVersion = '1.2.0'
+      const api = await openSettings('Sobre. Versão 1.2.0 disponível', state)
+      vi.mocked(api.openDownload).mockRejectedValueOnce(new Error('sem navegador'))
+      fireEvent.click(screen.getByText('Baixar'))
+      expect(await screen.findByText('Não foi possível abrir o navegador.')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Baixar'))
+      expect(api.openDownload).toHaveBeenCalledTimes(2)
+    })
+
+    it('sem versão nova, Sobre só mostra a versão instalada', async () => {
+      await openSettings('Sobre')
+      expect(screen.getByText('Versão 0.18.0')).toBeInTheDocument()
+      expect(screen.queryByText('Baixar')).not.toBeInTheDocument()
+      expect(document.querySelector('.news-dot')).toBeNull()
+    })
+
+    it('para criar um tema, oferece só o editor e a importação, e diz por que um arquivo não serve', async () => {
+      const api = await openSettings('Aparência')
+      expect(screen.queryByText('Pasta de temas')).not.toBeInTheDocument()
+      vi.mocked(api.openThemeEditor).mockResolvedValue({ ok: false, error: 'Sem navegador.' })
+      fireEvent.click(screen.getByText('Abrir editor'))
+      expect(await screen.findByText('Não foi possível abrir o editor de temas.')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Importar'))
+      expect(api.importTheme).toHaveBeenCalledTimes(1)
+      // As Electron delivers what the main process throws.
+      vi.mocked(api.importTheme).mockRejectedValue(new Error(`Error invoking remote method 'theme:import': Error: ${THEME_TOO_BIG}`))
+      fireEvent.click(screen.getByText('Importar'))
+      expect(await screen.findByText('O arquivo de tema é grande demais.')).toBeInTheDocument()
+      vi.mocked(api.importTheme).mockRejectedValue(new Error("Error invoking remote method 'theme:import': ZodError: [...]"))
+      fireEvent.click(screen.getByText('Importar'))
+      expect(await screen.findByText('O arquivo selecionado não é um tema válido da Sidehum.')).toBeInTheDocument()
+    })
+
     it('avisa quando a mudança não pôde ser salva', async () => {
       const api = await openSettings('Conteúdo')
       vi.mocked(api.updateSettings).mockRejectedValue(new Error('Disco cheio.'))
       fireEvent.click(switchOf('Baterias'))
-      expect(await screen.findByText('Disco cheio.')).toBeInTheDocument()
+      expect(await screen.findByText('Não foi possível salvar a mudança.')).toBeInTheDocument()
       expect(switchOf('Baterias')).toBeChecked()
+    })
+
+    it('troca o idioma na hora, sem recarregar a seção nem tirar o foco do botão', async () => {
+      const api = await openSettings('Geral')
+      const choice = screen.getByRole('button', { name: 'English' })
+      choice.focus()
+      fireEvent.click(choice)
+      expect(await screen.findByRole('heading', { name: 'General' })).toBeInTheDocument()
+      expect(api.updateSettings).toHaveBeenCalledWith({ language: 'en' })
+      expect(choice).toBeInTheDocument()
+      expect(choice).toHaveFocus()
+      expect(choice).toHaveAttribute('aria-pressed', 'true')
+      expect(document.documentElement.lang).toBe('en')
+      fireEvent.click(screen.getByRole('button', { name: 'System' }))
+      expect(await screen.findByRole('heading', { name: 'Geral' })).toBeInTheDocument()
+      expect(document.documentElement.lang).toBe('pt-BR')
+    })
+  })
+
+  describe('em inglês', () => {
+    const english = (settings: Partial<Settings> = {}, more: Partial<AppSnapshot> = {}): AppSnapshot => {
+      const state = { ...fixture(), systemLanguage: 'en' as const, region: 'en-US', ...more }
+      Object.assign(state.settings, settings)
+      return state
+    }
+    const flat = (value: unknown): string[] => typeof value === 'string' ? [value] : typeof value === 'function' ? [value('\u0001', '\u0001')] : Object.values(value as object).flatMap(flat)
+    const known = flat(texts.en).sort((a, b) => b.length - a.length).map(text => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('\u0001', '(.+?)').replace(/\(\.\+\?\)$/, '(.+)$'), 'g'))
+    // What comes from the person, from the songs or from the keyboard, and is the same in every language.
+    const data = /Blue Window|The Lanterns|Zither|Browser|Game|Spotify|Sidehum|Monitor|Ocean|Desk mouse|Português|English|Ctrl|Alt|Shift|♪/g
+    /** What is on the screen, or read aloud, and is not one of the texts in English. */
+    const strange = () => {
+      const found: string[] = []
+      const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      while (nodes.nextNode()) if (!nodes.currentNode.parentElement!.closest('.header-time')) found.push(nodes.currentNode.textContent!)
+      for (const item of document.querySelectorAll('[aria-label], [title], [alt]')) for (const name of ['aria-label', 'title', 'alt']) found.push(item.getAttribute(name) ?? '')
+      return found.filter(text => {
+        let rest = text
+        for (const pattern of known) rest = rest.replace(pattern, (_match, ...groups) => ` ${groups.filter(group => typeof group === 'string').slice(0, -1).join(' ')} `)
+        return rest.replace(data, '').replace(/[\s\d.,:·×%–+()]/g, '') !== ''
+      })
+    }
+    const song = (more = {}): MediaSnapshot => {
+      const media = spotifyMedia()
+      Object.assign(media.sessions[0]!, { title: 'Blue Window', artist: 'The Lanterns' }, more)
+      return media
+    }
+    const show = async (state: AppSnapshot, media?: MediaSnapshot, audio?: AudioSnapshot, change?: (api: SidehumApi) => void) => {
+      const api = mockApi(state)
+      vi.mocked(api.getPeripheralBatteries).mockResolvedValue({ available: true, updatedAt: 0, devices: [{ id: 'm', name: 'Desk mouse', kind: 'mouse', batteryLevel: 80 }] })
+      change?.(api)
+      render(<App />)
+      await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+      act(() => { if (media) api.emitMedia(media); if (audio) api.emitAudio(audio) })
+      return api
+    }
+    const mixer: AudioSnapshot = { available: true, sessions: [sound('a', 'Zither', { active: true }), sound('b', 'Browser', { muted: true, active: true }), sound('c', 'Spotify'), sound('d', 'Aplicativo'), sound('e', 'Game')] }
+
+    it('a varredura acusa uma frase em português', async () => {
+      await show(english())
+      expect(strange()).toEqual([])
+      document.body.append(Object.assign(document.createElement('p'), { textContent: 'Sair' }), Object.assign(document.createElement('p'), { title: 'Mostrar o app' }))
+      expect(strange()).toEqual(['Sair', 'Mostrar o app'])
+      document.body.querySelectorAll(':scope > p').forEach(item => item.remove())
+    })
+
+    it.each(['left', 'right', 'top', 'bottom'] as const)('a barra em %s, com música, mixer, baterias e versão nova', async edge => {
+      await show(english({ edge, sidebarLyrics: true, hiddenAudioApps: [{ id: 'game', name: 'Game' }] }, { newVersion: '1.2.0' }), song(), mixer)
+      await waitFor(() => expect(screen.getAllByText('Blue Window')).toHaveLength(1))
+      expect(await screen.findByLabelText('Song lyrics')).toHaveTextContent('Looking for the lyrics…')
+      expect(await screen.findByLabelText('Desk mouse, battery 80%')).toBeInTheDocument()
+      expect(strange()).toEqual([])
+      if (edge === 'top' || edge === 'bottom') return
+      expect(document.querySelector('.header-time')!.textContent).toMatch(/\d:\d\d\s[AP]M/)
+      fireEvent.click(screen.getByText('Show more (1)'))
+      expect(screen.getByText('App')).toBeInTheDocument()
+      expect(strange()).toEqual([])
+      fireEvent.click(screen.getByRole('button', { name: 'Hidden apps: 1' }))
+      expect(await screen.findByRole('dialog', { name: 'Apps hidden from the mixer' })).toBeInTheDocument()
+      expect(strange()).toEqual([])
+      fireEvent.click(screen.getByRole('button', { name: 'Show Game in the mixer' }))
+      expect(await screen.findByText('Game is back in the mixer.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Hide App from the mixer' }))
+      expect(await screen.findByText('App was hidden from the mixer.')).toBeInTheDocument()
+      expect(strange()).toEqual([])
+    })
+
+    it.each([
+      ['sem música e sem som', {}, undefined, { available: true, sessions: [] }],
+      ['sem música, em cima', { edge: 'top' }, undefined, undefined],
+      ['antes das boas-vindas, em cima', { edge: 'top', welcomeDone: false }, song(), undefined],
+      ['sem cards', { hiddenCards: ['media', 'audio'] }, undefined, undefined],
+      ['cards recolhidos', { collapsedCards: ['media', 'audio'] }, song({ title: '', artist: '' }), mixer],
+      ['apps com som ocultos', { hiddenAudioApps: [{ id: 'zither', name: 'Zither' }] }, song(), { available: true, sessions: [sound('a', 'Zither')] }]
+    ] as [string, Partial<Settings>, MediaSnapshot | undefined, AudioSnapshot | undefined][])('a barra %s', async (_name, settings, media, audio) => {
+      await show(english(settings), media, audio)
+      expect(strange()).toEqual([])
+    })
+
+    it.each(['missing', 'instrumental', 'error', 'synced'] as const)('a letra no estado %s', async status => {
+      vi.useFakeTimers()
+      try {
+        const api = mockApi(english({ edge: 'top' }))
+        vi.mocked(api.getLyrics).mockResolvedValue({ status, lines: status === 'synced' ? [{ at: 0, text: 'Ocean' }] : [] })
+        render(<App />)
+        await act(() => vi.advanceTimersByTimeAsync(0))
+        act(() => api.emitMedia(song()))
+        await act(() => vi.advanceTimersByTimeAsync(3_000))
+        expect(strange()).toEqual([])
+        if (status !== 'synced') return
+        fireEvent.click(screen.getByRole('button', { name: 'Show a lo-fi scene' }))
+        await act(() => vi.advanceTimersByTimeAsync(3_000))
+        expect(screen.getByRole('img', { name: 'Lyrics hidden. Lo-fi scene in pixel art.' })).toBeInTheDocument()
+        expect(strange()).toEqual([])
+      } finally { vi.useRealTimers() }
+    })
+
+    it('todas as seções das configurações, e a gravação do atalho', async () => {
+      window.location.hash = '#settings'
+      const theme = { schema: 'sidehum-theme/v1' as const, name: 'Ocean', colors: builtInPalettes.dark }
+      await show(english({ globalHotkey: 'Ctrl+Alt+Space', displayId: 'gone', themeLibrary: [theme], hiddenAudioApps: [{ id: 'aplicativo', name: 'Aplicativo' }] }, { displays: twoDisplays, newVersion: '1.2.0' }))
+      expect(screen.getByLabelText('Shortcut: Ctrl + Alt + Space')).toBeInTheDocument()
+      expect(screen.getByText('Another program already uses this shortcut. Record a different one.')).toBeInTheDocument()
+      for (const name of ['General', 'Position', 'Content', 'Appearance', 'About. Version 1.2.0 available']) {
+        fireEvent.click(screen.getByRole('tab', { name }))
+        expect(strange(), name).toEqual([])
+      }
+      fireEvent.click(screen.getByRole('tab', { name: 'General' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+      expect(await screen.findByText('Press the keys. Esc cancels.')).toBeInTheDocument()
+      for (const key of ['m', 'ç']) {
+        fireEvent.keyDown(window, { key, code: key === 'm' ? 'KeyM' : 'Semicolon' })
+        expect(strange(), key).toEqual([])
+      }
+    })
+
+    it('as boas-vindas', async () => {
+      window.location.hash = '#welcome'
+      await show(english({ welcomeDone: false }, { displays: twoDisplays }))
+      expect(await screen.findByRole('heading', { name: 'Welcome to Sidehum' })).toBeInTheDocument()
+      expect(strange()).toEqual([])
+    })
+
+    it('os avisos de erro', async () => {
+      const api = await show(english({ edge: 'top', panelView: 'scenes' }), song())
+      vi.mocked(api.mediaControl).mockRejectedValue(new Error('x'))
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+      expect(await screen.findByText('Spotify could not be controlled.')).toBeInTheDocument()
+      vi.mocked(api.updateSettings).mockRejectedValue(new Error('x'))
+      fireEvent.click(screen.getByRole('button', { name: 'Show the lyrics' }))
+      expect(await screen.findByText('The change could not be saved.')).toBeInTheDocument()
+      expect(strange()).toEqual([])
     })
   })
 })

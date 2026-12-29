@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { vi } from 'vitest'
 import { createDefaultState } from '../shared/defaults'
 import { builtInPalettes } from '../shared/themes'
-import { StateStore } from './store'
+import { StateStore, UnreadableDataError } from './store'
 vi.mock('electron', () => ({ app: { getPath: () => { throw new Error('Use an isolated test directory') } } }))
 
 describe('dados salvos', () => {
@@ -21,7 +21,7 @@ describe('dados salvos', () => {
   it.each([2, 3])('versão %i: guarda uma cópia completa do arquivo antigo antes de tirar atalhos e playlists', async version => {
     const id = '00000000-0000-4000-8000-000000000001'
     const legacy = { ...createDefaultState(), version,
-      settings: { ...createDefaultState().settings, mode: 'compact', edge: 'right', displayId: 'monitor-2', cardOrder: ['notes', 'calendar', 'pomodoro', 'shortcuts', 'media', 'settings'], collapsedCards: ['notes', 'shortcuts', 'calendar'] },
+      settings: { ...createDefaultState().settings, mode: 'compact', edge: 'right', displayId: 'monitor-2', cardOrder: ['notes', 'calendar', 'pomodoro', 'shortcuts', 'media', 'settings'], collapsedCards: ['notes', 'shortcuts', 'calendar', 'media'] },
       pomodoro: { status: 'running', phaseIndex: 2, endsAt: 999999 }, scratchpad: { text: 'Não perder esta nota' }, dayEntries: { '2026-09-01': { notes: 'Registro antigo' } },
       playlists: [{ id, name: 'Aulas', createdAt: 1 }],
       focusLinks: [{ id, name: 'Aula', chromeProfile: null, playlistId: id, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ', startAtSeconds: 1521, durationSeconds: 5400 }],
@@ -32,7 +32,7 @@ describe('dados salvos', () => {
     const store = new StateStore(directory)
     const result = await store.load()
     expect(result.version).toBe(3)
-    expect(result.settings).toMatchObject({ edge: 'right', displayId: 'monitor-2', cardOrder: ['calendar', 'media', 'audio'], collapsedCards: ['calendar'], hiddenAudioApps: [] })
+    expect(result.settings).toMatchObject({ edge: 'right', displayId: 'monitor-2', cardOrder: ['media', 'audio'], collapsedCards: ['media'], hiddenAudioApps: [] })
     expect(result.settings).not.toHaveProperty('mode')
     expect(result).not.toHaveProperty('pomodoro')
     expect(Object.keys(result)).toEqual(['version', 'settings'])
@@ -101,9 +101,9 @@ describe('dados salvos', () => {
   it('persiste preferências e recupera o backup quando o arquivo principal está corrompido', async () => {
     const store = new StateStore(directory)
     await store.load()
-    store.update(state => { state.settings.globalHotkey = 'Ctrl+Alt+M'; state.settings.quickDisplaySwitch = true })
+    store.update(state => { state.settings.globalHotkey = 'Ctrl+Alt+M'; state.settings.edge = 'top' })
     await store.flush()
-    expect((await new StateStore(directory).load()).settings).toMatchObject({ globalHotkey: 'Ctrl+Alt+M', quickDisplaySwitch: true })
+    expect((await new StateStore(directory).load()).settings).toMatchObject({ globalHotkey: 'Ctrl+Alt+M', edge: 'top' })
     await store.flush()
     await writeFile(store.filePath, '{broken')
     expect((await new StateStore(directory).load()).settings.globalHotkey).toBe('Ctrl+Alt+M')
@@ -146,19 +146,29 @@ describe('dados salvos', () => {
     await store.load()
     await mkdir(store.filePath + '.tmp')
     setHotkey(store, 'F44')
-    const closing = store.close()
+    const closing = store.insist()
     await new Promise(resolve => setTimeout(resolve, 100))
     await rmdir(store.filePath + '.tmp')
     await closing
     expect(await savedHotkey(store)).toBe('F44')
   })
 
+  it('na primeira abertura, também insiste enquanto o arquivo está bloqueado', async () => {
+    const store = new StateStore(directory)
+    await mkdir(store.filePath + '.tmp')
+    const opening = store.load()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    await rmdir(store.filePath + '.tmp')
+    expect(await opening).toEqual(createDefaultState())
+    expect(await savedHotkey(store)).toBe(null)
+  })
+
   it('não substitui arquivos ilegíveis por dados vazios ao encerrar', async () => {
     await writeFile(join(directory, 'state.json'), '{principal quebrado')
     await writeFile(join(directory, 'state.backup.json'), '{backup quebrado')
     const store = new StateStore(directory)
-    await expect(store.load()).rejects.toThrow('Os dados locais não puderam ser validados')
-    await store.close()
+    await expect(store.load()).rejects.toThrow(UnreadableDataError)
+    await store.insist()
     expect(await readFile(store.filePath, 'utf8')).toBe('{principal quebrado')
     expect(await readFile(store.backupPath, 'utf8')).toBe('{backup quebrado')
   })
@@ -166,6 +176,6 @@ describe('dados salvos', () => {
   it('abre um arquivo da versão 1 sem preferências', async () => {
     await writeFile(join(directory, 'state.json'), JSON.stringify({ version: 1, settings: {}, shortcuts: [], focusLinks: [] }))
     const initial = createDefaultState()
-    expect(await new StateStore(directory).load()).toEqual({ ...initial, settings: { ...initial.settings, welcomeDone: true } })
+    expect(await new StateStore(directory).load()).toEqual({ ...initial, settings: { ...initial.settings, welcomeDone: true, sidebarLyrics: false } })
   })
 })
