@@ -28,7 +28,7 @@ export function LyricsPanel({ session, view, onState, onToast }: { session: Medi
   // Without lyrics there is nothing to switch to.
   const canSwitch = !!session && !withoutLyrics
   const switchView = async () => {
-    try { onState(await window.musb.updateSettings({ panelView: view === 'scenes' ? 'lyrics' : 'scenes' })) }
+    try { onState(await window.sidehum.updateSettings({ panelView: view === 'scenes' ? 'lyrics' : 'scenes' })) }
     catch (error) { onToast(error instanceof Error ? error.message : String(error)) }
   }
   const switchLabel = view === 'scenes' ? 'Mostrar a letra' : 'Mostrar cena lo-fi'
@@ -101,7 +101,7 @@ function useLyrics(session: MediaSession | null): LyricsResult | null {
     const [title, artist, album, durationSeconds] = JSON.parse(key) as [string, string, string, number]
     let stopped = false
     const load = async () => {
-      const result = await window.musb.getLyrics({ title, artist, album, durationSeconds }).catch((): LyricsResult => ({ status: 'error', lines: [] }))
+      const result = await window.sidehum.getLyrics({ title, artist, album, durationSeconds }).catch((): LyricsResult => ({ status: 'error', lines: [] }))
       if (stopped) return
       setLoaded({ key, result })
       if (result.status === 'error') timer = window.setTimeout(load, 30_000)

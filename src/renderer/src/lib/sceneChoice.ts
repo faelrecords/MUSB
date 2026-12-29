@@ -6,7 +6,7 @@ const MAX_SCENES = 12
 const RECENT_PLACES = 24
 const RECENT_KINDS = 60
 const REMEMBERED_SONGS = 400
-const STORAGE_KEY = 'musb:scenes'
+const STORAGE_KEY = 'sidehum:scenes'
 
 export interface SceneSong { title: string; artist: string; albumTitle: string; durationSeconds: number }
 type Kind = Omit<Scene, 'seed'>

@@ -26,13 +26,13 @@ export function App() {
   const settings = state?.settings
 
   useEffect(() => {
-    void window.musb.getState().then(setState)
-    void window.musb.getPeripheralBatteries().then(setPeripheralBatteries)
+    void window.sidehum.getState().then(setState)
+    void window.sidehum.getPeripheralBatteries().then(setPeripheralBatteries)
     const stops = [
-      window.musb.onState(setState),
-      window.musb.onMedia(setMedia),
-      window.musb.onAudio(setAudio),
-      window.musb.onPeripheralBatteries(setPeripheralBatteries)
+      window.sidehum.onState(setState),
+      window.sidehum.onMedia(setMedia),
+      window.sidehum.onAudio(setAudio),
+      window.sidehum.onPeripheralBatteries(setPeripheralBatteries)
     ]
     // The interface only shows hours and minutes, so it is redrawn when the minute changes.
     const timer = window.setInterval(() => setNow(current => Math.floor(Date.now() / 60_000) === Math.floor(current / 60_000) ? current : Date.now()), 1_000)
@@ -54,7 +54,7 @@ export function App() {
     for (const [name, value] of Object.entries(themeCssVariables(settings, systemDark))) document.documentElement.style.setProperty(name, value)
   }, [settings, systemDark])
 
-  if (!state) return <div className="loading" aria-label="Carregando MUSB"><span /></div>
+  if (!state) return <div className="loading" aria-label="Carregando Sidehum"><span /></div>
 
   const toastButton = toast && <button className="toast" onClick={() => setToast(null)} aria-label="Fechar aviso">{toast}<X size={16} /></button>
   // The settings and the first screen have windows of their own, which load this same page.

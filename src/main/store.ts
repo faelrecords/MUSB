@@ -1,6 +1,7 @@
 import { app } from 'electron'
+import { constants, existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { hasDiscontinuedData, migrateState } from '../shared/migrate'
 import { createDefaultState } from '../shared/defaults'
 import { persistedStateSchema } from '../shared/schemas'
@@ -29,6 +30,7 @@ export class StateStore {
 
   async load(): Promise<PersistedState> {
     await mkdir(dirname(this.filePath), { recursive: true })
+    await this.bringPreviousSettings()
     let existingData = false
     for (const candidate of [this.filePath, this.backupPath]) {
       let source: string
@@ -58,6 +60,17 @@ export class StateStore {
     this.loaded = true
     await this.flush()
     return this.get()
+  }
+
+  /** The app used to be called MUSB. The first time, copies the settings from that folder, which stays as it was. */
+  private async bringPreviousSettings(): Promise<void> {
+    if (existsSync(this.filePath) || existsSync(this.backupPath)) return
+    const previous = join(dirname(dirname(this.filePath)), 'musb')
+    for (const path of [this.filePath, this.backupPath]) {
+      try { await copyFile(join(previous, basename(path)), path, constants.COPYFILE_EXCL) }
+      // Any other failure stops the app here, because starting with new settings would hide the old ones for good.
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
+    }
   }
 
   get(): PersistedState {
@@ -118,8 +131,7 @@ export class StateStore {
       // There may be no previous state on first launch.
     }
     // Read the state only now, so a delayed save never writes an older version.
-    // MUSB 0.15 and older only open the file when it has a list of shortcuts.
-    await writeFile(temporary, JSON.stringify({ ...this.state, shortcuts: [] }, null, 2), 'utf8')
+    await writeFile(temporary, JSON.stringify(this.state, null, 2), 'utf8')
     await rename(temporary, this.filePath)
     this.mainFileUntrusted = false
   }

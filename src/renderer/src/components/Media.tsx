@@ -30,7 +30,7 @@ export function AlbumCover({ session }: { session: MediaSession | null }) {
 }
 
 export function MediaControls({ session, onToast }: { session: MediaSession | null; onToast(message: string): void }) {
-  const run = (command: MediaCommand) => void window.musb.mediaControl(session?.id || null, command).catch(error => onToast(String(error)))
+  const run = (command: MediaCommand) => void window.sidehum.mediaControl(session?.id || null, command).catch(error => onToast(String(error)))
   const playing = session?.playbackStatus === 'playing'
   return <div className="media-controls">
     <button className="ibtn" onClick={() => run('previous')} disabled={!session?.capabilities.previous} aria-label="Anterior"><SkipBack size={18} /></button>
@@ -75,7 +75,7 @@ export function MediaTimeline({ session, onToast }: { session: MediaSession; onT
     setDraftPosition(position)
     const at = Date.now()
     setPendingSeek({ position, at, previousUpdate: session.lastUpdatedAt })
-    const ok = await window.musb.mediaSeek(session.id, position)
+    const ok = await window.sidehum.mediaSeek(session.id, position)
     if (!ok) {
       setPendingSeek(null)
       onToast('Este aplicativo não aceitou a nova posição.')

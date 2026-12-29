@@ -53,9 +53,9 @@ kbd { min-width: 26px; padding: 3px 7px; border: 1px solid var(--border); border
 .about { margin-bottom: 20px; display: flex; align-items: center; gap: 14px; }
 .about strong { display: block; font-size: var(--text-title); }
 .about small { color: var(--muted); font-size: var(--text-note); }
-.musb-mark { flex: none; }
-.musb-mark rect { fill: #0e1113; }
-.musb-mark path { fill: #1ed760; }
+.brand-mark { flex: none; }
+.brand-mark rect { fill: #0e1113; }
+.brand-mark path { fill: none; stroke: #1ed760; stroke-width: 3.4; stroke-linecap: round; }
 
 /* First screen. The top moves the window, and the button at the bottom never scrolls away. */
 .welcome { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); }

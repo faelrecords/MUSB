@@ -7,7 +7,7 @@ function useMove({ state, onState, onToast }: SwitchProps) {
   // Where the bar is now: without a chosen monitor, or while it is disconnected, that is the primary one.
   const selectedId = (state.displays.find(display => display.id === state.settings.displayId) ?? state.displays.find(display => display.primary))?.id
   const move = async (patch: Partial<Pick<Settings, 'displayId' | 'edge'>>) => {
-    try { onState(await window.musb.updateSettings(patch)) }
+    try { onState(await window.sidehum.updateSettings(patch)) }
     catch (error) { onToast(error instanceof Error ? error.message : String(error)) }
   }
   return { selectedId, move }
@@ -38,7 +38,7 @@ export function PanelPositionSwitch(props: SwitchProps) {
   const { state } = props
   const { selectedId, move } = useMove(props)
   return <div className="panel-switch">
-    <div className="panel-positions" role="group" aria-label="Posição da MUSB">
+    <div className="panel-positions" role="group" aria-label="Posição da Sidehum">
       {([
         ['top', PanelTop, 'Em cima'],
         ['bottom', PanelBottom, 'Embaixo'],
@@ -46,7 +46,7 @@ export function PanelPositionSwitch(props: SwitchProps) {
         ['right', PanelRight, 'Lateral direita']
       ] as const).map(([edge, Icon, label]) => <button key={edge} aria-pressed={state.settings.edge === edge} aria-label={label} title={label} onClick={() => void move({ edge })}><Icon size={18} /></button>)}
     </div>
-    {state.displays.length > 1 && <div className="panel-monitors" role="group" aria-label="Monitor da MUSB">
+    {state.displays.length > 1 && <div className="panel-monitors" role="group" aria-label="Monitor da Sidehum">
       {state.displays.map((display, index) => <button key={display.id} aria-pressed={selectedId === display.id} aria-label={`Monitor ${index + 1}`} title={`${display.label}${display.primary ? ' · principal' : ''}`} onClick={() => void move({ displayId: display.id })}><Monitor size={18} /><b>{index + 1}</b></button>)}
     </div>}
   </div>

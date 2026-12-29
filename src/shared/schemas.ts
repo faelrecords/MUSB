@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use uma cor hexadecimal no formato #RRGGBB.')
 export const themeDefinitionSchema = z.object({
-  schema: z.literal('musb-theme/v1'),
+  // The first themes were saved with the previous name of the app. They still open, and are saved again with this one.
+  schema: z.enum(['sidehum-theme/v1', 'musb-theme/v1']).transform(() => 'sidehum-theme/v1' as const),
   name: z.string().trim().min(1).max(60),
   // Not used since the 16-bit and fantasy looks were removed; kept so that older theme files still open.
   visualStyle: z.enum(['standard', 'pixel16', 'celestialFantasy']).optional(),
@@ -53,7 +54,7 @@ export const settingsSchema = z.object({
     name: z.string().trim().min(1).max(120)
   }).strict()).max(100).default([]),
   panelView: z.enum(['lyrics', 'scenes']).default('lyrics'),
-  // Files saved before this key existed belong to people who already use MUSB.
+  // Files saved before this key existed belong to people who already use the app.
   welcomeDone: z.boolean().default(true)
 })
 

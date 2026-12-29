@@ -3,15 +3,15 @@ import { createPortal } from 'react-dom'
 import { Minus, Settings, X } from 'lucide-react'
 
 export function BrandMark({ size = 20 }: { size?: number }) {
-  return <svg className="musb-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" /><path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5z" /><path className="mark-rail" d="M26 5.5h2.8v21H26z" /></svg>
+  return <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" /><path d="M17.6 11.3C16.6 9.3 14.6 8.3 12.3 8.3 9.1 8.3 7 10 7 12.3 7 18 18.2 14 18.2 19.7 18.2 22 16 23.7 12.6 23.7 9.9 23.7 7.7 22.6 6.7 20.6M25 6.9v18.2" /></svg>
 }
 
 export function SettingsButton() {
-  return <button className="ibtn" onClick={() => void window.musb.openSettings()} aria-label="Abrir configurações" title="Configurações"><Settings size={18} /></button>
+  return <button className="ibtn" onClick={() => void window.sidehum.openSettings()} aria-label="Abrir configurações" title="Configurações"><Settings size={18} /></button>
 }
 
 export function HideButton() {
-  return <button className="ibtn" onClick={() => void window.musb.hideSidebar()} aria-label="Ocultar MUSB" title="Ocultar. Para voltar, clique no ícone da MUSB perto do relógio."><Minus size={18} /></button>
+  return <button className="ibtn" onClick={() => void window.sidehum.hideSidebar()} aria-label="Ocultar Sidehum" title="Ocultar. Para voltar, clique no ícone da Sidehum perto do relógio."><Minus size={18} /></button>
 }
 
 export function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose(): void }) {

@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 import { NativeBridge } from './nativeBridge'
 vi.mock('electron', () => ({ app: { isPackaged: false, getAppPath: () => { throw new Error('Use um auxiliar de teste') } } }))
 
-// Stands in for Musb.WindowsBridge.exe, in a real process that can really die.
+// Stands in for Sidehum.WindowsBridge.exe, in a real process that can really die.
 const fakeHelper = `
 require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
   const { id, method } = JSON.parse(line)
@@ -28,7 +28,7 @@ describe('auxiliar nativo', () => {
     return bridge
   }
   beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'musb-bridge-'))
+    directory = await mkdtemp(join(tmpdir(), 'sidehum-bridge-'))
     await writeFile(join(directory, 'helper.cjs'), fakeHelper)
     lost.mockClear(); restored.mockClear()
   })
@@ -48,7 +48,7 @@ describe('auxiliar nativo', () => {
     expect(await bridge.request<number>('ping', {})).not.toBe(firstPid)
   })
 
-  it('não reinicia quando a MUSB está encerrando', async () => {
+  it('não reinicia quando a Sidehum está encerrando', async () => {
     create(process.execPath, [join(directory, 'helper.cjs')])
     await bridge.start()
     await bridge.stop()

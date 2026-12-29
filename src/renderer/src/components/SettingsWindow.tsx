@@ -55,7 +55,7 @@ function GeneralSection({ state, update }: SectionProps) {
       <HotkeyField value={settings.globalHotkey} registered={state.hotkeyRegistered} onChange={globalHotkey => void update({ globalHotkey })} />
     </Group>
     <Group>
-      <Row title="Sair da MUSB" note="Fecha a barra e o ícone perto do relógio."><button className="btn danger" onClick={() => void window.musb.quit()}>Sair</button></Row>
+      <Row title="Sair da Sidehum" note="Fecha a barra e o ícone perto do relógio."><button className="btn danger" onClick={() => void window.sidehum.quit()}>Sair</button></Row>
     </Group>
   </>
 }
@@ -105,13 +105,13 @@ function AppearanceSection({ state, onState, onToast, update }: SectionProps) {
   const custom = settings.themePreset === 'custom' ? settings.customTheme?.name : undefined
   const importTheme = async () => {
     try {
-      const next = await window.musb.importTheme()
+      const next = await window.sidehum.importTheme()
       if (next) { onState(next); onToast(`Tema “${next.settings.customTheme?.name}” importado.`) }
     } catch (error) { onToast(messageOf(error, 'Arquivo de tema inválido.')) }
   }
   const loadFolder = async () => {
     try {
-      const { state: next, loaded, ignored } = await window.musb.loadThemeFolder()
+      const { state: next, loaded, ignored } = await window.sidehum.loadThemeFolder()
       onState(next)
       onToast(`${loaded === 1 ? '1 tema carregado' : `${loaded} temas carregados`}${ignored ? `; ${ignored === 1 ? '1 arquivo não é um tema' : `${ignored} arquivos não são temas`}` : ''}.`)
     } catch (error) { onToast(messageOf(error, 'Não foi possível ler a pasta de temas.')) }
@@ -135,11 +135,11 @@ function AppearanceSection({ state, onState, onToast, update }: SectionProps) {
         <button className="ibtn" aria-label={`Excluir tema ${theme.name}`} title="Excluir" onClick={() => remove(theme.name)}><Trash2 size={16} /></button>
       </div>)}
       <Row title="Criar ou importar" note="Escolha as cores no editor, baixe o arquivo e importe aqui.">
-        <button className="btn" onClick={() => void open(window.musb.openThemeEditor, 'Não foi possível abrir o editor de temas.')}>Abrir editor</button>
+        <button className="btn" onClick={() => void open(window.sidehum.openThemeEditor, 'Não foi possível abrir o editor de temas.')}>Abrir editor</button>
         <button className="btn" onClick={() => void importTheme()}>Importar</button>
       </Row>
-      <Row title="Pasta de temas" note="Os arquivos desta pasta entram na lista quando a MUSB abre.">
-        <button className="btn" onClick={() => void open(window.musb.openThemeFolder, 'Não foi possível abrir a pasta de temas.')}>Abrir pasta</button>
+      <Row title="Pasta de temas" note="Os arquivos desta pasta entram na lista quando a Sidehum abre.">
+        <button className="btn" onClick={() => void open(window.sidehum.openThemeFolder, 'Não foi possível abrir a pasta de temas.')}>Abrir pasta</button>
         <button className="btn" onClick={() => void loadFolder()}>Recarregar</button>
       </Row>
     </Group>
@@ -156,10 +156,10 @@ function MiniLook({ colors }: { colors: ThemeColors }) {
 
 function AboutSection({ state }: SectionProps) {
   return <>
-    <div className="about"><BrandMark size={52} /><div><strong>MUSB</strong><small>Most Useful Sidebar · versão {state.appVersion}</small></div></div>
+    <div className="about"><BrandMark size={52} /><div><strong>Sidehum</strong><small>Versão {state.appVersion}</small></div></div>
     <Group title="Privacidade">
       <Row title="Configurações" note="Ficam só neste computador." />
-      <Row title="Letras" note="Com a barra em cima ou embaixo, a MUSB envia ao site LRCLIB o título, o artista, o álbum e a duração da música. As letras não são guardadas." />
+      <Row title="Letras" note="Com a barra em cima ou embaixo, a Sidehum envia ao site LRCLIB o título, o artista, o álbum e a duração da música. As letras não são guardadas." />
       <Row title="Cor da capa e cenas" note="São feitas neste computador. Para não repetir cenas, ficam guardados códigos das últimas 400 músicas, sem os nomes." />
     </Group>
   </>

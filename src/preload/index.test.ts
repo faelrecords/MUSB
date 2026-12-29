@@ -1,12 +1,12 @@
 import { vi } from 'vitest'
-import type { MusbApi } from '../shared/types'
+import type { SidehumApi } from '../shared/types'
 const mocks = vi.hoisted(() => ({ expose: vi.fn(), invoke: vi.fn().mockResolvedValue(undefined), on: vi.fn(), removeListener: vi.fn() }))
 vi.mock('electron', () => ({ contextBridge: { exposeInMainWorld: mocks.expose }, ipcRenderer: mocks }))
 
 it('expõe somente a API atual e mantém payloads tipados dos novos comandos', async () => {
   await import('./index')
-  const api = mocks.expose.mock.calls[0]![1] as MusbApi
-  expect(mocks.expose.mock.calls[0]![0]).toBe('musb')
+  const api = mocks.expose.mock.calls[0]![1] as SidehumApi
+  expect(mocks.expose.mock.calls[0]![0]).toBe('sidehum')
   for (const old of ['openShortcut', 'getMarket', 'addPlaylist', 'openFloatingVideo', 'openBarPopup', 'onNavigate']) expect(api).not.toHaveProperty(old)
   await api.updateSettings({ edge: 'bottom' })
   expect(mocks.invoke).toHaveBeenLastCalledWith('settings:update', { edge: 'bottom' })

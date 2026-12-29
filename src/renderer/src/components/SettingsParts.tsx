@@ -14,7 +14,7 @@ export const messageOf = (error: unknown, fallback: string) => error instanceof 
 /** Saves a change and shows the result, or says why it could not be saved. */
 export function settingsUpdater({ onState, onToast }: Omit<PageProps, 'state'>): Update {
   return async patch => {
-    try { onState(await window.musb.updateSettings(patch)) }
+    try { onState(await window.sidehum.updateSettings(patch)) }
     catch (error) { onToast(messageOf(error, 'Não foi possível salvar a mudança.')) }
   }
 }
@@ -48,7 +48,7 @@ const edges: [SidebarEdge, string][] = [['left', 'Esquerda'], ['right', 'Direita
 
 /** Where the bar stays. It moves at each click. */
 export function EdgeGroup({ settings, update }: { settings: Settings; update: Update }) {
-  return <Group title="Onde a MUSB fica" note="Dos lados: música, mixer e calendário. Em cima e embaixo: música e letra.">
+  return <Group title="Onde a Sidehum fica" note="Dos lados: música, mixer e calendário. Em cima e embaixo: música e letra.">
     <div className="tiles" role="group" aria-label="Posição da barra">
       {edges.map(([edge, label]) => <button key={edge} className="tile" aria-pressed={settings.edge === edge} onClick={() => void update({ edge })}><span className={`mini-screen ${edge}`}><i /></span>{label}</button>)}
     </div>
@@ -61,6 +61,6 @@ export function MonitorGroup({ state, update }: { state: AppSnapshot; update: Up
   return <Group title="Monitor">
     <Choice label="Seguir o principal" note="Vai para o monitor principal do Windows, mesmo que ele mude." checked={settings.displayId === null} onChoose={() => void update({ displayId: null })} />
     {displays.map(display => <Choice key={display.id} label={display.label} note={display.primary ? 'Principal agora' : undefined} checked={settings.displayId === display.id} onChoose={() => void update({ displayId: display.id })} />)}
-    {missing && <Choice label="Monitor desconectado" note="A MUSB volta para ele quando for ligado de novo." checked onChoose={() => undefined} />}
+    {missing && <Choice label="Monitor desconectado" note="A Sidehum volta para ele quando for ligado de novo." checked onChoose={() => undefined} />}
   </Group>
 }

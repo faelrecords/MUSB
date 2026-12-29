@@ -5,7 +5,7 @@ import type {
   MediaCommand,
   MediaSnapshot,
   PeripheralBatterySnapshot,
-  MusbApi,
+  SidehumApi,
   Settings,
 } from '../shared/types'
 
@@ -15,7 +15,7 @@ function listener<T>(channel: string, callback: (payload: T) => void): () => voi
   return () => ipcRenderer.removeListener(channel, handler)
 }
 
-const api: MusbApi = {
+const api: SidehumApi = {
   getState: () => ipcRenderer.invoke('state:get'),
   updateSettings: (patch: Partial<Settings>) => ipcRenderer.invoke('settings:update', patch),
   hideSidebar: () => ipcRenderer.invoke('sidebar:hide'),
@@ -38,10 +38,10 @@ const api: MusbApi = {
   onPeripheralBatteries: (callback: (snapshot: PeripheralBatterySnapshot) => void) => listener('peripheral-battery:changed', callback),
 }
 
-contextBridge.exposeInMainWorld('musb', api)
+contextBridge.exposeInMainWorld('sidehum', api)
 
 declare global {
   interface Window {
-    musb: MusbApi
+    sidehum: SidehumApi
   }
 }

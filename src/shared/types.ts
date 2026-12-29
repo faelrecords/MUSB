@@ -31,7 +31,7 @@ export interface ThemeColors {
 }
 
 export interface ThemeDefinition {
-  schema: 'musb-theme/v1'
+  schema: 'sidehum-theme/v1'
   name: string
   visualStyle?: string
   colors: ThemeColors
@@ -158,7 +158,7 @@ export interface LyricsResult {
   lines: LyricsLine[]
 }
 
-export interface MusbApi {
+export interface SidehumApi {
   getState(): Promise<AppSnapshot>
   updateSettings(patch: Partial<Settings>): Promise<AppSnapshot>
   hideSidebar(): Promise<void>

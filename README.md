@@ -1,29 +1,22 @@
 <div align="center">
 
-<img src="docs/logo.png" width="88" alt="Logo da MUSB">
+<img src="docs/sidehum.webp" width="100%" alt="Animação da Sidehum: a barra do logo vira a lateral com música e volume, muda para o topo da tela com um clique, mostra a letra acompanhando a música, pega a cor da capa, abre cenas em pixel art e passa do claro para o escuro.">
 
-# MUSB
+# Sidehum
 
-**Most Useful Sidebar** · a música, a letra, o volume e as baterias sempre à vista no Windows.
+A música, a letra, o volume e as baterias sempre à vista no Windows.
 
-[![Versão](https://img.shields.io/github/v/release/faelrecords/MUSB?label=vers%C3%A3o&color=1ed760&labelColor=0e1113)](https://github.com/faelrecords/MUSB/releases/latest)
+[![Versão](https://img.shields.io/github/v/release/faelrecords/Sidehum?label=vers%C3%A3o&color=1ed760&labelColor=0e1113)](https://github.com/faelrecords/Sidehum/releases/latest)
 ![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1ed760?labelColor=0e1113)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20Commons%20Clause-1ed760?labelColor=0e1113)](LICENSE)
 
-### [⬇️ Baixar para Windows](https://github.com/faelrecords/MUSB/releases/latest)
+### [⬇️ Baixar para Windows](https://github.com/faelrecords/Sidehum/releases/latest)
 
 Portátil: é só baixar e abrir, sem instalar nada.
 
-<br>
+Gostou? Deixe uma ⭐ no topo da página. Ajuda mais gente a encontrar a Sidehum.
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/painel-claro.gif">
-  <img src="docs/painel.gif" width="100%" alt="Painel da MUSB com a capa, os controles, a letra acompanhando a música, as baterias e as posições. O fundo da letra muda de cor junto com a capa.">
-</picture>
-
-A letra acompanha a música, e o fundo pega a cor da capa.
-
-<sub>Músicas e capas fictícias nas imagens.</sub>
+<sub>Músicas, letras e capas fictícias nas imagens.</sub>
 
 </div>
 
@@ -62,7 +55,7 @@ Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da cap
     <td width="50%">
       <b>Como trocar</b><br><br>
       • Em cima ou embaixo, use os ícones depois das baterias.<br><br>
-      • Em qualquer posição, abra <b>Configurações → Posição</b> ou clique com o botão direito no ícone da MUSB, perto do relógio.<br><br>
+      • Em qualquer posição, abra <b>Configurações → Posição</b> ou clique com o botão direito no ícone da Sidehum, perto do relógio.<br><br>
       • Para trocar com um clique também na lateral, ligue a <b>Troca rápida</b> nessa mesma tela.
     </td>
   </tr>
@@ -70,35 +63,35 @@ Sem letra, o painel mostra pixel art animada. O título, o álbum e a cor da cap
 
 ## Como instalar
 
-1. Baixe o `.exe` na [página da última versão](https://github.com/faelrecords/MUSB/releases/latest) e abra.
+1. Baixe o `.exe` na [página da última versão](https://github.com/faelrecords/Sidehum/releases/latest) e abra.
 2. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**. O aviso aparece porque o programa não tem assinatura digital.
 3. Na primeira vez, escolha onde a barra fica e se ela abre com o Windows, e clique em **Começar**.
 
-Para mudar depois, clique na engrenagem da barra. Com o botão direito no ícone da MUSB, perto do relógio, você também troca a posição, oculta a barra ou sai.
+Para mudar depois, clique na engrenagem da barra. Com o botão direito no ícone da Sidehum, perto do relógio, você também troca a posição, oculta a barra ou sai.
 
 Funciona no Windows 10 (1809 ou mais recente) e no Windows 11, 64 bits.
 
-Para atualizar, feche a MUSB pelo ícone perto do relógio e abra o arquivo novo. Suas configurações continuam.
+Para atualizar, feche a Sidehum pelo ícone perto do relógio e abra o arquivo novo. Suas configurações continuam.
 
 ## Crie o seu tema
 
-A MUSB vem clara e escura, com verde, e acompanha o Windows. Para usar outras cores:
+A Sidehum vem clara e escura, com verde, e acompanha o Windows. Para usar outras cores:
 
 1. Em **Configurações → Aparência**, clique em **Abrir editor**. Ele abre no navegador.
 2. Comece do claro ou do escuro, ajuste as cores olhando a prévia e clique em **Baixar tema**.
-3. De volta à MUSB, clique em **Importar** e escolha o arquivo.
+3. De volta à Sidehum, clique em **Importar** e escolha o arquivo.
 
 <div align="center">
-<img src="docs/editor.png" width="560" alt="Editor de temas da MUSB, com as cores à esquerda e a prévia da barra à direita">
+<img src="docs/editor.png" width="560" alt="Editor de temas da Sidehum, com as cores à esquerda e a prévia da barra à direita">
 </div>
 
 O formato do arquivo está explicado em [design.md](design.md).
 
 ## Privacidade
 
-- As configurações ficam só no seu computador, em `%APPDATA%\MUSB\state.json`, com uma cópia de segurança automática.
-- As letras vêm do [LRCLIB](https://lrclib.net). Somente com o painel visível, em cima ou embaixo, a MUSB envia a esse site o título, o artista, o álbum e a duração da música. As letras ficam só na memória.
-- A cor da capa e as cenas são feitas no próprio computador. Para não repetir cenas, a MUSB guarda códigos numéricos das últimas 400 músicas, sem o nome delas.
+- As configurações ficam só no seu computador, em `%APPDATA%\Sidehum\state.json`, com uma cópia de segurança automática.
+- As letras vêm do [LRCLIB](https://lrclib.net). Somente com o painel visível, em cima ou embaixo, a Sidehum envia a esse site o título, o artista, o álbum e a duração da música. As letras ficam só na memória.
+- A cor da capa e as cenas são feitas no próprio computador. Para não repetir cenas, a Sidehum guarda códigos numéricos das últimas 400 músicas, sem o nome delas.
 
 ## Perguntas comuns
 
@@ -106,7 +99,7 @@ O formato do arquivo está explicado em [design.md](design.md).
 <summary><b>Funciona com YouTube, Deezer ou outros players?</b></summary>
 <br>
 
-Não. A MUSB controla só o Spotify, pelo controle de mídia do próprio Windows, e ignora navegadores e outros players. O mixer mostra o volume de qualquer aplicativo com som.
+Não. A Sidehum controla só o Spotify, pelo controle de mídia do próprio Windows, e ignora navegadores e outros players. O mixer mostra o volume de qualquer aplicativo com som.
 </details>
 
 <details>
@@ -134,7 +127,7 @@ Em **Configurações → Conteúdo**, você muda a ordem dos cards e escolhe qua
 <summary><b>Como escondo a barra e trago de volta?</b></summary>
 <br>
 
-Use o botão **Ocultar**, ao lado da engrenagem. Para trazer de volta, clique no ícone da MUSB perto do relógio ou use o atalho, que você grava em **Configurações → Geral**.
+Use o botão **Ocultar**, ao lado da engrenagem. Para trazer de volta, clique no ícone da Sidehum perto do relógio ou use o atalho, que você grava em **Configurações → Geral**.
 </details>
 
 ## Para desenvolver
@@ -153,7 +146,7 @@ Os testes cobrem cópia de segurança, preferências, primeira abertura, configu
 
 ## Licença
 
-Você pode baixar, usar, modificar e compartilhar a MUSB, desde que mantenha o crédito a [faelrecords](https://github.com/faelrecords). Não é permitido vendê-la. As condições completas estão em [LICENSE](LICENSE) (MIT com Commons Clause).
+Você pode baixar, usar, modificar e compartilhar a Sidehum, desde que mantenha o crédito a [faelrecords](https://github.com/faelrecords). Não é permitido vendê-la. As condições completas estão em [LICENSE](LICENSE) (MIT com Commons Clause).
 
 <div align="center">
 <br>

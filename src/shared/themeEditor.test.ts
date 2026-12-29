@@ -9,7 +9,7 @@ const button = (label: string) => [...document.querySelectorAll('button')].find(
 
 describe('editor de temas', () => {
   let file: Blob | null
-  /** Theme that MUSB reads from the downloaded file. */
+  /** Theme that Sidehum reads from the downloaded file. */
   const download = async () => {
     button('Baixar tema').click()
     const reader = new FileReader()
@@ -36,7 +36,7 @@ describe('editor de temas', () => {
   })
   afterEach(() => { vi.restoreAllMocks() })
 
-  it.each([['Claro', 'light'], ['Escuro', 'dark']] as const)('começa do %s com as mesmas cores da MUSB', async (label, palette) => {
+  it.each([['Claro', 'light'], ['Escuro', 'dark']] as const)('começa do %s com as mesmas cores da Sidehum', async (label, palette) => {
     button(label).click()
     const { mediaBackground: _, ...colors } = builtInPalettes[palette]
     expect((await download()).colors).toMatchObject(colors)
@@ -51,19 +51,19 @@ describe('editor de temas', () => {
     expect((await download()).colors.accent).toBe('#ff00aa')
   })
 
-  it('completa um arquivo antigo com as mesmas cores que a MUSB usaria', async () => {
+  it('completa um arquivo antigo com as mesmas cores que a Sidehum usaria', async () => {
     const { background, backgroundSoft, card, control, text, muted, accent, accentBright, danger } = builtInPalettes.dark
-    const old = { schema: 'musb-theme/v1', name: 'Antigo', colors: { background, backgroundSoft, card, control, text, muted, accent, accentBright, danger } }
+    const old = { schema: 'sidehum-theme/v1', name: 'Antigo', colors: { background, backgroundSoft, card, control, text, muted, accent, accentBright, danger } }
     await open(old)
     expect(await download()).toEqual(themeDefinitionSchema.parse(old))
   })
 
   it('recusa o que não é tema, sem mexer nas cores', async () => {
     button('Claro').click()
-    for (const data of [{ nome: 'x' }, { schema: 'musb-theme/v1', name: 'x', colors: { background: 'red' } }]) {
+    for (const data of [{ nome: 'x' }, { schema: 'sidehum-theme/v1', name: 'x', colors: { background: 'red' } }]) {
       document.querySelector('#status')!.textContent = ''
       await open(data)
-      expect(document.querySelector('#status')).toHaveTextContent('Este arquivo não é um tema da MUSB.')
+      expect(document.querySelector('#status')).toHaveTextContent('Este arquivo não é um tema da Sidehum.')
     }
     expect((await download()).colors.background).toBe(builtInPalettes.light.background)
   })
@@ -72,7 +72,7 @@ describe('editor de temas', () => {
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     button('Escuro').click()
     button('Guardar este').click()
-    expect(JSON.parse(localStorage.getItem('musb-theme-library')!)).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem('sidehum-theme-library')!)).toHaveLength(1)
     const input = document.querySelector<HTMLInputElement>('[data-key=card]')!
     input.value = '#123456'
     input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -83,6 +83,16 @@ describe('editor de temas', () => {
     button('Meu tema').click()
     expect(input.value).toBe(builtInPalettes.dark.card)
     button('Excluir').click()
-    expect(JSON.parse(localStorage.getItem('musb-theme-library')!)).toEqual([])
+    expect(JSON.parse(localStorage.getItem('sidehum-theme-library')!)).toEqual([])
+  })
+
+  it('mostra e abre os temas guardados com o nome anterior do app', () => {
+    const { mediaBackground: _, ...colors } = { ...builtInPalettes.dark, accent: '#7aa2ff' }
+    localStorage.setItem('musb-theme-library', JSON.stringify([{ schema: 'musb-theme/v1', name: 'Noite azul', colors }]))
+    button('Claro').click()
+    button('Noite azul').click()
+    expect(document.querySelector<HTMLInputElement>('[data-key=accent]')!.value).toBe('#7aa2ff')
+    button('Excluir').click()
+    expect(button('Noite azul')).toBeUndefined()
   })
 })

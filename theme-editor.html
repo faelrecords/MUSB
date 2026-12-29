@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Editor de temas da MUSB</title>
+<title>Editor de temas da Sidehum</title>
 <style>
 /* The page itself. It follows the light and dark of the browser and never uses the colours being edited. */
 :root { color-scheme: light dark; --ui-bg: #f5f6f7; --ui-panel: #fff; --ui-control: #eceff1; --ui-hover: #dfe4e7; --ui-line: #e3e7ea; --ui-text: #0b0f12; --ui-muted: #5b6770; --ui-accent: #12803c; --ui-accent-hover: #0f6b33; --ui-on-accent: #fff; --ui-danger: #b42318; }
@@ -57,7 +57,7 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 #status { position: fixed; z-index: 1; left: 50%; bottom: 24px; translate: -50% 0; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; color: var(--ui-bg); background: var(--ui-text); }
 #status:empty { padding: 0; }
 
-/* The preview, with the measures of MUSB. Only here the colours of the theme are used. */
+/* The preview, with the measures of Sidehum. Only here the colours of the theme are used. */
 .preview { position: sticky; top: 20px; }
 .stage { display: flex; flex-wrap: wrap; gap: 20px; }
 .stage h3 { margin: 0 0 8px; color: var(--ui-muted); font-size: 12px; font-weight: 500; }
@@ -121,9 +121,9 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
 <body>
 <main class="shell">
   <header class="top">
-    <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0e1113"/><path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5zM26 5.5h2.8v21H26z" fill="#1ed760"/></svg>
-    <div><h1>Editor de temas da MUSB</h1><p>Escolha as cores e baixe o arquivo. Na MUSB, abra <strong>Configurações → Aparência</strong> e clique em <strong>Importar</strong>.</p></div>
-    <div class="actions"><label class="btn">Abrir arquivo<input id="import" type="file" accept=".json,.musb-theme,application/json"></label><button type="button" id="download" class="btn primary">Baixar tema</button></div>
+    <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0e1113"/><path d="M17.6 11.3C16.6 9.3 14.6 8.3 12.3 8.3 9.1 8.3 7 10 7 12.3 7 18 18.2 14 18.2 19.7 18.2 22 16 23.7 12.6 23.7 9.9 23.7 7.7 22.6 6.7 20.6M25 6.9v18.2" fill="none" stroke="#1ed760" stroke-width="3.4" stroke-linecap="round"/></svg>
+    <div><h1>Editor de temas da Sidehum</h1><p>Escolha as cores e baixe o arquivo. Na Sidehum, abra <strong>Configurações → Aparência</strong> e clique em <strong>Importar</strong>.</p></div>
+    <div class="actions"><label class="btn">Abrir arquivo<input id="import" type="file" accept=".json,.sidehum-theme,.musb-theme,application/json"></label><button type="button" id="download" class="btn primary">Baixar tema</button></div>
   </header>
   <div class="layout">
     <section class="box" aria-label="Cores">
@@ -165,12 +165,12 @@ button { padding: 0; border: 0; color: inherit; background: none; cursor: pointe
   <p id="status" role="status"></p>
 </main>
 <script>
-// The two looks that come with MUSB, the same as in src/shared/themes.ts. A test compares them.
+// The two looks that come with Sidehum, the same as in src/shared/themes.ts. A test compares them.
 const palettes = {
   light: { background: '#f5f6f7', backgroundSoft: '#ffffff', card: '#ffffff', control: '#eceff1', text: '#0b0f12', muted: '#5b6770', accent: '#12803c', accentBright: '#0f6b33', danger: '#b42318', border: '#e3e7ea', scrollbar: '#c3cbd0', notification: '#ffffff', notificationText: '#0b0f12', popup: '#ffffff', input: '#ffffff', hover: '#dfe4e7', overlay: '#0b0f12', accentText: '#ffffff', placeholder: '#6b7780' },
   dark: { background: '#0e1113', backgroundSoft: '#171b1e', card: '#171b1e', control: '#22282c', text: '#eef2f4', muted: '#9ba7ae', accent: '#1ed760', accentBright: '#4be17a', danger: '#ff8a80', border: '#2a3136', scrollbar: '#3a4349', notification: '#22282c', notificationText: '#eef2f4', popup: '#171b1e', input: '#0e1113', hover: '#2c3439', overlay: '#000000', accentText: '#07150c', placeholder: '#828e95' }
 }
-// What MUSB uses for the colours that a file may leave out.
+// What Sidehum uses for the colours that a file may leave out.
 const optional = { border: '#333333', scrollbar: '#1ed760', notification: '#173d25', notificationText: '#ecfff3', popup: '#202020', input: '#121212', hover: '#303030', overlay: '#050505', accentText: '#07150c', placeholder: '#777777' }
 // `input` and `placeholder` are part of the format, but nothing on screen uses them, so they only go along in the file.
 const groups = {
@@ -193,7 +193,7 @@ for (const [title, fields] of Object.entries(groups)) {
 }
 
 function readTheme(data) {
-  if (data?.schema !== 'musb-theme/v1' || typeof data.colors !== 'object') throw new Error('theme')
+  if (!['sidehum-theme/v1', 'musb-theme/v1'].includes(data?.schema) || typeof data.colors !== 'object') throw new Error('theme')
   const read = Object.fromEntries(Object.keys(palettes.dark).map(key => [key, String(data.colors[key] ?? optional[key]).toLowerCase()]))
   if (!Object.values(read).every(color => /^#[0-9a-f]{6}$/.test(color))) throw new Error('theme')
   return { name: String(data.name || 'Meu tema').slice(0, 60), colors: read }
@@ -237,14 +237,15 @@ function refresh() {
 let hide
 const say = text => { $('#status').textContent = text; clearTimeout(hide); hide = setTimeout(() => { $('#status').textContent = '' }, 5000) }
 const keepsWork = () => same(colors, saved) || confirm('As cores que você mudou ainda não foram guardadas. Trocar mesmo assim?')
-const current = () => ({ schema: 'musb-theme/v1', name: $('#name').value.trim() || 'Meu tema', colors: { ...colors } })
+const current = () => ({ schema: 'sidehum-theme/v1', name: $('#name').value.trim() || 'Meu tema', colors: { ...colors } })
 
+// Themes kept with the previous name of the app still show up.
 function library() {
-  try { const items = JSON.parse(localStorage.getItem('musb-theme-library') || '[]'); return Array.isArray(items) ? items : [] }
+  try { const items = JSON.parse(localStorage.getItem('sidehum-theme-library') || localStorage.getItem('musb-theme-library') || '[]'); return Array.isArray(items) ? items : [] }
   catch { return [] }
 }
 function keep(items, message) {
-  try { localStorage.setItem('musb-theme-library', JSON.stringify(items)); say(message) }
+  try { localStorage.setItem('sidehum-theme-library', JSON.stringify(items)); say(message) }
   catch { say('Este navegador não deixou guardar o tema. Baixe o arquivo para não perder.') }
 }
 
@@ -266,7 +267,7 @@ $('#remove').onclick = () => {
 $('#download').onclick = () => {
   const theme = current(), link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([JSON.stringify(theme, null, 2)], { type: 'application/json' }))
-  link.download = `${theme.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'tema'}.musb-theme.json`
+  link.download = `${theme.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'tema'}.sidehum-theme.json`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   saved = { ...colors }
@@ -278,7 +279,7 @@ $('#import').onchange = async event => {
   try {
     const theme = readTheme(JSON.parse(await file.text()))
     if (keepsWork()) { selected = null; show(theme.colors, theme.name); say(`“${theme.name}” aberto.`) }
-  } catch { say('Este arquivo não é um tema da MUSB.') }
+  } catch { say('Este arquivo não é um tema da Sidehum.') }
   event.target.value = ''
 }
 

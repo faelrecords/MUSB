@@ -46,8 +46,8 @@ export class NativeBridge extends EventEmitter {
   private executablePath(): string {
     if (this.options.command) return this.options.command
     return app.isPackaged
-      ? join(process.resourcesPath, 'native', 'Musb.WindowsBridge.exe')
-      : join(app.getAppPath(), 'native', 'bin', 'Musb.WindowsBridge.exe')
+      ? join(process.resourcesPath, 'native', 'Sidehum.WindowsBridge.exe')
+      : join(app.getAppPath(), 'native', 'bin', 'Sidehum.WindowsBridge.exe')
   }
 
   async start(): Promise<boolean> {

@@ -2,17 +2,17 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { vi } from 'vitest'
 import { createDefaultState } from '../../shared/defaults'
 import { builtInPalettes } from '../../shared/themes'
-import type { AppSnapshot, AudioSnapshot, MediaSnapshot, MusbApi } from '../../shared/types'
+import type { AppSnapshot, AudioSnapshot, MediaSnapshot, SidehumApi } from '../../shared/types'
 import { App } from './App'
 
 function fixture(): AppSnapshot {
   return { ...createDefaultState(), appVersion: '0.18.0', displays: [{ id: 'primary', label: 'Monitor 1', primary: true }], nativeAvailable: true, hotkeyRegistered: false }
 }
-function mockApi(initial = fixture()): MusbApi & { emitMedia(snapshot: MediaSnapshot): void; emitAudio(snapshot: AudioSnapshot): void } {
+function mockApi(initial = fixture()): SidehumApi & { emitMedia(snapshot: MediaSnapshot): void; emitAudio(snapshot: AudioSnapshot): void } {
   let state = initial
   let mediaListener: (snapshot: MediaSnapshot) => void = () => undefined
   let audioListener: (snapshot: AudioSnapshot) => void = () => undefined
-  const api: MusbApi = {
+  const api: SidehumApi = {
     getState: vi.fn(async () => state),
     updateSettings: vi.fn(async patch => state = { ...state, settings: { ...state.settings, ...patch } }),
     hideSidebar: vi.fn(), openSettings: vi.fn(), pauseHotkey: vi.fn().mockResolvedValue(undefined), quit: vi.fn(),
@@ -23,7 +23,7 @@ function mockApi(initial = fixture()): MusbApi & { emitMedia(snapshot: MediaSnap
     importTheme: vi.fn(async () => state), loadThemeFolder: vi.fn(async () => ({ state, loaded: 0, ignored: 0 })), openThemeFolder: vi.fn().mockResolvedValue({ ok: true }), openThemeEditor: vi.fn().mockResolvedValue({ ok: true }),
     onState: vi.fn().mockReturnValue(() => undefined), onMedia: vi.fn((callback) => { mediaListener = callback; return () => undefined }), onAudio: vi.fn((callback) => { audioListener = callback; return () => undefined }), onPeripheralBatteries: vi.fn().mockReturnValue(() => undefined)
   }
-  window.musb = api
+  window.sidehum = api
   return Object.assign(api, { emitMedia: (snapshot: MediaSnapshot) => mediaListener(snapshot), emitAudio: (snapshot: AudioSnapshot) => audioListener(snapshot) })
 }
 function spotifyMedia(status: 'playing' | 'paused' = 'playing'): MediaSnapshot {
@@ -46,7 +46,7 @@ async function openSettings(section: string, state = fixture()) {
   return api
 }
 
-describe('MUSB', () => {
+describe('Sidehum', () => {
   it('mostra só música, mixer e calendário; a engrenagem abre a janela de configurações', async () => {
     const api = mockApi()
     render(<App />)
@@ -216,7 +216,7 @@ describe('MUSB', () => {
     await screen.findByText('A letra aparece aqui quando uma música tocar.')
     vi.useFakeTimers()
     try {
-      let answerFirst: (value: Awaited<ReturnType<MusbApi['getLyrics']>>) => void = () => undefined
+      let answerFirst: (value: Awaited<ReturnType<SidehumApi['getLyrics']>>) => void = () => undefined
       vi.mocked(api.getLyrics).mockImplementation(track => track.title === 'Segunda'
         ? Promise.resolve({ status: 'synced', lines: [{ at: 30, text: 'começo' }, { at: 35, text: 'depois' }] })
         : new Promise(resolve => { answerFirst = resolve }))
@@ -282,7 +282,7 @@ describe('MUSB', () => {
     act(() => api.emitMedia(next))
     // The scene stays while the next one is prepared, without going back to the messages.
     expect(screen.getByRole('img', { name: /pixel art/ })).toBe(scene)
-    await waitFor(() => expect(JSON.parse(localStorage.getItem('musb:scenes')!)).toHaveLength(2), { timeout: 3000 })
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('sidehum:scenes')!)).toHaveLength(2), { timeout: 3000 })
     expect(screen.getByRole('img', { name: /pixel art/ })).toBe(scene)
     // The button is there for the keyboard: one press, one change.
     vi.mocked(api.updateSettings).mockClear()
@@ -326,14 +326,14 @@ describe('MUSB', () => {
     expect(await screen.findByText('Agora tocando')).toBeInTheDocument()
   })
 
-  it('no painel também dá para abrir as configurações e ocultar a MUSB', async () => {
+  it('no painel também dá para abrir as configurações e ocultar a Sidehum', async () => {
     const state = fixture()
     state.settings.edge = 'bottom'
     const api = mockApi(state)
     render(<App />)
     fireEvent.click(await screen.findByLabelText('Abrir configurações'))
     expect(api.openSettings).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByLabelText('Ocultar MUSB'))
+    fireEvent.click(screen.getByLabelText('Ocultar Sidehum'))
     expect(api.hideSidebar).toHaveBeenCalledTimes(1)
   })
 
@@ -358,10 +358,10 @@ describe('MUSB', () => {
     const state = fixture()
     state.settings.edge = 'top'
     const api = mockApi(state)
-    vi.mocked(api.updateSettings).mockRejectedValue(new Error('Não foi possível mover a MUSB.'))
+    vi.mocked(api.updateSettings).mockRejectedValue(new Error('Não foi possível mover a Sidehum.'))
     render(<App />)
     fireEvent.click(await screen.findByLabelText('Embaixo'))
-    expect(await screen.findByText('Não foi possível mover a MUSB.')).toBeInTheDocument()
+    expect(await screen.findByText('Não foi possível mover a Sidehum.')).toBeInTheDocument()
     expect(screen.getByLabelText('Em cima')).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -370,8 +370,8 @@ describe('MUSB', () => {
     state.settings.edge = 'bottom'
     mockApi(state)
     render(<App />)
-    expect(await screen.findByRole('group', { name: 'Posição da MUSB' })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Monitor da MUSB' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Posição da Sidehum' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Monitor da Sidehum' })).not.toBeInTheDocument()
   })
 
   it('mostra somente o Spotify, ignorando as outras sessões', async () => {
@@ -389,7 +389,7 @@ describe('MUSB', () => {
       window.location.hash = '#welcome'
       const api = mockApi(state)
       render(<App />)
-      await screen.findByRole('heading', { name: 'Boas-vindas à MUSB' })
+      await screen.findByRole('heading', { name: 'Boas-vindas à Sidehum' })
       return api
     }
 
@@ -412,10 +412,10 @@ describe('MUSB', () => {
       } finally { close.mockRestore() }
     })
 
-    it('conta para onde vão os dados da música e onde achar a MUSB depois de oculta', async () => {
+    it('conta para onde vão os dados da música e onde achar a Sidehum depois de oculta', async () => {
       await openWelcome()
       expect(screen.getByText(/envia ao site LRCLIB o título, o artista, o álbum e a duração/)).toBeInTheDocument()
-      expect(screen.getByText(/ícone da MUSB perto do relógio/)).toBeInTheDocument()
+      expect(screen.getByText(/ícone da Sidehum perto do relógio/)).toBeInTheDocument()
     })
 
     it('só pergunta o monitor quando há mais de um', async () => {
@@ -442,7 +442,7 @@ describe('MUSB', () => {
         expect(screen.queryByText('Agora tocando')).not.toBeInTheDocument()
         fireEvent.keyDown(screen.getByRole('tab', { name: 'Geral' }), { key: 'ArrowUp' })
         expect(screen.getByRole('tab', { name: 'Sobre' })).toHaveFocus()
-        expect(screen.getByRole('tabpanel', { name: 'Sobre' })).toHaveTextContent('versão 0.18.0')
+        expect(screen.getByRole('tabpanel', { name: 'Sobre' })).toHaveTextContent('Versão 0.18.0')
         expect(close).not.toHaveBeenCalled()
         fireEvent.keyDown(document.body, { key: 'Escape' })
         expect(close).toHaveBeenCalledTimes(1)
@@ -527,8 +527,8 @@ describe('MUSB', () => {
       expect(await screen.findByText('Nenhum app oculto.')).toBeInTheDocument()
     })
 
-    it('excluir o tema em uso volta para o tema da MUSB; excluir outro não muda nada na tela', async () => {
-      const theme = (name: string) => ({ schema: 'musb-theme/v1' as const, name, colors: builtInPalettes.dark }) as NonNullable<AppSnapshot['settings']['customTheme']>
+    it('excluir o tema em uso volta para o tema da Sidehum; excluir outro não muda nada na tela', async () => {
+      const theme = (name: string) => ({ schema: 'sidehum-theme/v1' as const, name, colors: builtInPalettes.dark }) as NonNullable<AppSnapshot['settings']['customTheme']>
       const state = fixture()
       Object.assign(state.settings, { themePreset: 'custom', customTheme: theme('Noite azul'), themeLibrary: [theme('Noite azul'), theme('Outro')] })
       const api = await openSettings('Aparência', state)

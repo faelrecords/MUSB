@@ -14,7 +14,7 @@ export function HotkeyField({ value, registered, onChange }: { value: string | n
     if (!recording) return
     setHeld([])
     setHint('')
-    void window.musb.pauseHotkey(true)
+    void window.sidehum.pauseHotkey(true)
     const stop = () => setRecording(false)
     const press = (event: KeyboardEvent) => {
       event.preventDefault()
@@ -37,7 +37,7 @@ export function HotkeyField({ value, registered, onChange }: { value: string | n
       window.removeEventListener('keyup', press, true)
       window.removeEventListener('blur', stop)
       // Registers again whatever is saved by now, the old shortcut or the new one.
-      void window.musb.pauseHotkey(false)
+      void window.sidehum.pauseHotkey(false)
     }
   }, [recording])
 
@@ -46,7 +46,7 @@ export function HotkeyField({ value, registered, onChange }: { value: string | n
   return <div className="row">
     <div className="row-text">
       <strong>Atalho do teclado</strong>
-      <small className={problem && !recording ? 'problem' : ''} role="status">{problem || (recording ? 'Pressione as teclas. Esc cancela.' : 'Mostra e oculta a MUSB.')}</small>
+      <small className={problem && !recording ? 'problem' : ''} role="status">{problem || (recording ? 'Pressione as teclas. Esc cancela.' : 'Mostra e oculta a Sidehum.')}</small>
     </div>
     <div className="row-control">
       {keys.length > 0 && <span className="keys" aria-label={`Atalho: ${keys.join(' + ')}`}>{keys.map(key => <kbd key={key}>{key}</kbd>)}</span>}

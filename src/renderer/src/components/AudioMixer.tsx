@@ -24,14 +24,14 @@ export function AudioMixerCard({ snapshot, state, onState, onToast }: { snapshot
     if (!id) return
     try {
       const hiddenAudioApps = [...state.settings.hiddenAudioApps.filter(item => item.id !== id), { id, name: displayName }]
-      onState(await window.musb.updateSettings({ hiddenAudioApps }))
+      onState(await window.sidehum.updateSettings({ hiddenAudioApps }))
       onToast(`${displayName} foi ocultado do mixer.`)
     } catch (error) { onToast(error instanceof Error ? error.message : 'Não foi possível ocultar o aplicativo.') }
   }
   const restore = async (id: string, name: string) => {
     try {
       const hiddenAudioApps = state.settings.hiddenAudioApps.filter(item => item.id !== id)
-      onState(await window.musb.updateSettings({ hiddenAudioApps }))
+      onState(await window.sidehum.updateSettings({ hiddenAudioApps }))
       onToast(`${name} voltou ao mixer.`)
       if (!hiddenAudioApps.length) setShowHidden(false)
     } catch (error) { onToast(error instanceof Error ? error.message : 'Não foi possível restaurar o aplicativo.') }
@@ -50,12 +50,12 @@ export function AudioMixerCard({ snapshot, state, onState, onToast }: { snapshot
 function AudioSessionRow({ session, displayName, onHide }: { session: AudioSession; displayName: string; onHide(): void }) {
   const [volume, setVolume] = useState(session.volume)
   useEffect(() => setVolume(session.volume), [session.volume])
-  const setMuted = () => void window.musb.setAudioMuted(session.id, !session.muted)
+  const setMuted = () => void window.sidehum.setAudioMuted(session.id, !session.muted)
   return <div className={`audio-session-row${session.muted ? ' muted' : ''}`}>
     <span className="audio-app-icon">{session.iconDataUrl ? <img src={session.iconDataUrl} alt="" /> : <AppWindow size={20} />}</span>
     <div className="audio-session-control">
       <div className="audio-session-label"><strong title={displayName}>{displayName}</strong><output>{session.muted ? 'Mudo' : `${volume}%`}</output></div>
-      <input className="audio-volume-slider" type="range" min={0} max={100} step={1} value={volume} aria-label={`Volume de ${displayName}`} style={{ '--audio-volume': `${volume}%` } as React.CSSProperties} onChange={event => { const next = Number(event.target.value); setVolume(next); void window.musb.setAudioVolume(session.id, next) }} />
+      <input className="audio-volume-slider" type="range" min={0} max={100} step={1} value={volume} aria-label={`Volume de ${displayName}`} style={{ '--audio-volume': `${volume}%` } as React.CSSProperties} onChange={event => { const next = Number(event.target.value); setVolume(next); void window.sidehum.setAudioVolume(session.id, next) }} />
     </div>
     <button className="ibtn audio-mute" onClick={setMuted} aria-label={`${session.muted ? 'Ativar' : 'Silenciar'} ${displayName}`} title={session.muted ? 'Ativar som' : 'Silenciar'}>{session.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
     <button className="ibtn" onClick={onHide} aria-label={`Ocultar ${displayName} do mixer`} title="Ocultar do mixer"><EyeOff size={16} /></button>

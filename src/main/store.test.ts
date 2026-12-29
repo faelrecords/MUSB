@@ -4,13 +4,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { vi } from 'vitest'
 import { createDefaultState } from '../shared/defaults'
+import { builtInPalettes } from '../shared/themes'
 import { StateStore } from './store'
 vi.mock('electron', () => ({ app: { getPath: () => { throw new Error('Use an isolated test directory') } } }))
 
 describe('dados salvos', () => {
+  let root: string
   let directory: string
-  beforeEach(async () => { directory = await mkdtemp(join(tmpdir(), 'musb-test-')) })
-  afterEach(async () => { await rm(directory, { recursive: true, force: true }) })
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'sidehum-test-'))
+    directory = join(root, 'sidehum')
+    await mkdir(directory)
+  })
+  afterEach(async () => { await rm(root, { recursive: true, force: true }) })
 
   it.each([2, 3])('versão %i: guarda uma cópia completa do arquivo antigo antes de tirar atalhos e playlists', async version => {
     const id = '00000000-0000-4000-8000-000000000001'
@@ -30,13 +36,50 @@ describe('dados salvos', () => {
     expect(result.settings).not.toHaveProperty('mode')
     expect(result).not.toHaveProperty('pomodoro')
     expect(Object.keys(result)).toEqual(['version', 'settings'])
-    // Older versions refuse a file without the list of shortcuts.
-    expect(JSON.parse(await readFile(join(directory, 'state.json'), 'utf8')).shortcuts).toEqual([])
+    expect(JSON.parse(await readFile(join(directory, 'state.json'), 'utf8'))).toEqual(result)
     const archives = (await readdir(directory)).filter(name => name.startsWith('state.antigo-'))
     expect(archives).toHaveLength(1)
     expect(await readFile(join(directory, archives[0]!), 'utf8')).toBe(source)
     expect(await new StateStore(directory).load()).toEqual(result)
     expect((await readdir(directory)).filter(name => name.startsWith('state.antigo-'))).toHaveLength(1)
+  })
+
+  describe('configurações guardadas com o nome anterior do app', () => {
+    const colors = { ...builtInPalettes.dark, accent: '#7aa2ff' }
+    const theme = { schema: 'musb-theme/v1', name: 'Noite azul', colors }
+    const { welcomeDone: _, ...settings } = { ...createDefaultState().settings, edge: 'top', globalHotkey: 'Ctrl+Alt+M', themePreset: 'custom', customTheme: theme, themeLibrary: [theme] }
+    const source = JSON.stringify({ version: 3, settings, shortcuts: [] })
+    const previous = (name: string) => join(root, 'musb', name)
+    beforeEach(async () => { await mkdir(join(root, 'musb')) })
+
+    it('vêm na primeira vez, com os temas, e a pasta antiga fica como estava', async () => {
+      await writeFile(previous('state.json'), source)
+      await writeFile(previous('state.backup.json'), source)
+      await writeFile(previous('outro-programa.txt'), 'não é da barra')
+      const store = new StateStore(directory)
+      const kept = { ...theme, schema: 'sidehum-theme/v1' }
+      expect((await store.load()).settings).toMatchObject({ edge: 'top', globalHotkey: 'Ctrl+Alt+M', welcomeDone: true, themePreset: 'custom', customTheme: kept, themeLibrary: [kept] })
+      expect((await readdir(directory)).sort()).toEqual(['state.backup.json', 'state.json'])
+      store.update(state => { state.settings.edge = 'left' })
+      await store.flush()
+      expect((await new StateStore(directory).load()).settings.edge).toBe('left')
+      expect((await readdir(join(root, 'musb'))).sort()).toEqual(['outro-programa.txt', 'state.backup.json', 'state.json'])
+      for (const name of ['state.json', 'state.backup.json']) expect(await readFile(previous(name), 'utf8')).toBe(source)
+    })
+
+    it('vêm da cópia de segurança quando só ela existe', async () => {
+      await writeFile(previous('state.backup.json'), source)
+      expect((await new StateStore(directory).load()).settings.edge).toBe('top')
+    })
+
+    it('se a cópia falhar, o app para em vez de começar do zero, e a vez seguinte dá certo', async () => {
+      await mkdir(previous('state.json'))
+      await expect(new StateStore(directory).load()).rejects.toThrow()
+      expect(await readdir(directory)).toEqual([])
+      await rmdir(previous('state.json'))
+      await writeFile(previous('state.json'), source)
+      expect((await new StateStore(directory).load()).settings.edge).toBe('top')
+    })
   })
 
   it('mostra as boas-vindas só em instalação nova, até serem fechadas', async () => {

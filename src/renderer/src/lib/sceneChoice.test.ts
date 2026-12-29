@@ -62,7 +62,7 @@ describe('escolha das cenas', () => {
     for (let index = 0; index < 30; index += 1) scenesForSong(song(`Outra ${index}`))
     expect(scenesForSong(song('Faixa preferida'), '#7a2b12')).toEqual(before)
     // Only numbers are kept, never the name of the song.
-    expect(localStorage.getItem('musb:scenes')).not.toMatch(/preferida/i)
+    expect(localStorage.getItem('sidehum:scenes')).not.toMatch(/preferida/i)
   })
 
   it('cobre a música inteira sem voltar à primeira cena', () => {
@@ -73,7 +73,7 @@ describe('escolha das cenas', () => {
 
   it('continua funcionando com a memória estragada', () => {
     for (const broken of ['{', '{}', '[1,["a"],[2,"999"]]', '[[3,"001 zz"]]']) {
-      localStorage.setItem('musb:scenes', broken)
+      localStorage.setItem('sidehum:scenes', broken)
       expect(scenesForSong(song('Faixa')).length, broken).toBeGreaterThan(1)
     }
   })

@@ -15,7 +15,7 @@ using Windows.Devices.Enumeration;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
-namespace Musb.WindowsBridge
+namespace Sidehum.WindowsBridge
 {
     internal static class BluetoothService
     {
@@ -442,7 +442,7 @@ namespace Musb.WindowsBridge
             if (HostWindow != IntPtr.Zero) return;
             HostWindow = NativeMethods.CreateWindowEx(
                 NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TRANSPARENT,
-                "STATIC", "MUSB AppBar Host", NativeMethods.WS_POPUP,
+                "STATIC", "Sidehum AppBar Host", NativeMethods.WS_POPUP,
                 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
             if (HostWindow == IntPtr.Zero) throw new InvalidOperationException("Não foi possível criar a janela nativa da AppBar.");
         }
@@ -901,7 +901,7 @@ namespace Musb.WindowsBridge
 
         private static string ArtworkFor(string source, GlobalSystemMediaTransportControlsSessionMediaProperties properties)
         {
-            // MUSB only shows Spotify, so other players do not need a cover.
+            // Sidehum only shows Spotify, so other players do not need a cover.
             if (source.IndexOf("spotify", StringComparison.OrdinalIgnoreCase) < 0) return null;
             string track = source + "\n" + properties.Title + "\n" + properties.Artist + "\n" + properties.AlbumTitle;
             if (track != ArtworkTrack)

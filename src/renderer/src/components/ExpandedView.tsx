@@ -23,7 +23,7 @@ export function ExpandedView({ state, audio, session, now, onState, onToast }: E
   }, [state])
   const toggleCard = async (card: CardId) => {
     const collapsed = state.settings.collapsedCards.includes(card)
-    onState(await window.musb.updateSettings({
+    onState(await window.sidehum.updateSettings({
       collapsedCards: collapsed ? state.settings.collapsedCards.filter((item) => item !== card) : [...state.settings.collapsedCards, card]
     }))
   }
@@ -40,7 +40,7 @@ export function ExpandedView({ state, audio, session, now, onState, onToast }: E
       <HideButton />
     </header>
     <main className="content-scroll" ref={scrollRef} onScroll={(event) => { savedScrollTop.current = event.currentTarget.scrollTop }}>
-      {!cards.length && <div className="empty-state"><strong>Nenhum card na lateral</strong><span>Escolha o que mostrar em Configurações, na seção Conteúdo.</span><button className="btn" onClick={() => void window.musb.openSettings()}>Abrir configurações</button></div>}
+      {!cards.length && <div className="empty-state"><strong>Nenhum card na lateral</strong><span>Escolha o que mostrar em Configurações, na seção Conteúdo.</span><button className="btn" onClick={() => void window.sidehum.openSettings()}>Abrir configurações</button></div>}
       {cards.map((card) => {
         const collapsed = state.settings.collapsedCards.includes(card)
         return <div className={`card-slot ${collapsed ? 'collapsed' : ''}`} key={card}>{renderCard(card)}<button className="ibtn card-collapse" onClick={() => void toggleCard(card)} aria-expanded={!collapsed} title={collapsed ? 'Expandir card' : 'Recolher card'} aria-label={collapsed ? 'Expandir card' : 'Recolher card'}><ChevronDown size={16} /></button></div>

@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $projectRoot 'native\Musb.WindowsBridge\Program.cs'
+$source = Join-Path $projectRoot 'native\Sidehum.WindowsBridge\Program.cs'
 $outputDirectory = Join-Path $projectRoot 'native\bin'
-$output = Join-Path $outputDirectory 'Musb.WindowsBridge.exe'
+$output = Join-Path $outputDirectory 'Sidehum.WindowsBridge.exe'
 $iconDirectory = Join-Path $projectRoot 'build'
 $iconPath = Join-Path $iconDirectory 'icon.ico'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -23,7 +23,7 @@ New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
 New-Item -ItemType Directory -Force -Path $iconDirectory | Out-Null
 
 Add-Type -AssemblyName System.Drawing
-function New-MusbIconPng([int]$size) {
+function New-SidehumIconPng([int]$size) {
     $scale = 4
     $canvasSize = $size * $scale
     $bitmap = New-Object System.Drawing.Bitmap $canvasSize, $canvasSize
@@ -44,22 +44,14 @@ function New-MusbIconPng([int]$size) {
     $backgroundPath.AddArc($edge, $canvasSize - $edge - $diameter, $diameter, $diameter, 90, 90)
     $backgroundPath.CloseFigure()
     $graphics.FillPath($background, $backgroundPath)
-    $mPoints = @(
-        (New-Object System.Drawing.PointF (5.5*$unit), (23.5*$unit)),
-        (New-Object System.Drawing.PointF (5.5*$unit), (8.5*$unit)),
-        (New-Object System.Drawing.PointF (9.5*$unit), (8.5*$unit)),
-        (New-Object System.Drawing.PointF (14.5*$unit), (15.6*$unit)),
-        (New-Object System.Drawing.PointF (19.5*$unit), (8.5*$unit)),
-        (New-Object System.Drawing.PointF (23.1*$unit), (8.5*$unit)),
-        (New-Object System.Drawing.PointF (23.1*$unit), (23.5*$unit)),
-        (New-Object System.Drawing.PointF (19.1*$unit), (23.5*$unit)),
-        (New-Object System.Drawing.PointF (19.1*$unit), (15*$unit)),
-        (New-Object System.Drawing.PointF (14.5*$unit), (21.2*$unit)),
-        (New-Object System.Drawing.PointF (9.8*$unit), (15*$unit)),
-        (New-Object System.Drawing.PointF (9.8*$unit), (23.5*$unit))
-    )
-    $graphics.FillPolygon($accent, $mPoints)
-    $graphics.FillRectangle($accent, (26*$unit), (5.5*$unit), (2.8*$unit), (21*$unit))
+    # The same line as BrandMark, in Common.tsx.
+    $pen = New-Object System.Drawing.Pen $accent, (3.4*$unit)
+    $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $curve = 17.6,11.3, 16.6,9.3, 14.6,8.3, 12.3,8.3, 9.1,8.3, 7,10, 7,12.3, 7,18, 18.2,14, 18.2,19.7, 18.2,22, 16,23.7, 12.6,23.7, 9.9,23.7, 7.7,22.6, 6.7,20.6
+    $points = for ($index = 0; $index -lt $curve.Count; $index += 2) { New-Object System.Drawing.PointF ($curve[$index]*$unit), ($curve[$index + 1]*$unit) }
+    $graphics.DrawBeziers($pen, [System.Drawing.PointF[]]$points)
+    $graphics.DrawLine($pen, [single](25*$unit), [single](6.9*$unit), [single](25*$unit), [single](25.1*$unit))
     $small = New-Object System.Drawing.Bitmap $size, $size
     $smallGraphics = [System.Drawing.Graphics]::FromImage($small)
     $smallGraphics.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
@@ -69,14 +61,14 @@ function New-MusbIconPng([int]$size) {
     $small.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
     $bytes = $stream.ToArray()
     $stream.Dispose(); $smallGraphics.Dispose(); $small.Dispose()
-    $backgroundPath.Dispose(); $background.Dispose(); $accent.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
+    $backgroundPath.Dispose(); $background.Dispose(); $pen.Dispose(); $accent.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
     return $bytes
 }
 
 $iconSizes = @(16, 20, 24, 32, 40, 48, 64, 128, 256)
 $iconImages = @()
 foreach ($size in $iconSizes) {
-    [byte[]]$png = @(New-MusbIconPng $size)
+    [byte[]]$png = @(New-SidehumIconPng $size)
     $iconImages += ,$png
 }
 $iconStream = New-Object System.IO.MemoryStream
@@ -97,7 +89,7 @@ for ($index = 0; $index -lt $iconSizes.Count; $index++) {
 }
 foreach ($bytes in $iconImages) { $writer.Write([byte[]]$bytes) }
 [System.IO.File]::WriteAllBytes($iconPath, $iconStream.ToArray())
-$trayBytes = New-MusbIconPng 16
+$trayBytes = New-SidehumIconPng 16
 [System.IO.File]::WriteAllBytes((Join-Path $iconDirectory 'tray-16.png'), $trayBytes)
 $writer.Dispose()
 $iconStream.Dispose()

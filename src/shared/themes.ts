@@ -1,6 +1,6 @@
 import type { Settings, ThemeColors } from './types'
 
-/** The two looks that come with MUSB. Settings call both "midnight", the id that every version accepts. */
+/** The two looks that come with Sidehum. Settings call both "midnight", the id that every version accepts. */
 export const builtInPalettes: Record<'light' | 'dark', ThemeColors> = {
   light: {
     background: '#f5f6f7', backgroundSoft: '#ffffff', card: '#ffffff', control: '#eceff1', text: '#0b0f12',

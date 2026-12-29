@@ -1,9 +1,9 @@
 {
-  "name": "musb",
-  "version": "0.19.0",
-  "description": "Most Useful Sidebar — uma barra lateral produtiva para Windows.",
+  "name": "sidehum",
+  "version": "1.0.0",
+  "description": "Música, letra, volume e calendário sempre à vista no Windows.",
   "main": "./out/main/index.js",
-  "author": "MUSB",
+  "author": "faelrecords",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
@@ -40,8 +40,8 @@
     "vitest": "^4.1.11"
   },
   "build": {
-    "appId": "com.musb.sidebar",
-    "productName": "MUSB",
+    "appId": "com.sidehum.app",
+    "productName": "Sidehum",
     "asar": true,
     "npmRebuild": false,
     "files": [
@@ -50,8 +50,8 @@
     ],
     "extraResources": [
       {
-        "from": "native/bin/Musb.WindowsBridge.exe",
-        "to": "native/Musb.WindowsBridge.exe"
+        "from": "native/bin/Sidehum.WindowsBridge.exe",
+        "to": "native/Sidehum.WindowsBridge.exe"
       },
       {
         "from": "build/icon.ico",
@@ -79,7 +79,7 @@
           ]
         }
       ],
-      "artifactName": "MUSB-Portable-${version}-${arch}.${ext}"
+      "artifactName": "Sidehum-Portable-${version}-${arch}.${ext}"
     },
     "portable": {
       "requestExecutionLevel": "user"

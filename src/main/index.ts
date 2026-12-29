@@ -211,7 +211,7 @@ function handleBridgeLost(attempt: number): void {
   publishMedia({ available: false, currentSessionId: null, sessions: [] })
   publishAudio({ available: false, sessions: [] })
   publishState()
-  if (attempt === 3) tray?.displayBalloon({ iconType: 'warning', title: 'MUSB', content: 'O auxiliar do Windows parou. Spotify, mixer e encaixe na tela ficam indisponíveis enquanto a MUSB tenta reiniciá-lo.' })
+  if (attempt === 3) tray?.displayBalloon({ iconType: 'warning', title: 'Sidehum', content: 'O auxiliar do Windows parou. Spotify, mixer e encaixe na tela ficam indisponíveis enquanto a Sidehum tenta reiniciá-lo.' })
 }
 
 async function handleBridgeRestored(): Promise<void> {
@@ -224,8 +224,8 @@ async function handleBridgeRestored(): Promise<void> {
 function notifySaveStatus(error: Error | null): void {
   if (error) console.error('Falha ao salvar os dados:', error)
   tray?.displayBalloon(error
-    ? { iconType: 'warning', title: 'A MUSB não conseguiu salvar', content: 'Suas últimas alterações ainda não estão no disco. A MUSB vai continuar tentando; evite encerrá-la agora.' }
-    : { iconType: 'info', title: 'MUSB', content: 'Alterações salvas novamente.' })
+    ? { iconType: 'warning', title: 'A Sidehum não conseguiu salvar', content: 'Suas últimas alterações ainda não estão no disco. A Sidehum vai continuar tentando; evite encerrá-la agora.' }
+    : { iconType: 'info', title: 'Sidehum', content: 'Alterações salvas novamente.' })
 }
 
 function publishPeripheralBatteries(snapshot: PeripheralBatterySnapshot): void {
@@ -240,8 +240,10 @@ async function refreshPeripheralBatteries(): Promise<void> {
 }
 
 function applyLoginItem(settings: Settings): void {
-  // Windows keeps one entry per app id, so a development run would change the one of the installed MUSB.
+  // Windows keeps one entry per app id, so a development run would change the one of the installed Sidehum.
   if (!app.isPackaged) return
+  // The entry of MUSB, the previous name, would open a second bar.
+  app.setLoginItemSettings({ openAtLogin: false, name: 'com.musb.sidebar' })
   const executable = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
   app.setLoginItemSettings({
     openAtLogin: settings.startWithWindows,
@@ -306,17 +308,7 @@ function createTrayIcon() {
   const iconPath = app.isPackaged
     ? join(process.resourcesPath, 'tray-16.png')
     : join(app.getAppPath(), 'build', 'tray-16.png')
-  const packagedIcon = nativeImage.createFromPath(iconPath)
-  if (!packagedIcon.isEmpty()) {
-    return packagedIcon
-  }
-
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
-      <rect x="1" y="1" width="30" height="30" rx="8" fill="#0e1113"/>
-      <path d="M5.5 23.5v-15h4l5 7.1 5-7.1h3.6v15h-4V15l-4.6 6.2L9.8 15v8.5zM26 5.5h2.8v21H26z" fill="#1ed760"/>
-    </svg>`
-  return nativeImage.createFromDataURL(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`).resize({ width: 16, height: 16 })
+  return nativeImage.createFromPath(iconPath)
 }
 
 function themeDirectory(): string {
@@ -330,7 +322,7 @@ async function themesFromDirectory(): Promise<{ themes: z.infer<typeof themeDefi
   await mkdir(directory, { recursive: true })
   const themes: z.infer<typeof themeDefinitionSchema>[] = []
   let ignored = 0
-  for (const entry of (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isFile() && /\.(?:json|musb-theme)$/i.test(entry.name)).slice(0, 100)) {
+  for (const entry of (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isFile() && /\.(?:json|sidehum-theme|musb-theme)$/i.test(entry.name)).slice(0, 100)) {
     try {
       const path = join(directory, entry.name)
       if ((await stat(path)).size > 64 * 1024) throw new Error('large')
@@ -382,7 +374,7 @@ function rebuildTrayMenu(): void {
   const displayId = String(selectedDisplay().id)
   tray.setContextMenu(Menu.buildFromTemplate([
     {
-      label: mainWindow?.isVisible() ? 'Ocultar MUSB' : 'Mostrar MUSB',
+      label: mainWindow?.isVisible() ? 'Ocultar Sidehum' : 'Mostrar Sidehum',
       click: () => (mainWindow?.isVisible() ? void hideSidebar() : void showSidebar())
     },
     {
@@ -464,8 +456,8 @@ function createWindow(): BrowserWindow {
 
 /** Windows besides the bar. They load the same page, which shows the part named in the hash. */
 const PAGES = {
-  settings: { title: 'Configurações da MUSB', width: 720, height: 560, minWidth: 600 },
-  welcome: { title: 'Boas-vindas à MUSB', width: 560, height: 624, minWidth: 480 }
+  settings: { title: 'Configurações da Sidehum', width: 720, height: 560, minWidth: 600 },
+  welcome: { title: 'Boas-vindas à Sidehum', width: 560, height: 624, minWidth: 480 }
 }
 
 function pageBackground(): string {
@@ -535,7 +527,7 @@ function registerIpc(): void {
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) ?? mainWindow!, {
       properties: ['openFile'],
       defaultPath: themeDirectory(),
-      filters: [{ name: 'Tema da MUSB', extensions: ['json', 'musb-theme'] }]
+      filters: [{ name: 'Tema da Sidehum', extensions: ['json', 'sidehum-theme', 'musb-theme'] }]
     })
     if (result.canceled || !result.filePaths[0]) return null
     if ((await stat(result.filePaths[0])).size > 64 * 1024) throw new Error('O arquivo de tema é grande demais.')
@@ -543,7 +535,7 @@ function registerIpc(): void {
     try {
       theme = themeDefinitionSchema.parse(JSON.parse(await readFile(result.filePaths[0], 'utf8')))
     } catch {
-      throw new Error('O arquivo selecionado não é um tema MUSB válido.')
+      throw new Error('O arquivo selecionado não é um tema válido da Sidehum.')
     }
     const library = store.get().settings.themeLibrary.filter((item) => item.name.toLocaleLowerCase('pt-BR') !== theme.name.toLocaleLowerCase('pt-BR'))
     library.push(theme)
@@ -621,7 +613,7 @@ function scheduleDisplayRefresh(force = false): void {
 }
 
 async function bootstrap(): Promise<void> {
-  app.setAppUserModelId('com.musb.sidebar')
+  app.setAppUserModelId('com.sidehum.app')
   store = new StateStore()
   store.onSaveStatus = notifySaveStatus
   await store.load()
@@ -649,7 +641,7 @@ async function bootstrap(): Promise<void> {
   applyLoginItem(store.get().settings)
   mainWindow = createWindow()
   tray = new Tray(createTrayIcon())
-  tray.setToolTip('MUSB — Most Useful Sidebar')
+  tray.setToolTip('Sidehum')
   tray.on('click', () => (mainWindow?.isVisible() ? void hideSidebar() : void showSidebar()))
   rebuildTrayMenu()
   await bridge.start()
@@ -676,7 +668,7 @@ if (!hasLock) app.quit()
 else {
   app.on('second-instance', () => void showSidebar())
   app.whenReady().then(bootstrap).catch((error) => {
-    dialog.showErrorBox('Não foi possível iniciar o MUSB', error instanceof Error ? error.stack || error.message : String(error))
+    dialog.showErrorBox('Não foi possível iniciar a Sidehum', error instanceof Error ? error.stack || error.message : String(error))
     app.quit()
   })
 }
